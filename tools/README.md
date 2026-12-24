@@ -23,6 +23,8 @@ node tools/search-review.cjs
 
 运行 `node tools/comments-review.cjs` 检查篇间跳转、回复、空评论、等待审核、断网重试与重新加载，并更新第三阶段的 17 至 20 号图稿。
 
+运行 `node tools/lab-review.cjs` 检查实验室的五种水豚、试写和重开、单件作品、目录与写作往返，更新第三阶段的 22 至 24 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

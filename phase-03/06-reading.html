@@ -454,6 +454,7 @@ for(const link of document.querySelectorAll('.back')){
 }
 for(const btn of document.querySelectorAll('.nav button'))btn.onclick=()=>{
  if(btn.hasAttribute('aria-current'))location.href='01-writing.html'
+ else if(btn.textContent==='实验室')location.href='21-lab.html'+(params.has('fonts')?'?fonts':'')
  else show(btn.textContent,'栏目预览','这份样稿用于查看文章阅读体验，其他栏目将分别审图。')
 }
 update()
