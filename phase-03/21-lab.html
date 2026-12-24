@@ -458,6 +458,7 @@ $('#jump').onclick=e=>{e.preventDefault();$('#index').focus({preventScroll:true}
 for(const btn of document.querySelectorAll('.nav button'))btn.onclick=()=>{
  if(btn.hasAttribute('aria-current'))$('#top').click()
  else if(btn.textContent==='写作')location.href='01-writing.html'+(params.has('fonts')?'?fonts':'')
+ else if(btn.textContent==='碎片')location.href='33-moments.html'+(params.has('fonts')?'?fonts':'')
  else show(btn.textContent,'栏目预览','这份样稿用于查看实验室，其他栏目将分别审图。')
 }
 if(params.has('fonts'))$('#story').href+='&fonts'

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>碎片 · 黄金椰猪</title>
+<style>
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Regular")}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Medium");font-weight:500}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Bold");font-weight:700}
+:root{
+ --paper:#fcfaf6;--ink:#181714;--sub:#68635d;--line:#d5d0c8;--ring:#996309;--yellow:#ffc32c;
+ --reader:url(../phase-02/20-roles-poses.png);--brand:url(../phase-02/marks/front/header-day.svg);
+ --popup:#fffefa;--wash:#fff0bc;--blend:darken;--pad:clamp(28px,4.44vw,88px)
+}
+.night{
+ --paper:#1c1b19;--ink:#f4f1ea;--sub:#b5aea4;--line:#4a4742;--ring:#ffc32c;
+ --reader:url(../phase-02/34-roles-night.png);--brand:url(../phase-02/marks/front/header-night.svg);
+ --popup:#252422;--wash:#4a3d20;--blend:lighten
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Yuan,"Microsoft Yahei",sans-serif}
+h1,h2,p{margin:0}
+button,a{border:none;cursor:pointer;border-radius:5px;color:inherit;font:inherit;text-decoration:none;padding:0;background:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+button{min-height:44px}
+svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1}
+header,.nav,.tools,.tools a,.tools button,.title,footer,#options button{display:flex;align-items:center}
+header{height:92px;padding:0 var(--pad);gap:clamp(24px,2.85vw,52px);position:relative;z-index:1}
+#brand{width:180px;height:54px;margin-right:auto;background:var(--brand) left center/contain no-repeat}
+.nav{gap:clamp(22px,2.85vw,50px);font-weight:700;font-size:19px;white-space:nowrap}
+.nav button{position:relative}
+.nav [aria-current]::after{content:"";position:absolute;left:0;bottom:4px;right:0;height:4px;background:var(--yellow)}
+.tools{gap:clamp(4px,1.5vw,23px);margin-right:-10px;position:relative}
+.tools a,.tools button{width:44px;height:44px;justify-content:center;border-radius:12px}
+.tools a:hover,.tools button:hover{background:var(--wash)}
+.night .sun,:root:not(.night) .moon{display:none}
+#options{position:absolute;top:54px;right:calc(100% - 46px);width:218px;border:1px solid var(--line);background:var(--popup);box-shadow:0 12px 40px #19130729;padding:10px;border-radius:20px}
+#options button{width:100%;justify-content:flex-start;gap:14px;padding:0 14px;height:49px;font-weight:500}
+#options svg{width:21px;height:21px;stroke-width:1.8}
+#options [aria-pressed=true]{background:var(--wash)}
+#options [aria-pressed=true]::after{content:"";margin-left:auto;width:12px;height:6px;border-left:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
+dialog{background:var(--paper);color:var(--ink);width:min(560px,calc(100% - 36px));border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 15px 60px #17110b26}
+dialog::backdrop{background:#1c181455;backdrop-filter:blur(5px)}
+dialog small{color:var(--sub);font-size:14px}
+dialog h2{margin:12px 0;font-size:25px;line-height:1.45}
+dialog p{line-height:1.85;font-size:17px}
+dialog button{background:var(--yellow);color:#181714;font-weight:700;border-radius:26px;padding:0 20px;margin-top:24px}
+#menuModes{display:flex;gap:22px;margin-top:16px}
+#menuModes button{background:none;color:var(--sub);margin:0;padding:0}
+#menuModes [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:7px;text-decoration-thickness:3px}
+main{width:min(1020px,100% - 2 * var(--pad));margin:auto}
+.hero{position:relative;overflow:clip;padding:60px 0 23px;border-bottom:1.5px solid var(--ink);isolation:isolate;background:var(--paper)}
+.title{gap:32px;align-items:baseline}
+h1{font-size:76px;font-weight:700;line-height:1.24;letter-spacing:-.035em}
+h1::after{content:"";display:inline-block;background:var(--yellow);border-radius:50%;width:.24em;aspect-ratio:1;vertical-align:baseline;margin-left:.105em}</style>
+<link rel="stylesheet" href="33-moments.css">
+<header>
+<a id="brand" href="../phase-02/28-home-day.png" aria-label="黄金椰猪 · 首页设计稿"></a>
+<nav class="nav" aria-label="栏目"><button>写作</button><button>实验室</button><button aria-current="page">碎片</button><button>听歌房</button><button>我</button></nav>
+<div class="tools">
+<button id="theme" aria-label="外观" aria-expanded="false" aria-controls="options">
+<svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
+<svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+</button>
+<div id="options" role="group" aria-label="选择外观" hidden>
+<button data-mode="auto"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3M8 21h8"/></svg>跟随系统</button>
+<button data-mode="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>浅色</button>
+<button data-mode="dark"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>深色</button>
+</div>
+<a id="search" href="../phase-02/46-search.html" aria-label="全站搜索预览"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.8"/><path d="m16 16 6 6"/></svg></a>
+<button id="menu" aria-label="探索菜单"><svg viewBox="0 0 24 24"><path d="M1 8h22M1 16h22"/></svg></button>
+</div>
+</header>
+<main>
+<section class="hero">
+ <div class="title"><h1 tabindex="-1">碎片</h1></div>
+ <div class="camera" role="img" aria-label="正面抱着胶片相机的水豚"></div>
+</section>
+<div id="gone" hidden><p>这条碎片已不再公开</p><button class="recent">浏览其他碎片</button></div>
+<div id="mobileBar"><button id="chooseMonth" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="recent">回到最近</button></div>
+<div class="layout">
+ <aside aria-label="按月浏览"><nav id="calendar"></nav><button class="recent">回到最近</button></aside>
+ <div id="days"></div>
+</div>
+<footer><span>离线预览 · 互动仅在本页显示</span><button class="recent">回到最近</button></footer>
+</main>
+<dialog id="picker" aria-labelledby="monthHeading">
+ <div class="bar"><h2 id="monthHeading">按月浏览</h2><button class="dismiss">关闭</button></div>
+ <nav id="months"></nav>
+</dialog>
+<dialog id="viewer" aria-label="照片浏览">
+ <div class="bar"><span id="photoNumber" aria-live="polite"></span><button class="dismiss" aria-label="关闭大图"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
+ <img alt="">
+ <div class="bar" id="paging"><button id="before">上一张</button><button id="after">下一张</button></div>
+</dialog>
+<dialog id="share" aria-labelledby="shareHeading">
+ <h2 id="shareHeading">分享这条碎片</h2><p>打开后会回到这条记录，上下还能看当天的其他碎片。</p>
+ <a id="demoLink">预览分享位置</a><small>离线预览只提供本地跳转，尚无公开网址。</small>
+ <button class="dismiss">关闭</button>
+</dialog>
+<dialog aria-labelledby="subject">
+<small></small><h2 id="subject"></h2><p></p>
+<div id="menuModes" hidden><button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div>
+<button id="close">返回碎片</button>
+</dialog>
+<script>
+const $=s=>document.querySelector(s)
+const sys=matchMedia('(prefers-color-scheme:dark)'),narrow=matchMedia('(max-width:760px)')
+const params=new URLSearchParams(location.search)
+if(params.has('fonts')){
+ for(const [name,weight] of [['Regular','400'],['Medium','500'],['Bold','700']]){
+  document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
+ }
+}
+const popup=$('dialog[aria-labelledby="subject"]'),options=$('#options')
+let mode='auto'
+try{mode=localStorage.getItem('capy-flow.preview.theme.v1')||'auto'}catch{}
+function paint(){
+ const night=mode==='dark'||mode==='auto'&&sys.matches
+ document.documentElement.classList.toggle('night',night)
+ for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode)
+ $('#brand').href='../phase-02/'+(narrow.matches?'31-mobile-':'28-home-')+(night?'night':'day')+'.png'
+ $('#search').href='../phase-02/46-search.html'+(night?'#night':'')
+}
+function show(title,info,excerpt,menu=false){
+ $('#subject').textContent=title
+ popup.querySelector('small').textContent=info
+ popup.querySelector('p').textContent=excerpt
+ $('#menuModes').hidden=!menu
+ popup.showModal()
+}
+$('#close').onclick=()=>popup.close()
+popup.onclick=e=>{
+ const r=popup.getBoundingClientRect()
+ if(e.target===popup&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))popup.close()
+}
+function expand(open,focus=false){
+ options.hidden=!open
+ $('#theme').setAttribute('aria-expanded',open)
+ if(focus)(open?$('#options [aria-pressed=true]'):$('#theme')).focus({preventScroll:true})
+}
+$('#theme').onclick=()=>expand(options.hidden,true)
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
+ mode=btn.dataset.mode
+ try{localStorage.setItem('capy-flow.preview.theme.v1',mode)}catch{}
+ paint()
+ if(popup.open)popup.close()
+ else expand(false,true)
+}
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
+ if(!options.contains(e.target)&&!$('#theme').contains(e.target))expand(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!options.hidden)expand(false,true)
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();$('#search').click()}
+ if(!e.target.dataset.mode||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return
+ const group=[...e.target.parentElement.children]
+ e.preventDefault();group[(group.indexOf(e.target)+(['ArrowUp','ArrowLeft'].includes(e.key)?2:1))%3].focus()
+})
+sys.onchange=paint
+narrow.onchange=()=>{expand(false);paint()}
+paint()
+$('#menu').onclick=()=>{
+ if(narrow.matches)show('外观','碎片审图 · 手机菜单节选','',true)
+ else location.href='../phase-02/35-menu-'+(document.documentElement.classList.contains('night')?'night':'day')+'.svg'
+}
+</script>
+<script src="33-moments.js"></script>
+</html>

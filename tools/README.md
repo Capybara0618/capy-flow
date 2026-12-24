@@ -29,6 +29,8 @@ node tools/search-review.cjs
 
 运行 `node tools/mail-review.cjs` 检查邮局的离线寄信、拆信、回信与取信流程，以及提交失败、退信和撤回情景，更新第三阶段的 30 至 32 号图稿。
 
+运行 `node tools/moments-review.cjs` 检查碎片时间线、月份切换、分享定位、看图返回与回复，更新第三阶段的 34 至 36 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
