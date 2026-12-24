@@ -264,7 +264,16 @@ function render(active){
   btn.className='row'
   const lines=title.replace(/^(.{6,}，)(.{6,})$/,'<span class="phrase">$1</span><span class="phrase">$2</span>')
   btn.innerHTML='<span class="headline"><span>'+lines+'</span></span><span class="meta"><time datetime="'+date+'">'+date.slice(5).replace('-','.')+'</time><span class="kind">'+categories[k]+'</span></span>'
-  btn.onclick=()=>show(title,'试读片段 · '+categories[k]+' · '+date.replaceAll('-','.'),excerpt)
+  btn.onclick=()=>{
+   if(date==='2026-12-21'){
+    const target=new URL('06-reading.html',location.href)
+    target.searchParams.set('filter',active)
+    target.searchParams.set('y',Math.round(scrollY))
+    if(params.has('fonts'))target.searchParams.set('fonts','')
+    history.replaceState({filter:active,y:scrollY},'')
+    location.href=target.href
+   }else show(title,'试读片段 · '+categories[k]+' · '+date.replaceAll('-','.'),excerpt)
+  }
   rows.append(btn)
  }
  $('#total').textContent=categories[active]+' · '+visible.length+' 篇'
@@ -275,6 +284,11 @@ for(const [i,title] of categories.entries()){
  b.onclick=()=>render(i)
  $('.filters').append(b)
 }
-render(0)
+const back=history.state||Object.fromEntries(params)
+render(Number(back.filter)===1?1:0)
+if(back.y!=null)document.fonts.ready.then(()=>{
+ scrollTo(0,Number(back.y)||0)
+ $('.row').focus({preventScroll:true})
+})
 </script>
 </html>

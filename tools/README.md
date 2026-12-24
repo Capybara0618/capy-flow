@@ -17,6 +17,8 @@ node tools/search-review.cjs
 
 运行 `node tools/writing-review.cjs` 可在五种视口核对写作列表与返回位置，并生成第三阶段的电脑、手机对照图。
 
+运行 `node tools/reading-review.cjs` 可从列表进入技术文章，检查目录、代码横滑、阅读进度、重访和跨页返回，并更新第三阶段的 07 至 10 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
