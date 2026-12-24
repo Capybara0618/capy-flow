@@ -1,0 +1,22 @@
+# 原型工具
+
+浏览样稿可直接打开仓库中的 HTML、SVG 和 PNG。此目录保留制作过程中的脚本，运行出图脚本会覆盖对应编号的画面，建议在单独的工作副本中试验。编号较早的试稿与当前定稿可能不同。
+
+## 检查搜索面板
+
+在已安装 Microsoft Edge 和 Node.js 的环境中，从仓库根目录运行以下命令。
+
+```sh
+npm install --no-save --package-lock=false playwright
+node tools/search-review.cjs
+```
+
+该脚本使用 Playwright 控制 Edge，在 1440、390 和 320 像素宽度检查本地搜索、键盘选项、模拟输入法选词、焦点恢复和主题切换。它会刷新 47、48 号截图。未安装资源圆体时预览会使用系统字体。
+
+## 出图工具
+
+- `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
+- `home-day.cjs`、`postcard.cjs`、`post-office.cjs` 和 `mobile-home.cjs` 分别保留不同阶段的首页排版。
+- `menu-art.cjs` 生成全屏菜单。`player-sheet.cjs` 是随身听前稿，`deck-board.cjs` 是包含吸边和音量控制的版本。
+
+原出图环境为 Windows、Python 3.12、fontTools 4.69.1、Node.js、Playwright 1.62.1 和 Edge。Python 需能通过 python 命令调用。脚本读取现有图片和矢量稿，部分依赖 Windows 系统字体。字体文件不随仓库分发。[字体来源与样张](../phase-02/01-视觉基准.md)中列了版本。需要复现时将有权使用的资源圆体 CN 和霞鹜 975 圆体 SC 放到本目录，文件名见 [proof.py](proof.py)。

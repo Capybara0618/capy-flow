@@ -1,0 +1,17 @@
+# 2.5 浅色首页素材生成记录
+
+2026 年 12 月 24 日 · [首页说明](05-浅色长首页.md)
+
+使用内置 image_gen。睡豚和随身听均以[水豚标准形象](13-mascot.png)为参考，河边街景独立生成。三张图都使用不透明背景。首屏沿用[日间主视觉](01-day-night.png)。站标、字体、版式、控件、静态波形和唱片由矢量排版完成。
+
+## [页脚睡豚](21-sleep.png)
+
+Use case: stylized-concept. A single high-end photographic 3D plush character asset, for a quiet blog footer. Landscape wide 2:1. Image 1 is the exact character reference, both views represent the SAME capybara. Show just ONE of this same caramel plush capybara, now fast asleep lying flat on its tummy on the floor, head to the left in a natural left-facing three quarter profile, round rump to the right, nose low on the ground nestled against tiny dark front paws. Preserve the long gently arched broad capybara snout, nostrils, dark closed eyes, tiny ears almost hidden in fur, wispy fibers and proportions. Keep black headphones with the yellow-gold round ear cup on its head. No cassette player, no cable, no other props, no blanket, no words, no marks or zzz. Low side view. Keep full body in frame, some margin around the whole animal. Seamless flat almost-white warm ivory #FCFAF6 studio background and floor melting into it, a faint soft contact shadow immediately beneath animal. Very soft diffused lighting like reference. Relaxed, warm and quietly funny.
+
+## [随身听局部](22-tape.png)
+
+Use case: product-mockup. Wide 16:9 photoreal luxury industrial design magazine product photograph. Use only the YELLOW CASSETTE PLAYER from image 1 as exact product reference. NO animals, no fur, no headphones. A bold dramatic extreme close-up detail of the actual upper corner of the same warm yellow portable cassette player, rotated diagonally, in a high three-quarter perspective from above, cropped by left and bottom frame edges. Black circular raised tactile playback button with a small off-white triangle embossed in it and a second small black button with a square, both fully visible in the upper middle area of the photo. Crisp focus on the play button and the fine textured curved yellow case and tiny metal phillips screw. Below them the inset clear front cassette window with two cream spools is partially cropped at bottom edge. Black audio jack plugged into the yellow right side, cable curves out of shot against a plain warm putty-gray studio backdrop. Soft directional studio shadows, strong sunlight grazing the hardware, beautifully tactile. Make yellow cover 70% of the composition. No writing, no letters, no branding, no interface, no graphic overlays.
+
+## [河边示例图](23-street.png)
+
+Use case: photorealistic-natural. A candid 35mm analog snapshot for the diary section of a young Chinese blogger. Landscape 3:2 picture, full bleed. A quiet riverside tree-lined urban pedestrian path in eastern China just as the sun goes down in late autumn, viewed from the sidewalk. Single tiny cyclist in dark coat riding away with a long shadow, just left of center, graceful dark silhouettes of overhanging leafy trees on upper left, a simple dark metal railing receding on right. A band of buttery orange evening light across the river seen through the railing, faint city apartment blocks in haze on far bank. Warm light falling across asphalt, blue-grey cool shadows, a few scattered ginkgo leaves. Restrained delicate film grain, nostalgic, intimate, imperfect, Japanese film photo book aesthetic. No theatrical sunset, no flares, no digital HDR, no illustrations, no visible faces, no text, no border, no timestamp, no overlay.
