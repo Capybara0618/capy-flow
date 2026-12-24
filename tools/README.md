@@ -15,6 +15,8 @@ node tools/search-review.cjs
 
 运行 `node tools/feedback-review.cjs` 可检查外观、键盘焦点与模拟评论的等待、失败、重试和审核状态，并更新 51 至 53 号截图。
 
+运行 `node tools/writing-review.cjs` 可在五种视口核对写作列表与返回位置，并生成第三阶段的电脑、手机对照图。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
