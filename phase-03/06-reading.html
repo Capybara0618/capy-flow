@@ -260,6 +260,7 @@ html:has(dialog[open]){overflow:hidden}
 <dialog aria-labelledby="subject">
 <small></small><h2 id="subject"></h2><p></p>
 <div id="menuModes" hidden><button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div>
+<a id="visitRoom" hidden style="margin-right:20px;font-weight:500;text-decoration:underline;text-underline-offset:5px">去听歌房</a>
 <button id="close">返回正文</button>
 </dialog>
 <script src="11-stories.js"></script>
@@ -287,6 +288,8 @@ function show(title,info,excerpt,menu=false){
  $('#subject').textContent=title
  popup.querySelector('small').textContent=info
  popup.querySelector('p').textContent=excerpt
+ $('#visitRoom').hidden=title!=='隔壁亮着灯'
+ $('#visitRoom').href='38-listening.html?note=lamp'+(params.has('fonts')?'&fonts':'')
  $('#menuModes').hidden=!menu
  popup.showModal()
 }
@@ -445,6 +448,13 @@ $('#top').onclick=()=>{scrollTo(0,0);$('.back').focus({preventScroll:true})}
 const filter=/^[1-4]$/.test(params.get('filter'))?Number(params.get('filter')):0
 const fromList=params.has('filter')
 for(const link of document.querySelectorAll('.back')){
+ if(!fromList&&params.get('from')==='room'){
+  const target=new URL('38-listening.html',location.href)
+  for(const key of ['sky','light','tape','shelf','fonts'])if(params.has(key))target.searchParams.set(key,params.get(key))
+  link.href=target.href
+  link.lastChild.textContent='返回听歌房'
+  continue
+ }
  if(!fromList&&params.get('work')==='flow'){
   link.href='21-lab.html'+(params.has('fonts')?'?fonts':'')+'#flow'
   link.lastChild.textContent='返回作品'
@@ -464,6 +474,7 @@ for(const btn of document.querySelectorAll('.nav button'))btn.onclick=()=>{
  if(btn.hasAttribute('aria-current'))location.href='01-writing.html'
  else if(btn.textContent==='实验室')location.href='21-lab.html'+(params.has('fonts')?'?fonts':'')
  else if(btn.textContent==='碎片')location.href='33-moments.html'+(params.has('fonts')?'?fonts':'')
+ else if(btn.textContent==='听歌房')location.href='38-listening.html'+(params.has('fonts')?'?fonts':'')
  else show(btn.textContent,'栏目预览','这份样稿用于查看文章阅读体验，其他栏目将分别审图。')
 }
 update()

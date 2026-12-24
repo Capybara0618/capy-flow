@@ -31,6 +31,8 @@ node tools/search-review.cjs
 
 运行 `node tools/moments-review.cjs` 检查碎片时间线、月份切换、分享定位、看图返回与回复，更新第三阶段的 34 至 36 号图稿。
 
+运行 `node tools/listening-review.cjs` 检查听歌房七处交互、场景切换、收藏分类和乐评往返，并更新第三阶段的 39 至 41 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

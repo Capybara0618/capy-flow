@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-label="潮水来信 · 林湾">
+<defs><filter id="grain"><feTurbulence baseFrequency=".65" numOctaves="3"/></filter></defs>
+<rect width="500" height="500" fill="#a8d8d4"/>
+<circle cx="250" cy="221" r="143" fill="#f9f2cc"/>
+<circle cx="307" cy="172" r="37" fill="#ed6338"/>
+<path fill="#559aa7" d="M0 210l94-42 67 49 45-23 144 71 87-54 63 20v269H0Z"/>
+<path fill="#286b87" d="M0 206q142 114 250 57t250-13v250H0Z"/>
+<path fill="#1b425d" d="M0 302q107-46 245 2t255-29v225H0Z"/>
+<path fill="#182638" d="M0 302l50 21 23 53 85 12 53 44 80 22 102 46H0Z"/>
+<path fill="#fff8d6" d="M123 194l64 41-67 12zm-8 57 79-12-61 24z"/>
+<g fill="none" stroke="#cedfcf" stroke-width="2">
+<path d="M420 357q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M407 368q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M394 379q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M381 390q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M368 401q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M355 412q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M342 423q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M329 434q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M316 445q27-13 54 0t54 0t54 0t54 0"/>
+<path d="M303 456q27-13 54 0t54 0t54 0t54 0"/></g>
+<g font-family="Microsoft YaHei,sans-serif" font-weight="bold" fill="#132f42">
+<text x="32" y="71" font-size="45" letter-spacing="4">潮水来信</text>
+<text x="466" y="66" text-anchor="end" font-size="21">林湾</text></g>
+<text x="32" y="468" fill="#f9f2cc" font-family="monospace" letter-spacing="3" font-size="15">LETTERS FROM THE SEA</text>
+<rect width="500" height="500" filter="url(#grain)" opacity=".34" style="mix-blend-mode:soft-light"/>
+</svg>

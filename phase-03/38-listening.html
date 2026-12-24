@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>听歌房 · 黄金椰猪</title>
+<style>
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Regular")}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Medium");font-weight:500}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Bold");font-weight:700}
+:root{
+ --paper:#fcfaf6;--ink:#181714;--sub:#68635d;--line:#d5d0c8;--ring:#996309;--yellow:#ffc32c;
+ --reader:url(../phase-02/20-roles-poses.png);--brand:url(../phase-02/marks/front/header-day.svg);
+ --popup:#fffefa;--wash:#fff0bc;--blend:darken;--pad:clamp(28px,4.44vw,88px)
+}
+.night{
+ --paper:#1c1b19;--ink:#f4f1ea;--sub:#b5aea4;--line:#4a4742;--ring:#ffc32c;
+ --reader:url(../phase-02/34-roles-night.png);--brand:url(../phase-02/marks/front/header-night.svg);
+ --popup:#252422;--wash:#4a3d20;--blend:lighten
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Yuan,"Microsoft Yahei",sans-serif}
+h1,h2,p{margin:0}
+button,a{border:none;cursor:pointer;border-radius:5px;color:inherit;font:inherit;text-decoration:none;padding:0;background:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+button{min-height:44px}
+svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1}
+header,.nav,.tools,.tools a,.tools button,.title,footer,#options button{display:flex;align-items:center}
+header{height:92px;padding:0 var(--pad);gap:clamp(24px,2.85vw,52px);position:relative;z-index:1}
+#brand{width:180px;height:54px;margin-right:auto;background:var(--brand) left center/contain no-repeat}
+.nav{gap:clamp(22px,2.85vw,50px);font-weight:700;font-size:19px;white-space:nowrap}
+.nav button{position:relative}
+.nav [aria-current]::after{content:"";position:absolute;left:0;bottom:4px;right:0;height:4px;background:var(--yellow)}
+.tools{gap:clamp(4px,1.5vw,23px);margin-right:-10px;position:relative}
+.tools a,.tools button{width:44px;height:44px;justify-content:center;border-radius:12px}
+.tools a:hover,.tools button:hover{background:var(--wash)}
+.night .sun,:root:not(.night) .moon{display:none}
+#options{position:absolute;top:54px;right:calc(100% - 46px);width:218px;border:1px solid var(--line);background:var(--popup);box-shadow:0 12px 40px #19130729;padding:10px;border-radius:20px}
+#options button{width:100%;justify-content:flex-start;gap:14px;padding:0 14px;height:49px;font-weight:500}
+#options svg{width:21px;height:21px;stroke-width:1.8}
+#options [aria-pressed=true]{background:var(--wash)}
+#options [aria-pressed=true]::after{content:"";margin-left:auto;width:12px;height:6px;border-left:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
+dialog{background:var(--paper);color:var(--ink);width:min(560px,calc(100% - 36px));border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 15px 60px #17110b26}
+dialog::backdrop{background:#1c181455;backdrop-filter:blur(5px)}
+dialog small{color:var(--sub);font-size:14px}
+dialog h2{margin:12px 0;font-size:25px;line-height:1.45}
+dialog p{line-height:1.85;font-size:17px}
+dialog button{background:var(--yellow);color:#181714;font-weight:700;border-radius:26px;padding:0 20px;margin-top:24px}
+#menuModes{display:flex;gap:22px;margin-top:16px}
+#menuModes button{background:none;color:var(--sub);margin:0;padding:0}
+#menuModes [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:7px;text-decoration-thickness:3px}
+</style>
+<link rel="stylesheet" href="38-listening.css">
+<header>
+<a id="brand" href="../phase-02/28-home-day.png" aria-label="黄金椰猪 · 首页设计稿"></a>
+<nav class="nav" aria-label="栏目"><button>写作</button><button>实验室</button><button>碎片</button><button aria-current="page">听歌房</button><button>我</button></nav>
+<div class="tools">
+<button id="theme" aria-label="外观" aria-expanded="false" aria-controls="options">
+<svg class="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>
+<svg class="moon" viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>
+</button>
+<div id="options" role="group" aria-label="选择外观" hidden>
+<button data-mode="auto"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3M8 21h8"/></svg>跟随系统</button>
+<button data-mode="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5"/><path d="M12 1v2m0 18v2M1 12h2m18 0h2M4 4l1.5 1.5m13 13L20 20M4 20l1.5-1.5m13-13L20 4"/></svg>浅色</button>
+<button data-mode="dark"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg>深色</button>
+</div>
+<a id="search" href="../phase-02/46-search.html" aria-label="全站搜索预览"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="7.8"/><path d="m16 16 6 6"/></svg></a>
+<button id="menu" aria-label="探索菜单"><svg viewBox="0 0 24 24"><path d="M1 8h22M1 16h22"/></svg></button>
+</div>
+</header>
+<main>
+ <div class="heading">
+  <h1 tabindex="-1">听歌房</h1>
+  <button class="jump" id="toLibrary">音乐收藏馆<svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></button>
+  <div class="controls">
+   <button data-do="sky" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z M18 2v6m-3-3h6"/></svg><span id="skyName">晴夜</span><svg class="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+   <button data-do="lamp" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M8 3h8l4 11H4zM12 14v7m-4 0h8M17 14v4"/></svg><span id="lampName">关灯</span></button>
+   <button id="hint" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3"/></svg>标出物件</button>
+  </div>
+ </div>
+ <section id="room" data-sky="night" aria-label="点选房间里的物件">
+  <img id="scene" alt="戴耳机的毛绒水豚靠在沙发上，黄色随身听放在身旁" src="37-room.png" width="1774" height="887">
+  <div id="lighting"></div>
+  <button class="spot" data-do="sky" aria-label="窗户，换窗景"><span>换窗景</span></button>
+  <button class="spot" data-do="tape" aria-label="磁带架，挑歌单"><span>挑磁带</span></button>
+  <button class="spot" data-do="pet" aria-label="摸摸水豚"><span>摸摸水豚</span></button>
+  <button class="spot" data-do="deck" aria-label="黄色随身听，查看推荐歌曲"><span>随身听</span></button>
+  <button class="spot" data-do="poster" aria-label="歌手海报，查看小椰"><span>歌手海报</span></button>
+  <button class="spot" data-do="lamp" aria-label="落地灯，开关灯光"><span>落地灯</span></button>
+  <button class="spot" data-do="disc" aria-label="黑胶唱片，挑专辑"><span>黑胶</span></button>
+  <div id="whisper" role="status" hidden></div>
+ </section>
+ <div class="shortcuts">
+  <button data-do="tape"><svg viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><circle cx="8" cy="11" r="2"/><circle cx="16" cy="11" r="2"/><path d="M6 20l1-4h10l1 4"/></svg>磁带架</button>
+  <button data-do="disc"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M6 12a6 6 0 0 1 6-6"/></svg>黑胶唱片</button>
+  <button data-do="poster"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><circle cx="12" cy="10" r="3"/><path d="M7 19a5 5 0 1 1 10 0"/></svg>歌手海报</button>
+ </div>
+ <section class="pick" aria-label="随身听推荐">
+  <button class="cover" data-do="deck" aria-label="查看推荐单曲"><img id="songCover" src="12-sleeve.svg" alt=""></button>
+  <div class="song"><small id="source">随身听推荐</small><div><strong id="songName">隔壁亮着灯</strong><span id="artist">小椰</span></div></div>
+  <p id="thought">第一段的停顿，像朋友讲到一半，回过头来看了我一眼。</p>
+  <button class="pill" data-do="list">看随记</button>
+ </section>
+ <section id="library" aria-labelledby="libraryTitle">
+  <div class="sectionHead"><h2 id="libraryTitle" tabindex="-1">音乐收藏馆</h2><button class="jump back">回到房间 ↑</button></div>
+  <div class="feature">
+   <button class="vinyl" data-album="0" aria-label="查看精选专辑，楼道里的风"><span></span><img src="38-stairs.svg" alt="楼道里的风专辑封面"></button>
+   <div><small>精选专辑　 /　 2026</small><h3>楼道里的风</h3><strong>小椰</strong>
+    <p>喜欢这张专辑里没剪掉的声音。楼上的脚步、钥匙碰在一起的响声，还有讲到一半忍不住的笑。</p>
+    <button data-album="0" class="pill">翻看专辑</button><a class="review textlink" href="06-reading.html?story=review&amp;from=room">阅读完整乐评</a>
+   </div>
+  </div>
+  <nav id="tabs" aria-label="收藏分类"></nav>
+  <div id="shelf"></div>
+ </section>
+ <footer><span>离线审图 · 示例曲目不提供播放</span><button class="back">回到房间 ↑</button></footer>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="bar"><h2 id="panelTitle"></h2><button id="dismiss" aria-label="关闭"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+ <div id="inside"></div>
+</dialog>
+<dialog aria-labelledby="subject">
+<small></small><h2 id="subject"></h2><p></p>
+<div id="menuModes" hidden><button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div>
+<button id="close">返回听歌房</button>
+</dialog>
+<script>
+const $=s=>document.querySelector(s)
+const sys=matchMedia('(prefers-color-scheme:dark)'),narrow=matchMedia('(max-width:760px)')
+const params=new URLSearchParams(location.search)
+if(params.has('fonts')){
+ for(const [name,weight] of [['Regular','400'],['Medium','500'],['Bold','700']]){
+  document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
+ }
+}
+const popup=$('dialog[aria-labelledby="subject"]'),options=$('#options')
+let mode='auto'
+try{mode=localStorage.getItem('capy-flow.preview.theme.v1')||'auto'}catch{}
+function paint(){
+ const night=mode==='dark'||mode==='auto'&&sys.matches
+ document.documentElement.classList.toggle('night',night)
+ for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode)
+ $('#brand').href='../phase-02/'+(narrow.matches?'31-mobile-':'28-home-')+(night?'night':'day')+'.png'
+ $('#search').href='../phase-02/46-search.html'+(night?'#night':'')
+}
+function show(title,info,excerpt,menu=false){
+ $('#subject').textContent=title
+ popup.querySelector('small').textContent=info
+ popup.querySelector('p').textContent=excerpt
+ $('#menuModes').hidden=!menu
+ popup.showModal()
+}
+$('#close').onclick=()=>popup.close()
+popup.onclick=e=>{
+ const r=popup.getBoundingClientRect()
+ if(e.target===popup&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))popup.close()
+}
+function expand(open,focus=false){
+ options.hidden=!open
+ $('#theme').setAttribute('aria-expanded',open)
+ if(focus)(open?$('#options [aria-pressed=true]'):$('#theme')).focus({preventScroll:true})
+}
+$('#theme').onclick=()=>expand(options.hidden,true)
+for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
+ mode=btn.dataset.mode
+ try{localStorage.setItem('capy-flow.preview.theme.v1',mode)}catch{}
+ paint()
+ if(popup.open)popup.close()
+ else expand(false,true)
+}
+for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
+ if(!options.contains(e.target)&&!$('#theme').contains(e.target))expand(false)
+})
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!options.hidden)expand(false,true)
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();$('#search').click()}
+ if(!e.target.dataset.mode||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return
+ const group=[...e.target.parentElement.children]
+ e.preventDefault();group[(group.indexOf(e.target)+(['ArrowUp','ArrowLeft'].includes(e.key)?2:1))%3].focus()
+})
+sys.onchange=paint
+narrow.onchange=()=>{expand(false);paint()}
+paint()
+$('#menu').onclick=()=>{
+ if(narrow.matches)show('外观','听歌房审图 · 手机菜单节选','',true)
+ else location.href='../phase-02/35-menu-'+(document.documentElement.classList.contains('night')?'night':'day')+'.svg'
+}
+</script>
+<script src="38-listening.js"></script>
+</html>

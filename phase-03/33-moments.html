@@ -102,6 +102,7 @@ h1::after{content:"";display:inline-block;background:var(--yellow);border-radius
 <dialog aria-labelledby="subject">
 <small></small><h2 id="subject"></h2><p></p>
 <div id="menuModes" hidden><button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div>
+<a id="visitRoom" hidden style="margin-right:20px;font-weight:500;text-decoration:underline;text-underline-offset:5px">去听歌房</a>
 <button id="close">返回碎片</button>
 </dialog>
 <script>
@@ -127,6 +128,8 @@ function show(title,info,excerpt,menu=false){
  $('#subject').textContent=title
  popup.querySelector('small').textContent=info
  popup.querySelector('p').textContent=excerpt
+ $('#visitRoom').hidden=title!=='日落大道 · 梁博'
+ $('#visitRoom').href='38-listening.html?note=river'+(params.has('fonts')?'&fonts':'')
  $('#menuModes').hidden=!menu
  popup.showModal()
 }
