@@ -161,6 +161,7 @@ html:has(dialog[open]){overflow:hidden}
 }
 </style>
 <link rel="stylesheet" href="11-stories.css">
+<link rel="stylesheet" href="16-comments.css">
 <header>
 <a id="brand" href="../phase-02/28-home-day.png" aria-label="黄金椰猪 · 首页设计稿"></a>
 <nav class="nav" aria-label="栏目"><button aria-current="page">写作</button><button>实验室</button><button>碎片</button><button>听歌房</button><button>我</button></nav>
@@ -227,7 +228,31 @@ html:has(dialog[open]){overflow:hidden}
 </ol>
 <p>如果再往前追一层，才需要看页面怎样把页码传进来。至于这次，我合上电脑前又看了一眼第二页。昨天写的那篇随笔，安安稳稳地排在最上面。</p>
 </article>
+<section id="tail" aria-label="文末导航与评论">
+<nav id="nearby" aria-label="继续阅读"></nav>
+<section id="discussion" aria-labelledby="commentsTitle">
+<h2 id="commentsTitle">评论 <span id="count"></span></h2>
+<p id="invitation" hidden></p>
+<div id="loadError" hidden>评论暂时加载不了。<button id="reloadComments">重新加载</button></div>
+<div id="compose">
+<div id="target" hidden><span></span><button id="cancelReply">取消回复</button></div>
+<div id="editor">
+<input id="nickname" aria-label="昵称" autocomplete="off" placeholder="昵称" maxlength="24">
+<textarea id="messageBody" aria-label="评论内容" placeholder="写下你的想法…" maxlength="500" autocomplete="off"></textarea>
+<div id="leftCount">0 / 500</div>
+</div>
+<div id="submitRow"><div id="notice" role="status" aria-live="polite">使用昵称即可留言</div><button id="sendComment">发布评论</button></div>
+</div>
+<div id="thread"></div>
+</section>
+</section>
 <div class="end"><a class="back" href="01-writing.html">返回写作列表</a><button id="top">回到顶部</button></div>
+<aside id="scenarios" aria-label="离线审图工具"><span>离线审图 · 不会发送留言</span>
+<label>预览 <select id="scenario">
+<option value="normal">已有评论</option><option value="empty">暂无评论</option>
+<option value="pending">提交后待审核</option><option value="failed">提交失败后重试</option>
+<option value="offline">评论加载失败</option>
+</select></label></aside>
 </main>
 <dialog id="sheet" aria-labelledby="sheetTitle">
 <div class="topline"><h2 id="sheetTitle">本文目录</h2><button id="hide" aria-label="关闭目录"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button></div>
@@ -238,6 +263,7 @@ html:has(dialog[open]){overflow:hidden}
 <button id="close">返回正文</button>
 </dialog>
 <script src="11-stories.js"></script>
+<script src="16-comments.js"></script>
 <script>
 const $=s=>document.querySelector(s)
 const sys=matchMedia('(prefers-color-scheme:dark)'),narrow=matchMedia('(max-width:760px)')
@@ -362,7 +388,8 @@ const key='capy-flow.preview.reading.'+(document.body.dataset.story||'context')+
 const blocks=[...$('article').children]
 const crumb=$('.crumbs')
 const topGap=()=>$('#contents').offsetWidth?72:50
-const limit=()=>Math.max(1,document.documentElement.scrollHeight-innerHeight)
+// Reading progress stops at the end of the article, independent of the discussion.
+const limit=()=>Math.max(1,$('article').getBoundingClientRect().bottom+scrollY+80-innerHeight)
 let last
 try{last=JSON.parse(localStorage.getItem(key))}catch{}
 const prompt=$('.resume')
@@ -419,7 +446,8 @@ const filter=/^[1-4]$/.test(params.get('filter'))?Number(params.get('filter')):0
 const fromList=params.has('filter')
 for(const link of document.querySelectorAll('.back')){
  link.href='01-writing.html?'+new URLSearchParams({filter,y:Math.max(0,Number(params.get('y'))||0),...(params.has('fonts')?{fonts:''}:{})})
- if(fromList)link.href+='&story='+(document.body.dataset.story||'context')
+ const source=params.get('source')
+ if(fromList)link.href+='&story='+(['context','essay','project','review'].includes(source)?source:document.body.dataset.story||'context')
  if(fromList&&document.referrer&&new URL(document.referrer).pathname.endsWith('/01-writing.html')){
   link.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();history.back()}
  }

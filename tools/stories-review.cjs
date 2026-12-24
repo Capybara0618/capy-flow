@@ -60,7 +60,8 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
     if(!desk)await p.click('#contents')
     await p.click((desk?'#rail':'#sheet')+' .toc button')
    }
-   await p.evaluate(()=>scrollTo(0,document.documentElement.scrollHeight*.25))
+   // Stop midway through the article, independent of the comment thread length.
+   await p.evaluate(()=>scrollTo(0,(document.querySelector('article').getBoundingClientRect().bottom+scrollY+80-innerHeight)*.45))
    await settle()
    await p.locator('.back').last().evaluate(el=>el.click())
    await p.waitForURL('**/01-writing.html*')

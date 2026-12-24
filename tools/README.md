@@ -21,6 +21,8 @@ node tools/search-review.cjs
 
 运行 `node tools/stories-review.cjs` 检查项目记录、生活随笔、乐评豚的阅读交互，并更新第三阶段的 13 至 15 号图稿。
 
+运行 `node tools/comments-review.cjs` 检查篇间跳转、回复、空评论、等待审核、断网重试与重新加载，并更新第三阶段的 17 至 20 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
