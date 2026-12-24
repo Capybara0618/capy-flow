@@ -45,6 +45,8 @@ node tools/search-review.cjs
 
 运行 `node tools/manage-review.cjs` 可在八种宽度检查作品预览、音乐收藏、评论审核、媒体库引用与恢复，以及工作台的配歌、最新评论和退出重置，更新第三阶段 63 至 65 号截图。
 
+运行 `node tools/settings-review.cjs` 可在八种宽度检查访问统计、个人资料和首页选读，另从工作台核对文章发布与撤回、精选作品、独立音乐推荐和碎片配歌，更新第三阶段 67 至 69 号截图。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

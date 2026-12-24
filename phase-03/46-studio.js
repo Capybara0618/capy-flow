@@ -34,7 +34,7 @@ $('#theme').onclick=()=>paint(!document.documentElement.classList.contains('nigh
 const modal=$('#modal'),content=$('#content'),narrow=matchMedia('(max-width:970px)')
 const actions=['写文章','发碎片','更新项目','分享音乐']
 const kinds=['写作','碎片','实验室','音乐']
-let library
+let library,settings
 const initial=[
  ['写作','听歌房的雨，是怎么下起来的？','项目记录','今天 18:24','最开始，我只想在窗户上画几滴雨。后来发现，窗外暗下来以后，沙发旁的灯也该亮了。'],
  ['写作','让 AI 读代码，先给它哪些上下文？','已发布 · 有新草稿','今天 16:20','我把同一个问题问了两遍。第二遍多给了一条报错和两行测试。'],
@@ -112,7 +112,8 @@ function enter(){
  drafts=initial.map(row=>row.slice())
  library=createLibrary(()=>paint(document.documentElement.classList.contains('night')),refreshMessages)
  refreshMessages()
- publishing=createPublishing(syncBoard,()=>$('#continue').focus())
+ publishing=createPublishing(syncBoard,()=>$('#continue').focus(),(book,pin)=>settings.published(book,pin))
+ settings=createSettings({library,posted,books:publishing.data,back:()=>paint(document.documentElement.classList.contains('night'))})
  drafts[0].book=publishing.data[0]
  drafts[1].book=publishing.data[1]
  const queued=publishing.data[2]
@@ -197,36 +198,28 @@ function refreshMessages(comments){
  $('#messages').replaceChildren(...list.map(commentRow))
  if(!list.length)$('#messages').textContent='暂无公开留言'
 }
-const views=[5,3,2,1,2,5,12,17,20,16,18,25,32,24,19,18,21,22,24]
+const views=hourlyViews
 $('.graph').innerHTML=views.map((v,i)=>'<i title="'+i+' 时 · '+v+' 次浏览" style="height:'+v*3+'%"></i>').join('')
-const links={
- '个人资料':[['查看「我」','42-me.html']],
- '网站设置':[['查看外观方案','../phase-02/50-feedback.html'],['查看首页选读','../phase-02/28-home-day.png']]
-}
-function go(label){
+function go(label,today=false){
+ const prefs=['访问统计','个人资料','网站设置']
+ if(prefs.includes(label)){modal.close();settings.open(prefs.indexOf(label),today);return}
  const pages={'实验室':0,'音乐':1,'评论':2,'媒体库':3}
  if(Object.hasOwn(pages,label)){modal.close();library.open(pages[label]);return}
  if(label==='工作台'){modal.close();scrollTo(0,0);$('.title h1').focus();return}
  if(label==='exit'){
   openPanel('退出登录','本次试写会随演示结束而清空。')
-  btn('确认退出',()=>{modal.close();drafts=[];posted=[];publishing=null;library.dispose();library=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
+  btn('确认退出',()=>{modal.close();drafts=[];posted=[];publishing=null;settings=null;library.dispose();library=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
   btn('留在工作台',()=>modal.close())
  }else if(label==='草稿箱'){
   openPanel('草稿箱')
   btn('文章管理与发布',manageArticles,true)
   content.append(...drafts.map(draftRow))
- }else if(label==='访问统计'){
-  openPanel(label,'12 月 24 日 00:00 至 18:30，共 286 次浏览，124 位独立访客。最高的一小时是 12 时，32 次浏览。')
-  content.insertAdjacentHTML('beforeend','<small>离线样例，仅用于检查统计排版。</small>')
  }else if(kinds.includes(label)){
   openPanel(label)
   btn(actions[kinds.indexOf(label)],()=>edit(label),true)
   if(label==='写作')btn('文章管理与发布',manageArticles)
   if(label==='碎片')for(const item of posted)btn('已发表 · '+(Array.from(item.words.trim()).slice(0,18).join('')||item.images.length+' 张照片'),()=>editMoment(item,true))
   content.append(...drafts.filter(d=>d[0]===label).map(draftRow))
- }else if(links[label]){
-  openPanel(label,'此处先预览关联页面，管理功能另行审图。')
-  for(const [text,url] of links[label])btn(text,()=>{window.open(url,'_blank','noopener')})
  }
 }
 function action(label,k){
@@ -249,6 +242,6 @@ $('#menu').onclick=()=>{
  content.append(nav)
  btn('退出登录',()=>go('exit'))
 }
-for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=>go(b.dataset.action)
+for(const b of document.querySelectorAll('[data-action]'))b.onclick=()=>go(b.dataset.action,b.dataset.action==='访问统计')
 actions.forEach((label,i)=>$('#quick').append(action(label,kinds[i])))
 gate()

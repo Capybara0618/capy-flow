@@ -342,5 +342,13 @@ function createLibrary(exit,onComments){
   for(const img of [...media,...removed])if(img.local)URL.revokeObjectURL(img.src)
   tracks.splice(0,tracks.length,...original)
  }
- return {open,dispose}
+ function featured(){
+  const work=rows[0].find(r=>r.star&&r.visible)
+  const song=rows[1].find(r=>r.star&&r.visible)
+  return {
+   project:work?{name:work.name,state:work.state,cover:image(work.cover).src}:null,
+   song:song?tracks[song.track]:null
+  }
+ }
+ return {open,dispose,featured}
 }

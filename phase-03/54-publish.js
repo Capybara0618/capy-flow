@@ -1,5 +1,5 @@
 // Local review only. The clock advances solely on an explicit simulation.
-function createPublishing(push,leave){
+function createPublishing(push,leave,onPublish){
  const data=[],tabs=['草稿箱','已发布','回收站']
  let at='2026-12-24T18:30',book,tab=0,root,dialog,options
  const $=s=>root.querySelector(s)
@@ -32,6 +32,7 @@ function createPublishing(push,leave){
  const ai=newBook()
  const old=value('# 让 AI 读代码，先给它哪些上下文？\n\n我把同一个问题问了两遍。第二遍只多给了一条报错和两行测试，答案就变了。','技术学习')
  ai.live=log(ai,old,'电脑 · 首次发布','2026-12-21T15:40')
+ ai.publishedAt=ai.live.time
  log(ai,{...old,body:old.body+'\n\n## 先给一条能复现的输入\n\n这一次，我把失败的测试也贴上了。'},'电脑 · 补充测试','2026-12-24T16:20')
  const music=newBook('37-dusk.png')
  const song=log(music,value('# 黄昏时，耳机里那一点停顿\n\n车刚好停在桥下，耳机里有一瞬间安静得能听见窗外的雨。\n\n[听歌随记 · 隔壁亮着灯 · 小椰](38-listening.html?note=lamp)','乐评豚'),'手机 · 自动保存','2026-12-23T19:16')
@@ -142,7 +143,9 @@ function createPublishing(push,leave){
  }
  function release(b,v,pin){
   if(pin)for(const item of data)item.pinned=false
+  if(!b.live)b.publishedAt=b.plan?.time||at
   b.live=v;b.pinned=pin;b.plan=null
+  onPublish?.(b,pin)
  }
  function publish(replan=false){
   const b=book,plan=b.plan,v=replan?plan.v:current(b)
@@ -234,6 +237,7 @@ function createPublishing(push,leave){
    opt('查看公开版',()=>view(b.live))
    opt('撤回发布',()=>confirmAction('撤回发布','从首页、写作列表、搜索和当前 RSS 撤下。已有草稿和历史保留，定时任务将取消。读者已下载的副本无法收回。','确认撤回',()=>{
     b.live=null;b.plan=null;b.pinned=false
+    onPublish?.(b,false)
     changed('已模拟撤回，文章只在草稿箱可见。')
    },true),'option danger')
   }else{
