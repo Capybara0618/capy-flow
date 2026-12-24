@@ -1,6 +1,7 @@
 // Shared by the standalone design sample and the offline Studio.
-function openArticleEditor(draft,done){
- const sample="# 听歌房的雨，是怎么下起来的？\n\n最开始，我只想在窗户上画几滴雨。后来发现，窗外暗下来以后，沙发旁的灯也该亮了。\n\n![雨夜的听歌房，沙发旁留着一盏灯](37-rain.png)\n\n## 先把窗和灯分开\n\n第一版里，选「下班路上」就会亮灯。试了几次，我发现一个小问题。手动关了灯，再点同一盘磁带，灯又亮了。\n\n```js\nfunction selectTape(next) {\n  if (next === current) return\n  current = next\n  setWindow(next.sky)\n  setLamp(next.light)\n}\n```\n\n现在，只有换一盘磁带，才会换一套窗景和灯光。\n\n## 四盘磁带，四种光\n\n| 磁带 | 窗景 | 落地灯 |\n| --- | --- | --- |\n| 下班路上 | 黄昏 | 开 |\n| 写代码 | 雨夜 | 开 |\n| 深夜 | 晴夜 | 关 |\n| 周末 | 午后 | 关 |\n\n窗和灯分开以后，四种窗景各有两种亮度。算下来，房间里有八种光。\n\n$$\n4 × 2 = 8\n$$\n\n## 留一盏灯\n\n写完最后一行，我又把窗外换回雨夜。听到这首歌的时候，忽然觉得灯还是亮着好。\n\n[听歌随记 · 隔壁亮着灯 · 小椰](38-listening.html?note=lamp)\n\n[去听歌房看看这场雨](38-listening.html?sky=rain)"
+const rainArticle="# 听歌房的雨，是怎么下起来的？\n\n最开始，我只想在窗户上画几滴雨。后来发现，窗外暗下来以后，沙发旁的灯也该亮了。\n\n![雨夜的听歌房，沙发旁留着一盏灯](37-rain.png)\n\n## 先把窗和灯分开\n\n第一版里，选「下班路上」就会亮灯。试了几次，我发现一个小问题。手动关了灯，再点同一盘磁带，灯又亮了。\n\n```js\nfunction selectTape(next) {\n  if (next === current) return\n  current = next\n  setWindow(next.sky)\n  setLamp(next.light)\n}\n```\n\n现在，只有换一盘磁带，才会换一套窗景和灯光。\n\n## 四盘磁带，四种光\n\n| 磁带 | 窗景 | 落地灯 |\n| --- | --- | --- |\n| 下班路上 | 黄昏 | 开 |\n| 写代码 | 雨夜 | 开 |\n| 深夜 | 晴夜 | 关 |\n| 周末 | 午后 | 关 |\n\n窗和灯分开以后，四种窗景各有两种亮度。算下来，房间里有八种光。\n\n$$\n4 × 2 = 8\n$$\n\n## 留一盏灯\n\n写完最后一行，我又把窗外换回雨夜。听到这首歌的时候，忽然觉得灯还是亮着好。\n\n[听歌随记 · 隔壁亮着灯 · 小椰](38-listening.html?note=lamp)\n\n[去听歌房看看这场雨](38-listening.html?sky=rain)"
+function openArticleEditor(draft,done,flow={}){
+ const sample=rainArticle
  const isDemo=!draft||draft.title==='听歌房的雨，是怎么下起来的？'&&!draft.full&&draft.body===sample.split('\n\n')[1]
  let md=isDemo?sample:draft.body,raw=false,active=null,blocks=[],timer
  if(draft&&!isDemo&&!draft.full&&draft.title)md='# '+draft.title+'\n\n'+draft.body
@@ -83,21 +84,22 @@ function openArticleEditor(draft,done){
  }
  const titleRE=/^# ([^\n]*)(?:\n|$)/
  const title=()=>md.match(titleRE)?.[1]||''
+ function article(){return {title:title()||'未命名文章',body:md,meta:{kind:kind.value,brief:brief.value,tags:tags.value}}}
  function changed(){
   clearTimeout(timer)
-  $('#saveState').textContent='编辑中'
-  timer=setTimeout(()=>$('#saveState').textContent='仅本页暂存',480)
+  $('#saveState').textContent=flow.save?'保存中…':'编辑中'
+  timer=setTimeout(()=>$('#saveState').textContent=flow.save?flow.save(article()):'仅本页暂存',480)
  }
  for(const el of [kind,brief,tags])el.oninput=changed
- function finish(){
+ function finish(destination){
   clearTimeout(timer)
   window.removeEventListener('resize',resize)
   root.remove()
   existing.forEach(el=>el.inert=false)
   document.body.classList.remove('editing')
-  done({title:title()||'未命名文章',body:md,meta:{kind:kind.value,brief:brief.value,tags:tags.value}})
+  done(article(),destination)
  }
- if(done){$('#eBack').hidden=false;$('#eBack').onclick=finish}
+ if(done){$('#eBack').hidden=false;$('#eBack').onclick=()=>finish()}
  function theme(){document.documentElement.classList.toggle('night')}
  $('#eTheme').onclick=theme
  const h=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -361,6 +363,7 @@ function openArticleEditor(draft,done){
  }
  $('#eMore').onclick=()=>{
   panel('文件与设置','离线试写，刷新后清空。Markdown 导出标题和正文，分类、摘要和标签仅留在本页。')
+  if(flow.save)option('版本与发布',()=>{dialog.close();finish('manage')})
   option('文章设置',()=>{panel('文章设置');options.append($('#meta'))})
   option('导入 Markdown',()=>$('#mdFile').click())
   option('导出 Markdown',exportFile)
@@ -403,7 +406,8 @@ function openArticleEditor(draft,done){
   all('#screens button').forEach((b,i)=>b.setAttribute('aria-pressed',String(i===Number(phone))))
  }
  $('#see').onclick=()=>{
-  $('#proofArticle').innerHTML='<h1>'+h(title()||'未命名文章')+'</h1><div class="byline">'+kind.value+'　　 2026 年 12 月 24 日</div>'+split().map(b=>'<div class="readingBlock">'+render(b.text,true)+'</div>').join('')
+  const [y,m,d]=(flow.date||'2026-12-24').split('-')
+  $('#proofArticle').innerHTML='<h1>'+h(title()||'未命名文章')+'</h1><div class="byline">'+kind.value+'　　 '+y+' 年 '+m+' 月 '+d+' 日</div>'+split().map(b=>'<div class="readingBlock">'+render(b.text,true)+'</div>').join('')
   proof.hidden=false
   screen(innerWidth<=740)
   $('.eTop').inert=scroller.inert=true
@@ -419,4 +423,22 @@ function openArticleEditor(draft,done){
  draw()
  document.fonts.ready.then(resize)
  if(done)$('#eBack').focus()
+ if(flow.view){
+  $('#see').click()
+  $('#returnEdit').textContent='返回版本'
+  $('.proofTop span').textContent=flow.view
+  $('#returnEdit').onclick=()=>finish()
+ }else if(flow.save){
+  root.classList.add('managed')
+  const label=flow.back||'暂存并返回工作台'
+  $('#eBack').title=label
+  $('#eBack').setAttribute('aria-label',label)
+  $('#saveState').textContent=flow.status
+  const action=document.createElement('button')
+  action.textContent='发布设置'
+  action.className='primary'
+  action.id='toPublish'
+  action.onclick=()=>finish('publish')
+  $('.proofTop span').replaceWith(action)
+ }
 }

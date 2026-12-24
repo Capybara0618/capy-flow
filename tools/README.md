@@ -39,6 +39,8 @@ node tools/search-review.cjs
 
 运行 `node tools/editor-review.cjs` 检查文章双模式编辑、导入导出、插入图片与代码、电脑及手机预览，更新第三阶段的 51 至 53 号图稿。
 
+运行 `node tools/publish-review.cjs` 检查草稿、历史版本、模拟同步、定时发布、更新、撤回与回收站，更新第三阶段的 55 至 57 号图稿。无外部发布操作。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

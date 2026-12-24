@@ -92,12 +92,34 @@ $('#enter').onclick=()=>{
 function reject(text){modal.close();gate(false,text);$('#enter').focus()}
 function updateMenu(){$('#menu').hidden=$('#studio').hidden||!narrow.matches}
 narrow.onchange=updateMenu
+let publishing
+function manageArticles(){
+ modal.close()
+ publishing.open()
+}
+function syncBoard(b,visible){
+ drafts=drafts.filter(row=>row.book!==b)
+ if(visible){
+  const v=b.versions[0]
+  const row=['写作',v.title,b.live?'已发布 · 有新草稿':v.meta.kind,'刚刚',v.body,v.meta]
+  row.book=b
+  drafts.unshift(row)
+ }
+ renderDrafts()
+}
 function enter(){
  modal.close()
  $('#gate').hidden=true
  $('#studio').hidden=false
  document.title='工作台 · Capy Studio'
  drafts=initial.map(row=>row.slice())
+ publishing=createPublishing(syncBoard,()=>$('#continue').focus())
+ drafts[0].book=publishing.data[0]
+ drafts[1].book=publishing.data[1]
+ const queued=publishing.data[2]
+ const scheduled=['写作',queued.versions[0].title,'已定时','昨天 19:16']
+ scheduled.book=queued
+ drafts.push(scheduled)
  renderDrafts()
  updateMenu()
  scrollTo(0,0)
@@ -107,15 +129,7 @@ function enter(){
 function edit(kind,row){
  if(kind==='写作'){
   modal.close()
-  openArticleEditor({title:row?.[1]||'',body:row?.[4]||'',full:!!row?.[5],meta:row?.[5]},next=>{
-   if(next.body.trim()||row){
-    drafts=drafts.filter(d=>d!==row)
-    const label=row?.[2]?.includes('已发布')?row[2]:next.meta.kind
-    drafts.unshift([kind,next.title,label,'刚刚',next.body,next.meta])
-    renderDrafts()
-   }
-   $('#continue').focus()
-  })
+  publishing.edit(row?.book)
   return
  }
  const title=actions[kinds.indexOf(kind)]
@@ -178,10 +192,11 @@ function go(label){
  if(label==='工作台'){modal.close();scrollTo(0,0);$('.title h1').focus();return}
  if(label==='exit'){
   openPanel('退出登录','本次试写会随演示结束而清空。')
-  btn('确认退出',()=>{modal.close();drafts=[];content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
+  btn('确认退出',()=>{modal.close();drafts=[];publishing=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
   btn('留在工作台',()=>modal.close())
  }else if(label==='草稿箱'){
   openPanel('草稿箱')
+  btn('文章管理与发布',manageArticles,true)
   content.append(...drafts.map(draftRow))
  }else if(label==='评论'){
   openPanel('评论')
@@ -192,6 +207,7 @@ function go(label){
  }else if(kinds.includes(label)){
   openPanel(label)
   btn(actions[kinds.indexOf(label)],()=>edit(label),true)
+  if(label==='写作')btn('文章管理与发布',manageArticles)
   content.append(...drafts.filter(d=>d[0]===label).map(draftRow))
  }else if(links[label]){
   openPanel(label,'此处先预览关联页面，管理功能另行审图。')
