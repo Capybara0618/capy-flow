@@ -34,10 +34,7 @@ $('#theme').onclick=()=>paint(!document.documentElement.classList.contains('nigh
 const modal=$('#modal'),content=$('#content'),narrow=matchMedia('(max-width:970px)')
 const actions=['写文章','发碎片','更新项目','分享音乐']
 const kinds=['写作','碎片','实验室','音乐']
-const messages=[
- ['柚子','寄明信片时，可以把趴睡的那只水豚带上吗？','水豚邮局','12 分钟前'],
- ['阿川','加上那两行测试以后，终于看出差别了。','让 AI 读代码，先给它哪些上下文？','1 小时前']
-]
+let library
 const initial=[
  ['写作','听歌房的雨，是怎么下起来的？','项目记录','今天 18:24','最开始，我只想在窗户上画几滴雨。后来发现，窗外暗下来以后，沙发旁的灯也该亮了。'],
  ['写作','让 AI 读代码，先给它哪些上下文？','已发布 · 有新草稿','今天 16:20','我把同一个问题问了两遍。第二遍多给了一条报错和两行测试。'],
@@ -113,6 +110,8 @@ function enter(){
  $('#studio').hidden=false
  document.title='工作台 · Capy Studio'
  drafts=initial.map(row=>row.slice())
+ library=createLibrary(()=>paint(document.documentElement.classList.contains('night')),refreshMessages)
+ refreshMessages()
  publishing=createPublishing(syncBoard,()=>$('#continue').focus())
  drafts[0].book=publishing.data[0]
  drafts[1].book=publishing.data[1]
@@ -152,28 +151,8 @@ function edit(kind,row){
   publishing.edit(row?.book)
   return
  }
- const title=actions[kinds.indexOf(kind)]
- openPanel(row?'继续写':title,row?row[1]:'')
- const input=document.createElement('textarea')
- input.maxLength=2000
- input.placeholder={写作:'写下标题或第一段…',碎片:'此刻想说点什么？',实验室:'记下项目名称和新进展…',音乐:'写下歌名和推荐理由…'}[kind]
- input.setAttribute('aria-label',title)
- input.value=row?row[4]:''
- const tip=document.createElement('small')
- tip.textContent='离线试写，退出登录或刷新后清空，不会公开。'
- content.append(input,tip)
- const save=btn('暂存到工作台',()=>{
-  const text=input.value.trim()
-  if(!text)return
-  drafts=drafts.filter(d=>d!==row)
-  drafts.unshift([kind,row?row[1]:Array.from(text.split('\n')[0]).slice(0,40).join(''),row?row[2]:'未发布','刚刚',text])
-  renderDrafts()
-  modal.close()
-  $('#continue').focus()
- },true)
- input.oninput=()=>{save.disabled=!input.value.trim()}
- input.oninput()
- input.focus()
+ modal.close()
+ library.open(kind==='实验室'?0:1,true)
 }
 function draftRow(row){
  const b=document.createElement('button')
@@ -202,34 +181,40 @@ function renderDrafts(){
  $('#continue').onclick=()=>edit(row[0],row)
  $('#recent').replaceChildren(...drafts.slice(1,3).map(draftRow))
 }
-function commentRow([who,text,article,time],i){
+function commentRow([who,text,article,time,link],i){
  const b=document.createElement('button')
  b.className='row comment'
  b.innerHTML='<span class="avatar '+(i?'second':'')+'"></span><span><span class="by"><strong>'+who+'</strong><time>'+time+'</time></span><span class="entry">'+text+'</span></span>'
- b.onclick=()=>{openPanel(who+' 的评论',text);btn('查看原文 · '+article,()=>{window.open(i?'06-reading.html?story=context':'25-post.html','_blank','noopener')})}
+ b.onclick=()=>{
+  openPanel(who+' 的评论',text)
+  if(link)btn('查看原文 · '+article,()=>window.open(link,'_blank','noopener'))
+  btn('管理评论',()=>go('评论'))
+ }
  return b
 }
-$('#messages').append(...messages.map(commentRow))
+function refreshMessages(comments){
+ const list=comments?comments.filter(c=>!c.state).slice(0,2).map(c=>[c.name,c.words,c.source,c.time,c.link]):studioMessages.slice(0,2)
+ $('#messages').replaceChildren(...list.map(commentRow))
+ if(!list.length)$('#messages').textContent='暂无公开留言'
+}
 const views=[5,3,2,1,2,5,12,17,20,16,18,25,32,24,19,18,21,22,24]
 $('.graph').innerHTML=views.map((v,i)=>'<i title="'+i+' 时 · '+v+' 次浏览" style="height:'+v*3+'%"></i>').join('')
 const links={
- '媒体库':[['水豚邮局','25-post.html'],['听歌房','38-listening.html']],
  '个人资料':[['查看「我」','42-me.html']],
  '网站设置':[['查看外观方案','../phase-02/50-feedback.html'],['查看首页选读','../phase-02/28-home-day.png']]
 }
 function go(label){
+ const pages={'实验室':0,'音乐':1,'评论':2,'媒体库':3}
+ if(Object.hasOwn(pages,label)){modal.close();library.open(pages[label]);return}
  if(label==='工作台'){modal.close();scrollTo(0,0);$('.title h1').focus();return}
  if(label==='exit'){
   openPanel('退出登录','本次试写会随演示结束而清空。')
-  btn('确认退出',()=>{modal.close();drafts=[];posted=[];publishing=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
+  btn('确认退出',()=>{modal.close();drafts=[];posted=[];publishing=null;library.dispose();library=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
   btn('留在工作台',()=>modal.close())
  }else if(label==='草稿箱'){
   openPanel('草稿箱')
   btn('文章管理与发布',manageArticles,true)
   content.append(...drafts.map(draftRow))
- }else if(label==='评论'){
-  openPanel('评论')
-  content.append(...messages.map(commentRow))
  }else if(label==='访问统计'){
   openPanel(label,'12 月 24 日 00:00 至 18:30，共 286 次浏览，124 位独立访客。最高的一小时是 12 时，32 次浏览。')
   content.insertAdjacentHTML('beforeend','<small>离线样例，仅用于检查统计排版。</small>')

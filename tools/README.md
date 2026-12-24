@@ -43,6 +43,8 @@ node tools/search-review.cjs
 
 运行 `node tools/compose-review.cjs` 检查手机快捷入口、选图排序、失败重试、配歌、首页预览和分享定位，更新第三阶段的 59 至 61 号图稿。不上传照片。
 
+运行 `node tools/manage-review.cjs` 可在八种宽度检查作品预览、音乐收藏、评论审核、媒体库引用与恢复，以及工作台的配歌、最新评论和退出重置，更新第三阶段 63 至 65 号截图。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

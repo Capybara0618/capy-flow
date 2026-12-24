@@ -55,6 +55,9 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
     if(!i){
      assert(await p.isVisible('#headline'))
      await click('#eBack')
+    }else if(i>=2){
+     assert(await p.isVisible('#libraryDesk textarea'))
+     await click('#libraryDesk [data-lib=back]')
     }else{
      assert(await p.isVisible('textarea'))
      await p.keyboard.press('Escape')

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>内容管理 · Capy Studio</title>
+<link rel="stylesheet" href="46-studio.css">
+<link rel="stylesheet" href="62-manage.css">
+<body>
+<script src="38-pick.js"></script>
+<script src="62-manage.js"></script>
+<script>
+if(new URLSearchParams(location.search).has('fonts'))for(const [name,weight] of [['Regular','400'],['Medium','500'],['Bold','700']]){
+ document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
+}
+document.documentElement.classList.toggle('night',matchMedia('(prefers-color-scheme:dark)').matches)
+const desk=createLibrary()
+const showTab=()=>desk.open(({music:1,comments:2,media:3})[location.hash.slice(1)]||0)
+showTab()
+window.onhashchange=showTab
+</script>
+</body>
+</html>

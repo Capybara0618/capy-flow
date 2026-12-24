@@ -3,16 +3,6 @@ const panel=$('#panel'),inside=$('#inside'),room=$('#room')
 const views={
  night:['晴夜','37-room.png'],rain:['雨夜','37-rain.png'],dusk:['黄昏','37-dusk.png'],sun:['午后','37-sun.png']
 }
-const tapes=[
- ['下班路上','dusk',true,'#e47444',[1,0]],
- ['写代码','rain',true,'#6993b6',[2,3]],
- ['深夜','night',false,'#8279ae',[0,2]],
- ['周末','sun',false,'#78a684',[4,3]]
-]
-const albums=[
- ['楼道里的风','小椰','2026','38-stairs.svg',[0,3]],
- ['潮水来信','林湾','2025','38-coast.svg',[2,4]]
-]
 const people=[
  ['小椰','说到一半忽然笑出来，像个坐在旁边聊天的朋友。',[0,3]],
  ['林湾','喜欢她留给海风的那几秒空白。',[2,4]],
