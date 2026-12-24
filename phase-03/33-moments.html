@@ -3,52 +3,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>碎片 · 黄金椰猪</title>
+<link rel="stylesheet" href="33-shell.css">
 <style>
-@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Regular")}
-@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Medium");font-weight:500}
-@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Bold");font-weight:700}
-:root{
- --paper:#fcfaf6;--ink:#181714;--sub:#68635d;--line:#d5d0c8;--ring:#996309;--yellow:#ffc32c;
- --reader:url(../phase-02/20-roles-poses.png);--brand:url(../phase-02/marks/front/header-day.svg);
- --popup:#fffefa;--wash:#fff0bc;--blend:darken;--pad:clamp(28px,4.44vw,88px)
-}
-.night{
- --paper:#1c1b19;--ink:#f4f1ea;--sub:#b5aea4;--line:#4a4742;--ring:#ffc32c;
- --reader:url(../phase-02/34-roles-night.png);--brand:url(../phase-02/marks/front/header-night.svg);
- --popup:#252422;--wash:#4a3d20;--blend:lighten
-}
-*{box-sizing:border-box}
-[hidden]{display:none!important}
-body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Yuan,"Microsoft Yahei",sans-serif}
-h1,h2,p{margin:0}
-button,a{border:none;cursor:pointer;border-radius:5px;color:inherit;font:inherit;text-decoration:none;padding:0;background:none}
-button:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
-button{min-height:44px}
-svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1}
-header,.nav,.tools,.tools a,.tools button,.title,footer,#options button{display:flex;align-items:center}
-header{height:92px;padding:0 var(--pad);gap:clamp(24px,2.85vw,52px);position:relative;z-index:1}
-#brand{width:180px;height:54px;margin-right:auto;background:var(--brand) left center/contain no-repeat}
-.nav{gap:clamp(22px,2.85vw,50px);font-weight:700;font-size:19px;white-space:nowrap}
-.nav button{position:relative}
-.nav [aria-current]::after{content:"";position:absolute;left:0;bottom:4px;right:0;height:4px;background:var(--yellow)}
-.tools{gap:clamp(4px,1.5vw,23px);margin-right:-10px;position:relative}
-.tools a,.tools button{width:44px;height:44px;justify-content:center;border-radius:12px}
-.tools a:hover,.tools button:hover{background:var(--wash)}
-.night .sun,:root:not(.night) .moon{display:none}
-#options{position:absolute;top:54px;right:calc(100% - 46px);width:218px;border:1px solid var(--line);background:var(--popup);box-shadow:0 12px 40px #19130729;padding:10px;border-radius:20px}
-#options button{width:100%;justify-content:flex-start;gap:14px;padding:0 14px;height:49px;font-weight:500}
-#options svg{width:21px;height:21px;stroke-width:1.8}
-#options [aria-pressed=true]{background:var(--wash)}
-#options [aria-pressed=true]::after{content:"";margin-left:auto;width:12px;height:6px;border-left:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
-dialog{background:var(--paper);color:var(--ink);width:min(560px,calc(100% - 36px));border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 15px 60px #17110b26}
-dialog::backdrop{background:#1c181455;backdrop-filter:blur(5px)}
-dialog small{color:var(--sub);font-size:14px}
-dialog h2{margin:12px 0;font-size:25px;line-height:1.45}
-dialog p{line-height:1.85;font-size:17px}
-dialog button{background:var(--yellow);color:#181714;font-weight:700;border-radius:26px;padding:0 20px;margin-top:24px}
-#menuModes{display:flex;gap:22px;margin-top:16px}
-#menuModes button{background:none;color:var(--sub);margin:0;padding:0}
-#menuModes [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:7px;text-decoration-thickness:3px}
 main{width:min(1020px,100% - 2 * var(--pad));margin:auto}
 .hero{position:relative;overflow:clip;padding:60px 0 23px;border-bottom:1.5px solid var(--ink);isolation:isolate;background:var(--paper)}
 .title{gap:32px;align-items:baseline}
@@ -77,6 +33,19 @@ h1::after{content:"";display:inline-block;background:var(--yellow);border-radius
  <div class="title"><h1 tabindex="-1">碎片</h1></div>
  <div class="camera" role="img" aria-label="正面抱着胶片相机的水豚"></div>
 </section>
+<section id="timelineState" hidden aria-labelledby="stateTitle">
+ <div class="frame" aria-hidden="true">
+  <svg id="connection" viewBox="0 0 100 92" hidden><path d="M12 35Q28 21 43 21M56 21Q74 22 87 35M24 48Q34 39 40 39M55 38Q67 40 75 48M36 61Q50 51 64 61M20 13L80 79"/><circle cx="50" cy="74" r="3" fill="currentColor"/></svg>
+  <svg id="blankPhoto" viewBox="0 0 100 92"><rect x="12" y="14" width="74" height="63" rx="8"/><circle cx="36" cy="34" r="6"/><path d="M12 64l18-15 14 11 20-19 22 20"/></svg>
+  <span id="badge"></span>
+ </div>
+ <h2 id="stateTitle"></h2><p id="stateNote" role="status"></p>
+ <div class="stateActions">
+  <a href="01-writing.html" id="readMore">看看写作</a>
+  <button id="retry">重试</button>
+  <a id="home" href="../phase-02/28-home-day.png">回到首页</a>
+ </div>
+</section>
 <div id="gone" hidden><p>这条碎片已不再公开</p><button class="recent">浏览其他碎片</button></div>
 <div id="mobileBar"><button id="chooseMonth" aria-haspopup="dialog"><span></span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button><button class="recent">回到最近</button></div>
 <div class="layout">
@@ -101,73 +70,11 @@ h1::after{content:"";display:inline-block;background:var(--yellow);border-radius
 </dialog>
 <dialog aria-labelledby="subject">
 <small></small><h2 id="subject"></h2><p></p>
+<nav id="routes" hidden aria-label="栏目"></nav>
 <div id="menuModes" hidden><button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div>
 <a id="visitRoom" hidden style="margin-right:20px;font-weight:500;text-decoration:underline;text-underline-offset:5px">去听歌房</a>
 <button id="close">返回碎片</button>
 </dialog>
-<script>
-const $=s=>document.querySelector(s)
-const sys=matchMedia('(prefers-color-scheme:dark)'),narrow=matchMedia('(max-width:760px)')
-const params=new URLSearchParams(location.search)
-if(params.has('fonts')){
- for(const [name,weight] of [['Regular','400'],['Medium','500'],['Bold','700']]){
-  document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
- }
-}
-const popup=$('dialog[aria-labelledby="subject"]'),options=$('#options')
-let mode='auto'
-try{mode=localStorage.getItem('capy-flow.preview.theme.v1')||'auto'}catch{}
-function paint(){
- const night=mode==='dark'||mode==='auto'&&sys.matches
- document.documentElement.classList.toggle('night',night)
- for(const b of document.querySelectorAll('[data-mode]'))b.setAttribute('aria-pressed',b.dataset.mode===mode)
- $('#brand').href='../phase-02/'+(narrow.matches?'31-mobile-':'28-home-')+(night?'night':'day')+'.png'
- $('#search').href='../phase-02/46-search.html'+(night?'#night':'')
-}
-function show(title,info,excerpt,menu=false){
- $('#subject').textContent=title
- popup.querySelector('small').textContent=info
- popup.querySelector('p').textContent=excerpt
- $('#visitRoom').hidden=title!=='日落大道 · 梁博'
- $('#visitRoom').href='38-listening.html?note=river'+(params.has('fonts')?'&fonts':'')
- $('#menuModes').hidden=!menu
- popup.showModal()
-}
-$('#close').onclick=()=>popup.close()
-popup.onclick=e=>{
- const r=popup.getBoundingClientRect()
- if(e.target===popup&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom))popup.close()
-}
-function expand(open,focus=false){
- options.hidden=!open
- $('#theme').setAttribute('aria-expanded',open)
- if(focus)(open?$('#options [aria-pressed=true]'):$('#theme')).focus({preventScroll:true})
-}
-$('#theme').onclick=()=>expand(options.hidden,true)
-for(const btn of document.querySelectorAll('[data-mode]'))btn.onclick=()=>{
- mode=btn.dataset.mode
- try{localStorage.setItem('capy-flow.preview.theme.v1',mode)}catch{}
- paint()
- if(popup.open)popup.close()
- else expand(false,true)
-}
-for(const event of ['pointerdown','focusin'])document.addEventListener(event,e=>{
- if(!options.contains(e.target)&&!$('#theme').contains(e.target))expand(false)
-})
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&!options.hidden)expand(false,true)
- if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();$('#search').click()}
- if(!e.target.dataset.mode||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return
- const group=[...e.target.parentElement.children]
- e.preventDefault();group[(group.indexOf(e.target)+(['ArrowUp','ArrowLeft'].includes(e.key)?2:1))%3].focus()
-})
-sys.onchange=paint
-narrow.onchange=()=>{expand(false);paint()}
-paint()
-$('#menu').onclick=()=>{
- if(narrow.matches)show('外观','碎片审图 · 手机菜单节选','',true)
- else location.href='../phase-02/35-menu-'+(document.documentElement.classList.contains('night')?'night':'day')+'.svg'
-}
-</script>
+<script src="33-shell.js"></script>
 <script src="33-moments.js"></script>
 </html>

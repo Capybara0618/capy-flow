@@ -47,6 +47,8 @@ node tools/search-review.cjs
 
 运行 `node tools/settings-review.cjs` 可在八种宽度检查访问统计、个人资料和首页选读，另从工作台核对文章发布与撤回、精选作品、独立音乐推荐和碎片配歌，更新第三阶段 67 至 69 号截图。
 
+运行 `node tools/states-review.cjs` 可在八种宽度检查卡带页与碎片的通用状态，覆盖插画加载失败、减少动态效果、分享定位恢复和连续重试，更新第三阶段 71 至 73 号截图。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

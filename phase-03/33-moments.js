@@ -173,6 +173,7 @@ function buildPost(post){
  }
  return el
 }
+function startTimeline(){
 const months=new Map(),days=[]
 let last='',group,year=''
 for(const post of posts){
@@ -235,12 +236,7 @@ function recent(){
  picked=null;clearShare();scrollTo(0,0);$('h1').focus({preventScroll:true})
 }
 for(const b of document.querySelectorAll('.recent'))b.onclick=recent
-for(const b of document.querySelectorAll('.nav button'))b.onclick=()=>{
- if(b.hasAttribute('aria-current'))return recent()
- const page={'写作':'01-writing.html','实验室':'21-lab.html','听歌房':'38-listening.html','我':'42-me.html'}[b.textContent]
- if(page)location.href=page+(params.has('fonts')?'?fonts':'')
- else show(b.textContent,'栏目预览','这一组预览用于查看碎片，其他栏目将分别审图。')
-}
+$('.nav [aria-current]').onclick=recent
 function locate(){
  picked=null
  const key=location.hash.slice(1)
@@ -267,3 +263,46 @@ $('#demoLink').onclick=e=>{
 window.addEventListener('hashchange',locate)
 document.fonts.ready.then(locate)
 track()
+
+}
+const state=params.get('state')
+if(!['empty','error','offline'].includes(state))startTimeline()
+else showTimelineState(state)
+function showTimelineState(kind){
+ const panel=$('#timelineState'),retry=$('#retry'),empty=kind==='empty'
+ const parts=[$('#mobileBar'),$('.layout'),$('footer')]
+ for(const node of parts)node.hidden=true
+ $('#readMore').hidden=!empty
+ $('#readMore').href='01-writing.html'+(params.has('fonts')?'?fonts':'')
+ retry.hidden=empty
+ $('#stateTitle').textContent=empty?'还没有公开的碎片':'碎片没加载出来'
+ $('#stateNote').textContent=empty?'等攒下几张照片、几句日常，就放在这里。':'网络可能断开了，稍后再试一次吧。'
+ $('#blankPhoto').toggleAttribute('hidden',!empty)
+ $('#connection').toggleAttribute('hidden',empty)
+ $('#badge').textContent=empty?'…':'!'
+ panel.hidden=false
+ $('.nav [aria-current]').onclick=()=>{$('h1').focus();scrollTo(0,0)}
+ let attempts=0
+ retry.onclick=()=>{
+  if(retry.disabled)return
+  retry.disabled=true
+  retry.textContent='加载中…'
+  $('#stateNote').textContent='正在重新加载碎片。'
+  setTimeout(()=>{
+   if(kind==='offline'&&attempts++===0){
+    $('#stateNote').textContent='还是没连上。检查网络后，可以再试一次。'
+    retry.disabled=false
+    retry.textContent='再试一次'
+    retry.focus({preventScroll:true})
+    return
+   }
+   panel.hidden=true
+   for(const node of parts)node.hidden=false
+   const url=new URL(location.href)
+   url.searchParams.delete('state')
+   history.replaceState(null,'',url.href)
+   $('h1').focus({preventScroll:true})
+   startTimeline()
+  },650)
+ }
+}

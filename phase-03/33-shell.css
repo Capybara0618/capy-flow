@@ -1,0 +1,48 @@
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Regular")}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Medium");font-weight:500}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Bold");font-weight:700}
+:root{
+ --paper:#fcfaf6;--ink:#181714;--sub:#68635d;--line:#d5d0c8;--ring:#996309;--yellow:#ffc32c;
+ --reader:url(../phase-02/20-roles-poses.png);--brand:url(../phase-02/marks/front/header-day.svg);
+ --popup:#fffefa;--wash:#fff0bc;--blend:darken;--pad:clamp(28px,4.44vw,88px)
+}
+.night{
+ --paper:#1c1b19;--ink:#f4f1ea;--sub:#b5aea4;--line:#4a4742;--ring:#ffc32c;
+ --reader:url(../phase-02/34-roles-night.png);--brand:url(../phase-02/marks/front/header-night.svg);
+ --popup:#252422;--wash:#4a3d20;--blend:lighten
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.6 Yuan,"Microsoft Yahei",sans-serif}
+h1,h2,p{margin:0}
+button,a{border:none;cursor:pointer;border-radius:5px;color:inherit;font:inherit;text-decoration:none;padding:0;background:none}
+button:focus-visible,a:focus-visible{outline:2px solid var(--ring);outline-offset:3px}
+button{min-height:44px}
+svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.1}
+header,.nav,.tools,.tools a,.tools button,.title,footer,#options button{display:flex;align-items:center}
+header{height:92px;padding:0 var(--pad);gap:clamp(24px,2.85vw,52px);position:relative;z-index:1}
+#brand{width:180px;height:54px;margin-right:auto;background:var(--brand) left center/contain no-repeat}
+.nav{gap:clamp(22px,2.85vw,50px);font-weight:700;font-size:19px;white-space:nowrap}
+.nav button{position:relative}
+.nav [aria-current]::after{content:"";position:absolute;left:0;bottom:4px;right:0;height:4px;background:var(--yellow)}
+.tools{gap:clamp(4px,1.5vw,23px);margin-right:-10px;position:relative}
+.tools a,.tools button{width:44px;height:44px;justify-content:center;border-radius:12px}
+.tools a:hover,.tools button:hover{background:var(--wash)}
+.night .sun,:root:not(.night) .moon{display:none}
+#options{position:absolute;top:54px;right:calc(100% - 46px);width:218px;border:1px solid var(--line);background:var(--popup);box-shadow:0 12px 40px #19130729;padding:10px;border-radius:20px}
+#options button{width:100%;justify-content:flex-start;gap:14px;padding:0 14px;height:49px;font-weight:500}
+#options svg{width:21px;height:21px;stroke-width:1.8}
+#options [aria-pressed=true]{background:var(--wash)}
+#options [aria-pressed=true]::after{content:"";margin-left:auto;width:12px;height:6px;border-left:2px solid;border-bottom:2px solid;transform:rotate(-45deg)}
+dialog{background:var(--paper);color:var(--ink);width:min(560px,calc(100% - 36px));border:1px solid var(--line);border-radius:24px;padding:32px;box-shadow:0 15px 60px #17110b26}
+dialog::backdrop{background:#1c181455;backdrop-filter:blur(5px)}
+dialog small{color:var(--sub);font-size:14px}
+dialog h2{margin:12px 0;font-size:25px;line-height:1.45}
+dialog p{line-height:1.85;font-size:17px}
+dialog button{background:var(--yellow);color:#181714;font-weight:700;border-radius:26px;padding:0 20px;margin-top:24px}
+#menuModes{display:flex;gap:22px;margin-top:16px}
+#menuModes button{background:none;color:var(--sub);margin:0;padding:0}
+#menuModes [aria-pressed=true]{color:var(--ink);text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:7px;text-decoration-thickness:3px}
+#routes{display:grid;margin:12px 0 6px}
+#routes a{display:flex;align-items:center;font-size:18px;font-weight:500;min-height:46px;border-bottom:1px solid var(--line)}
+#routes a:hover{background:var(--wash)}
