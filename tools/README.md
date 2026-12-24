@@ -35,6 +35,8 @@ node tools/search-review.cjs
 
 运行 `node tools/me-review.cjs` 检查个人页的标题换行、外观、无推荐状态、站内去向与返回，核对 GitHub 链接并更新第三阶段的 43 至 45 号图稿。
 
+运行 `node tools/studio-review.cjs` 检查作者登录分支、手机快捷入口、试写与暂存、退出及两种外观，更新第三阶段的 47 至 49 号图稿。不会连接 GitHub。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
