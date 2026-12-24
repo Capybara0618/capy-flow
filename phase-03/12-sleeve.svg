@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 480" width="480" height="480" role="img" aria-label="隔壁亮着灯 · 黄昏的街坊，几扇窗先亮起来">
+<defs>
+ <linearGradient id="sky" x1="0" x2=".23" y2="1">
+  <stop stop-color="#423362"/><stop offset=".38" stop-color="#b45c79"/><stop offset=".67" stop-color="#ff9665"/><stop offset=".86" stop-color="#ffcd87"/><stop offset="1" stop-color="#f4af80"/>
+ </linearGradient>
+ <pattern id="panes" width="34" height="45" patternUnits="userSpaceOnUse"><path fill="#574364" d="M2 5h19v23H2z"/><path fill="#362c49" d="M9 5h2v23H9z"/></pattern>
+ <pattern id="gold" width="26" height="31" patternUnits="userSpaceOnUse"><path fill="#ffc475" d="M4 3h13v16H4z"/></pattern>
+ <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".64" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<path fill="url(#sky)" d="M0 0h480v480H0z"/>
+<circle fill="#ffe7a6" cx="308" cy="246" r="65"/>
+<path fill="#ffad86" opacity=".55" d="M0 246l143 1 33 7 129 3-160 4-145 2zM279 199l68-5 37-6h96v7zM157 159l69-7 48 6 25 1z"/>
+<path fill="#8b4c64" d="M0 287h59v35h57v-36h47v19h12v-42h22v-13h17v14h13v80h24v-45h32v11h16v-33h61v-26h43v21h45v52h32v156H0z"/>
+<path fill="#51324f" d="M0 368h117v-17h58v-27h67v39h42v-29h16v-23h49v-21h131v190H0z"/>
+<path fill="url(#gold)" d="M185 341h47v20h-47zM310 312h32v46h-32z"/>
+<g fill="#24203a">
+ <path d="M0 201l138 34v245H0ZM17 173l27 6v36l-27-7zM373 235h107v245H365V248h8zM375 225h105v16H375z"/>
+ <path d="M96 373h163v107H96zM249 399h139v81H249zM168 357h38v19h-38zM107 160h5v83h-5z"/>
+</g>
+<path fill="url(#panes)" d="M0 263h130v164H0ZM375 266h105v171H375zM145 400h90v80h-90z"/>
+<path fill="#ffd38b" d="M36 275h19v23H36zm34 0h19v23H70zM2 320h19v23H2zm102 0h19v23h-19zm272 0h19v23h-19zm68 45h19v23h-19zm-272 45h19v23h-19z"/>
+<g stroke="#211c35" fill="none" stroke-width="3">
+ <path d="M84 168l53-6m-48 16 40-3m-19-18v-14m305 86v-74m-30 10h60m-51-9v17m13-25v30m18-27v27m10-27v27"/>
+ <path d="M-20 92Q42 190 103 179M0 123Q58 203 126 176Q281 321 510 131M116 180Q282 302 493 124" stroke-width="2"/>
+</g>
+<path fill="#211c35" d="M184 216q-7-18 13-9l-5 1q6 12 0 13l-12 5ZM209 225q-3-17 11-13l-2 5 3 11-18 6z"/>
+<g fill="#fff2cf" font-family="Microsoft YaHei,sans-serif">
+ <text x="28" y="75" font-weight="700" font-size="46" letter-spacing="6">隔壁亮着灯</text>
+ <text x="32" y="113" font-size="17" letter-spacing="4">小椰</text>
+ <text x="450" y="56" text-anchor="end" font-family="monospace" font-size="13" letter-spacing="2">SIDE A</text>
+</g>
+<rect width="480" height="480" opacity=".21" filter="url(#grain)" style="mix-blend-mode:soft-light"/>
+</svg>

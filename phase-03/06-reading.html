@@ -160,6 +160,7 @@ html:has(dialog[open]){overflow:hidden}
  h1{font-size:25px}
 }
 </style>
+<link rel="stylesheet" href="11-stories.css">
 <header>
 <a id="brand" href="../phase-02/28-home-day.png" aria-label="黄金椰猪 · 首页设计稿"></a>
 <nav class="nav" aria-label="栏目"><button aria-current="page">写作</button><button>实验室</button><button>碎片</button><button>听歌房</button><button>我</button></nav>
@@ -236,6 +237,7 @@ html:has(dialog[open]){overflow:hidden}
 <div id="menuModes" hidden><button data-mode="auto">跟随系统</button><button data-mode="light">浅色</button><button data-mode="dark">深色</button></div>
 <button id="close">返回正文</button>
 </dialog>
+<script src="11-stories.js"></script>
 <script>
 const $=s=>document.querySelector(s)
 const sys=matchMedia('(prefers-color-scheme:dark)'),narrow=matchMedia('(max-width:760px)')
@@ -356,7 +358,7 @@ for(const box of document.querySelectorAll('.snippet')){
   timer=setTimeout(()=>label.textContent='复制',3000)
  }
 }
-const key='capy-flow.preview.reading.context.v1'
+const key='capy-flow.preview.reading.'+(document.body.dataset.story||'context')+'.v1'
 const blocks=[...$('article').children]
 const crumb=$('.crumbs')
 const topGap=()=>$('#contents').offsetWidth?72:50
@@ -370,7 +372,7 @@ if(last&&Number.isInteger(last.i)&&blocks[last.i]&&last.ratio>=0&&last.ratio<=1&
 }
 let pending=false
 function remember(){
- if(!prompt.hidden)return
+ if(!prompt.hidden||limit()<250)return
  const progress=Math.round(scrollY/limit()*100)
  try{
   if(progress>=99||scrollY<125){localStorage.removeItem(key);return}
@@ -382,13 +384,13 @@ function remember(){
 }
 function update(){
  pending=false
- const progress=Math.min(1,Math.max(0,scrollY/limit()))
+ const progress=limit()<2?0:Math.min(1,Math.max(0,scrollY/limit()))
  $('#progress').style.transform='scaleX('+progress+')'
  $('#progress').setAttribute('aria-valuenow',Math.round(progress*100))
  crumb.classList.toggle('stuck',crumb.getBoundingClientRect().top<=1)
  const current=progress>.99?chapters.at(-1):chapters.findLast(el=>el.getBoundingClientRect().top<=topGap()+8)||chapters[0]
  for(const b of document.querySelectorAll('.toc button')){
-  if(b.dataset.target===current.id)b.setAttribute('aria-current','location')
+  if(current&&b.dataset.target===current.id)b.setAttribute('aria-current','location')
   else b.removeAttribute('aria-current')
  }
 }
@@ -413,10 +415,11 @@ $('#go').onclick=async()=>{
 }
 $('#dismiss').onclick=()=>{prompt.hidden=true;remember();update()}
 $('#top').onclick=()=>{scrollTo(0,0);$('.back').focus({preventScroll:true})}
-const filter=params.get('filter')==='1'?1:0
+const filter=/^[1-4]$/.test(params.get('filter'))?Number(params.get('filter')):0
 const fromList=params.has('filter')
 for(const link of document.querySelectorAll('.back')){
  link.href='01-writing.html?'+new URLSearchParams({filter,y:Math.max(0,Number(params.get('y'))||0),...(params.has('fonts')?{fonts:''}:{})})
+ if(fromList)link.href+='&story='+(document.body.dataset.story||'context')
  if(fromList&&document.referrer&&new URL(document.referrer).pathname.endsWith('/01-writing.html')){
   link.onclick=e=>{if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;e.preventDefault();history.back()}
  }
