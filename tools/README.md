@@ -49,6 +49,16 @@ node tools/search-review.cjs
 
 运行 `node tools/states-review.cjs` 可在八种宽度检查卡带页与碎片的通用状态，覆盖插画加载失败、减少动态效果、分享定位恢复和连续重试，更新第三阶段 71 至 73 号截图。
 
+## 第四阶段动效
+
+安装 Playwright 与 sharp 后运行以下脚本。前者检查黄点轨迹、暂停、收起、切歌、拖动吸边、缓冲、失败与仅站外模式，生成第四阶段 02 和 03 号截图。后者逐帧采样并生成 04 号四倍慢放动图与手机对照图。动图中省略了中间的播放时长。
+
+```sh
+npm install --no-save --package-lock=false playwright sharp
+node tools/motion-review.cjs
+node tools/motion-board.cjs
+```
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
