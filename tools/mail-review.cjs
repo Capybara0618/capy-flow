@@ -37,6 +37,7 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
   await action('create')
   await p.waitForSelector('#mail [data-action=copy]')
   await snap('receipt')
+  assert((await p.textContent('#postalScene')).includes('90 天'))
   await action('copy')
   await action('keep')
   await action('inbox')
@@ -70,6 +71,7 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
   await pageTitle('水豚带回了回信')
   assert.equal(await p.textContent('#mail .blessing'),answer)
   await snap('inbox')
+  assert((await p.textContent('#postalScene')).includes('90 天'))
   await action('withdraw')
   await action('revoke')
   for(const id of ['sealed','inbox']){

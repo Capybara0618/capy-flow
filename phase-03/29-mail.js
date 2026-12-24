@@ -15,7 +15,7 @@
  const present=small=>'<div class="present mailCard'+(small?' compact':'')+'"></div>'
  const ok='<div class="stampCheck">'+icon('check')+'</div>'
  const notify='<div class="fields"><label>回信通知邮箱（选填）<input id="notifyAddress" type="email" maxlength="254" autocomplete="off" placeholder="不填也可以凭取信凭条查看"></label></div>'
- const invitation='<p class="quiet">持有拆信链接的人都能读卡、回信，请只发给想分享的人。</p>'
+ const invitation='<p class="quiet">在线明信片保留 90 天。持有链接的人都能读卡和回信，请勿公开转发。</p>'
  const art='<button class="postcardArt" data-action="read" aria-label="打开水豚送来的信封"><span class="postCapy"></span><span class="envelope"><span class="flap"></span><span class="seal"></span></span><span class="spark one"></span><span class="spark two"></span><span class="spark three"></span></button>'
  const fields=()=>({to:$('#to').value,from:$('#from').value,body:message.value,pose,greeting})
  function restore(d){
@@ -79,7 +79,7 @@
     html=heading('给朋友一封信','朋友打开链接就能拆信，也可以回你一张明信片。')+present(true)+invitation+notify+actions(primary('create','生成拆信链接'),back)
     break
    case 'address':
-    html=heading('寄到朋友的邮箱','邮件里只放拆信入口，点开后才能读到明信片。')+present(true)+
+    html=heading('寄到朋友的邮箱','邮件只附拆信入口，在线明信片保留 90 天。')+present(true)+
      '<div class="fields"><label>收件邮箱<input id="sendAddress" type="email" maxlength="254" autocomplete="off" placeholder="ayuan@example.com"></label></div>'+notify+
      actions(primary('check','核对地址'),back)
     break
@@ -100,7 +100,7 @@
      (mode==='email'?'':btn('copy','复制拆信链接'))+'</div>'+
      (mode==='email'?'<p>邮件中只附拆信入口。</p>':'')+
      '<div class="ticket"><div><small>自己保管</small><strong>回信领取凭条</strong></div>'+btn('keep','保存凭条')+'</div>'+
-     '<p>用凭条查看回信或撤回链接，请勿转发。</p><p id="notified"></p></div>'+
+     '<p>原信和回信自生成链接起保留 90 天。凭条请勿转发。</p><p id="notified"></p></div>'+
      actions(primary('sealed','预览朋友拆信'),btn('inbox','凭条取信'))+
      (mode==='email'?btn('bounce','查看退信示例','subAction textOnly'):'')
     break
@@ -108,12 +108,12 @@
     html=art+heading('有一封信等你拆','一只水豚，带来了几句想对你说的话。')+actions(primary('read','拆开看看'))
     break
    case 'read':
-    html=heading('寄给你的明信片')+present()+actions(primary(reply?'replyDone':'reply',reply?'已回信':'回一封'),btn('image','存图片'))+
+    html=heading('寄给你的明信片','在线保留 90 天，喜欢的话可以存一张图片。')+present()+actions(primary(reply?'replyDone':'reply',reply?'已回信':'回一封'),btn('image','存图片'))+
      btn('report','举报这封信','subAction textOnly')
     break
    case 'replyCheck':
     letter=draftReply
-    html=heading('把这封回信交给水豚','回信只送到原寄件人的取信凭条里。')+present()+
+    html=heading('把这封回信交给水豚','只有原寄件人能凭条取信。回信与原信一起到期。')+present()+
       actions(primary('deliver','确认回信'),btn('reply','返回修改'),btn('read','暂不寄出'))
     break
    case 'replyDone':
@@ -122,7 +122,7 @@
     break
    case 'inbox':
     letter=reply
-    html=heading(reply?'水豚带回了回信':'还没有回信',reply?'凭条只留给自己，别发到聊天群里。':'保留好取信凭条，过些时候再来看看。')+
+    html=heading(reply?'水豚带回了回信':'还没有回信',reply?'原信和回信自生成链接起保留 90 天。':'请在生成链接后的 90 天内凭条取信。')+
      (reply?present():'')+actions(btn('receipt','查看取信凭条'),btn('withdraw','撤回链接','textOnly danger'))
     break
    case 'withdraw':
