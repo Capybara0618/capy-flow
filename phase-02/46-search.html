@@ -4,9 +4,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <title>黄金椰猪 · 2.9.2 搜索面板审图</title>
 <style>
-@font-face{font-family:Yuan;src:url(../tools/ResourceHanRoundedCN-Regular.ttf)}
-@font-face{font-family:Yuan;src:url(../tools/ResourceHanRoundedCN-Medium.ttf);font-weight:500}
-@font-face{font-family:Yuan;src:url(../tools/ResourceHanRoundedCN-Bold.ttf);font-weight:700}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Regular"),local("Resource-Han-Rounded-CN-Regular")}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Medium"),local("Resource-Han-Rounded-CN-Medium");font-weight:500}
+@font-face{font-family:Yuan;src:local("Resource Han Rounded CN Bold"),local("Resource-Han-Rounded-CN-Bold");font-weight:700}
 :root{--paper:#fcfaf6;--ink:#1b1916;--sub:#716b62;--edge:#e2ded6;--tray:#f6f3ec;--key:#fffefa;--focus:#fff0bb;--stripe:#ffbf13;--hl:#ffe59b;--fog:#21190e45;--home:url(28-home-day.png);--small:url(31-mobile-day.png);--sleep:url(21-sleep.png)}
 .night{--paper:#22211f;--ink:#faf6ee;--sub:#b9b3a9;--edge:#403e39;--tray:#1e1d1b;--key:#302e2b;--focus:#4a3d20;--hl:#785918;--fog:#05040385;--home:url(28-home-night.png);--small:url(31-mobile-night.png);--sleep:url(27-sleep-night.png)}
 *{box-sizing:border-box}
@@ -75,6 +75,13 @@ h2{margin:21px 11px 9px}
 }
 @media(max-width:360px){input{font-size:16px}.item{gap:8px}header{padding-left:10px}.field{padding-left:9px;gap:5px}.item{padding-inline:9px}}
 </style>
+<script>
+if (new URLSearchParams(location.search).has('fonts')) {
+  for (const [style, weight] of [['Regular','400'],['Medium','500'],['Bold','700']]) {
+    document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+style+'.ttf)',{weight}))
+  }
+}
+</script>
 <button id="open" aria-label="打开搜索"></button>
 <dialog aria-label="全站搜索与快捷命令">
 <header>

@@ -7,7 +7,8 @@ const p=await browser.newPage({viewport:{width:w,height:h},deviceScaleFactor:w==
 p.setDefaultTimeout(3000)
 p.on('pageerror',e=>console.log(e.message))
 p.on('console',msg=>{if(msg.type()==='error')console.log(msg.text())})
-await p.goto(url)
+const files=['Regular','Medium','Bold'].map(s=>path.join(__dirname,'ResourceHanRoundedCN-'+s+'.ttf'))
+await p.goto(url+(files.every(f=>fs.existsSync(f))?'?fonts':''))
 const shot=async name=>{await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(240);await p.screenshot({path:path.join(root,name+'.png')})}
 const fill=async s=>p.fill('input',s)
 const count=async n=>assert.equal(await p.locator('.item').count(),n)
