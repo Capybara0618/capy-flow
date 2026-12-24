@@ -27,6 +27,8 @@ node tools/search-review.cjs
 
 运行 `node tools/detail-review.cjs` 检查作品详情、试写保留、分镜放大、目录返回和项目记录，更新第三阶段的 26 至 28 号图稿。
 
+运行 `node tools/mail-review.cjs` 检查邮局的离线寄信、拆信、回信与取信流程，以及提交失败、退信和撤回情景，更新第三阶段的 30 至 32 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

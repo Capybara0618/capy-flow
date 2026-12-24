@@ -40,6 +40,7 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
   const line='这首歌还没听完，\n再走一站吧。'
   await p.fill('#message',line)
   await p.click('#editor .solid')
+  await p.click('#leaveMail')
   assert.equal(await p.textContent('#desk .blessing'),line)
   assert(!await p.isVisible('#again'))
   await p.emulateMedia({colorScheme:'dark'})

@@ -56,6 +56,7 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
   assert.equal(await p.inputValue('#from'),'小林')
   assert.equal(await p.inputValue('#message'),'明天去海边看落日。'.repeat(4))
   await p.click('#editor .solid')
+  await p.click('#leaveMail')
   await p.click('.returnBottom')
   await p.click('#flowEntry')
   assert(await p.isVisible('#flowView'))

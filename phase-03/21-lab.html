@@ -184,6 +184,7 @@ html:has(dialog[open]){overflow:hidden}
 }
 </style>
 <link rel="stylesheet" href="25-detail.css">
+<link rel="stylesheet" href="29-mail.css">
 <header>
 <a id="brand" href="../phase-02/28-home-day.png" aria-label="黄金椰猪 · 首页设计稿"></a>
 <nav class="nav" aria-label="栏目"><button>写作</button><button aria-current="page">实验室</button><button>碎片</button><button>听歌房</button><button>我</button></nav>
@@ -293,7 +294,30 @@ html:has(dialog[open]){overflow:hidden}
   <label>署名<input id="from" maxlength="6" placeholder="你的名字" autocomplete="off"></label>
  </div>
  <label>想说的话 <span id="used"></span><textarea id="message" rows="2" maxlength="36" placeholder="写句祝福吧"></textarea></label>
- <div class="bar"><small>只在本页预览，不会寄出。</small><button class="solid cancel">写好了</button></div>
+ <div class="bar"><small>只在本页预览，不会寄出。</small><button class="solid" id="finishCard">写好了</button></div>
+</dialog>
+<dialog id="mail" aria-labelledby="mailTitle">
+ <div class="mailPage">
+  <div class="postBar">
+   <strong><img src="../phase-02/marks/front/face-200-day.svg" alt="">水豚邮局</strong>
+   <button id="leaveMail" aria-label="关闭邮局"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </div>
+  <div id="postalScene"></div>
+  <div class="mailFooter">
+   <span>离线演示 · 不会寄出或上传</span>
+   <select id="mailSample" aria-label="预览收发情景">
+    <option value="choose">寄件人 · 选方式</option>
+    <option value="address">寄件人 · 邮件</option>
+    <option value="receipt">寄件人 · 取信凭条</option>
+    <option value="sealed">收件人 · 拆信</option>
+    <option value="read">收件人 · 读卡</option>
+    <option value="inbox">寄件人 · 取回信</option>
+    <option value="failed">提交失败</option>
+    <option value="bounce">邮件退回</option>
+    <option value="expired">链接失效</option>
+   </select>
+  </div>
+ </div>
 </dialog>
 <dialog id="viewer" aria-labelledby="stillTitle">
  <div class="viewerBar"><strong id="stillTitle"></strong><button class="cancel">关闭</button></div>
@@ -442,4 +466,5 @@ updateCard()
 document.fonts.ready.then(updateCard)
 </script>
 <script src="25-detail.js"></script>
+<script src="29-mail.js"></script>
 </html>
