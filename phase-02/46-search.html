@@ -31,7 +31,15 @@ input::placeholder{color:var(--sub);font-weight:400}
 #cancel{font-size:16px;color:var(--sub)}
 #cancel span{display:none}
 kbd{font:500 13px/22px Yuan,sans-serif;display:inline-grid;place-items:center;min-width:24px;padding:0 5px;height:24px;border:1px solid var(--edge);border-radius:6px;background:var(--key);color:var(--sub)}
-#results{padding:2px 12px 15px;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+#results{padding:2px 12px 15px}
+#recent{padding:5px 26px 0}
+#recent h2{margin:0;justify-content:space-between}
+#forget{height:44px;min-width:44px;border-radius:9px;text-align:right;font:inherit}
+#forget:hover{color:var(--ink)}
+#queries{display:flex;gap:8px;flex-wrap:wrap}
+#queries button{border:1px solid var(--edge);background:var(--tray);border-radius:24px;padding:0 15px;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;height:40px;font-size:15px}
+#queries button:hover{background:var(--focus)}
 h2{font-size:14px;font-weight:500;color:var(--sub);margin:19px 16px 9px;gap:8px}
 h2 small{font-size:13px;font-weight:400;font-variant-numeric:tabular-nums}
 section+section{border-top:1px solid var(--edge);margin-top:10px}
@@ -65,6 +73,8 @@ input{font-size:17px}
 #cancel span{display:inline}
 #cancel kbd,footer{display:none}
 #results{padding:0 10px 30px}
+#recent{padding-inline:20px}
+#queries button{min-width:44px;height:44px;padding-inline:12px}
 h2{margin:21px 11px 9px}
 .item{gap:12px;padding:14px 11px;min-height:57px;font-size:16px}
 .item svg{width:20px;height:20px}
@@ -92,7 +102,13 @@ if (new URLSearchParams(location.search).has('fonts')) {
 </div>
 <button id="cancel" aria-label="关闭搜索"><kbd>Esc</kbd><span>取消</span></button>
 </header>
+<div id="scroll">
+<section id="recent" aria-label="最近搜索" hidden>
+<h2>最近搜索<button id="forget" aria-label="清空最近搜索">清空</button></h2>
+<div id="queries"></div>
+</section>
 <div id="results" role="listbox" aria-label="匹配结果"></div>
+</div>
 <footer><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>Esc</kbd> 关闭</span></footer>
 <div id="message" role="status" hidden></div>
 </dialog>
@@ -139,7 +155,36 @@ function report(t){
  let m=$('#message');m.textContent=t;m.hidden=false
  clearTimeout(timer);timer=setTimeout(()=>m.hidden=true,1800)
 }
+const historyKey='capy-flow.preview.recent.v1'
+let recent=[]
+try{
+ const saved=JSON.parse(localStorage.getItem(historyKey))
+ if(Array.isArray(saved))recent=saved.filter(s=>typeof s==='string'&&s.trim()&&s.length<=64).slice(0,3)
+}catch{}
+function saveQueries(entries){
+ recent=entries
+ try{
+  if(entries.length)localStorage.setItem(historyKey,JSON.stringify(entries))
+  else localStorage.removeItem(historyKey)
+ }catch{} // In restricted browsers, keep the list in this tab only.
+}
+function drawQueries(q){
+ $('#recent').hidden=!!q||!recent.length
+ $('#queries').replaceChildren()
+ if(q)return
+ for(const term of recent){
+  const button=document.createElement('button')
+  button.textContent=term
+  button.onclick=()=>{field.value=term;draw();field.focus()}
+  $('#queries').append(button)
+ }
+}
+$('#forget').onclick=()=>{saveQueries([]);reset()}
 function pick(a){
+ const term=field.value.trim()
+ if(data.includes(a)&&term&&term.length<=64){
+  saveQueries([term,...recent.filter(s=>s.toLowerCase()!==term.toLowerCase())].slice(0,3))
+ }
  if(a[0]==='theme'){field.value='主题';draw();field.focus();return}
  if(themes.includes(a)){night=a[0]==='screen'?matchMedia('(prefers-color-scheme: dark)').matches:a[0]==='moon';paint();report('外观预览 · '+a[1]);return}
  report('审图示例 · '+a[1])
@@ -147,6 +192,7 @@ function pick(a){
 function reset(){field.value='';draw();field.focus()}
 function draw(){
  const q=field.value.trim().toLowerCase()
+ drawQueries(q)
  $('#message').hidden=true;$('#clear').hidden=!field.value;list.replaceChildren();index=-1;items=[];field.removeAttribute('aria-activedescendant')
  const match=a=>a.slice(1).some(s=>s.toLowerCase().includes(q))
  function group(title,rows){
@@ -172,7 +218,7 @@ function draw(){
   list.innerHTML='<div id="empty"><div id="sleep"></div><strong>没找到匹配的内容或操作</strong><p>换个关键词试试，或者看看常用操作。</p><button id="reset">清空搜索</button></div>'
   $('#reset').onclick=reset
  }else activate(0)
- list.scrollTop=0
+ $('#scroll').scrollTop=0
 }
 function start(){if(!box.open)box.showModal();reset()}
 $('#open').onclick=start;$('#cancel').onclick=()=>box.close();$('#clear').onclick=reset

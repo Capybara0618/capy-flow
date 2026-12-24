@@ -11,7 +11,7 @@ npm install --no-save --package-lock=false playwright
 node tools/search-review.cjs
 ```
 
-该脚本使用 Playwright 控制 Edge，在 1440、390 和 320 像素宽度检查本地搜索、键盘选项、模拟输入法选词、焦点恢复和主题切换。它会刷新 47、48 号截图。未安装资源圆体时预览会使用系统字体。
+该脚本使用 Playwright 控制 Edge，在 1440、390 和 320 像素宽度检查本地搜索、键盘选项、模拟输入法选词、焦点恢复、主题切换及最近搜索。它会刷新 47 至 49 号截图。未安装资源圆体时预览会使用系统字体。
 
 ## 出图工具
 
