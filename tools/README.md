@@ -37,6 +37,8 @@ node tools/search-review.cjs
 
 运行 `node tools/studio-review.cjs` 检查作者登录分支、手机快捷入口、试写与暂存、退出及两种外观，更新第三阶段的 47 至 49 号图稿。不会连接 GitHub。
 
+运行 `node tools/editor-review.cjs` 检查文章双模式编辑、导入导出、插入图片与代码、电脑及手机预览，更新第三阶段的 51 至 53 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

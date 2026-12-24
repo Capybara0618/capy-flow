@@ -105,6 +105,19 @@ function enter(){
  if(shortcut){shortcut=false;edit('碎片')}
 }
 function edit(kind,row){
+ if(kind==='写作'){
+  modal.close()
+  openArticleEditor({title:row?.[1]||'',body:row?.[4]||'',full:!!row?.[5],meta:row?.[5]},next=>{
+   if(next.body.trim()||row){
+    drafts=drafts.filter(d=>d!==row)
+    const label=row?.[2]?.includes('已发布')?row[2]:next.meta.kind
+    drafts.unshift([kind,next.title,label,'刚刚',next.body,next.meta])
+    renderDrafts()
+   }
+   $('#continue').focus()
+  })
+  return
+ }
  const title=actions[kinds.indexOf(kind)]
  openPanel(row?'继续写':title,row?row[1]:'')
  const input=document.createElement('textarea')

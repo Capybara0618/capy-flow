@@ -52,15 +52,21 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
    if(w<=970){await click('#menu');await snap('menu',false);await pick('工作台')}
    for(let i=0;i<4;i++){
     await p.locator('#quick button').nth(i).click()
-    assert(await p.isVisible('textarea'))
-    await p.keyboard.press('Escape')
+    if(!i){
+     assert(await p.isVisible('#headline'))
+     await click('#eBack')
+    }else{
+     assert(await p.isVisible('textarea'))
+     await p.keyboard.press('Escape')
+    }
    }
    await click('#continue')
-   await p.fill('textarea','追加一行内容，检查暂存。')
-   await pick('暂存到工作台')
+   await click('#blocks .piece:first-child')
+   await p.fill('#blocks textarea','追加一行内容，检查暂存。')
+   await click('#eBack')
    await click('#continue')
-   assert.equal(await p.inputValue('textarea'),'追加一行内容，检查暂存。')
-   await click('#close')
+   assert.equal(await p.textContent('#blocks .piece:first-child'),'追加一行内容，检查暂存。')
+   await click('#eBack')
    await click('#drafts .head button')
    await snap('drafts',false)
    await click('#close')
