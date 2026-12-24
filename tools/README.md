@@ -25,6 +25,8 @@ node tools/search-review.cjs
 
 运行 `node tools/lab-review.cjs` 检查实验室的五种水豚、试写和重开、单件作品、目录与写作往返，更新第三阶段的 22 至 24 号图稿。
 
+运行 `node tools/detail-review.cjs` 检查作品详情、试写保留、分镜放大、目录返回和项目记录，更新第三阶段的 26 至 28 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

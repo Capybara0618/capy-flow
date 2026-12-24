@@ -108,9 +108,7 @@ footer{border-top:1px solid var(--ink);padding:18px 0 42px;font-size:15px}
 footer button{color:var(--ink)}
 dialog{max-height:94dvh;overscroll-behavior:contain}
 html:has(dialog[open]){overflow:hidden}
-#editor,#flow{padding:22px 28px;width:min(540px,100% - 24px)}
-#flow{width:min(820px,100% - 24px)}
-#flow img{display:block;width:100%;margin:15px 0;border-radius:12px}
+#editor{padding:22px 28px;width:min(540px,100% - 24px)}
 .bar h2{margin:0}
 .bar button{margin:0}
 .bar button:not(.solid){color:var(--sub);background:none;padding:0 4px}
@@ -167,7 +165,7 @@ html:has(dialog[open]){overflow:hidden}
  .explain{grid-area:2/2/3/4;font-size:14px}
  .state::before{width:7px;height:7px;margin-right:7px}
  footer{font-size:14px}
- #editor,#flow,dialog{padding:16px}
+ #editor,dialog{padding:16px}
  #editor .poses{padding:0}
  .bar h2{font-size:22px}
  .bar small{font-size:12px}
@@ -185,6 +183,7 @@ html:has(dialog[open]){overflow:hidden}
  .explain{font-size:13px}
 }
 </style>
+<link rel="stylesheet" href="25-detail.css">
 <header>
 <a id="brand" href="../phase-02/28-home-day.png" aria-label="黄金椰猪 · 首页设计稿"></a>
 <nav class="nav" aria-label="栏目"><button>写作</button><button aria-current="page">实验室</button><button>碎片</button><button>听歌房</button><button>我</button></nav>
@@ -203,6 +202,7 @@ html:has(dialog[open]){overflow:hidden}
 </div>
 </header>
 <main>
+<div id="lab">
 <section class="hero">
  <div class="title"><h1 tabindex="-1">实验室</h1><a href="#works" id="jump">全部作品<svg viewBox="0 0 24 24"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></a></div>
  <div class="maker" role="img" aria-label="把护目镜推上额头，侧身敲键盘的水豚"></div>
@@ -210,7 +210,7 @@ html:has(dialog[open]){overflow:hidden}
 <section class="feature" aria-labelledby="postal">
  <div class="intro">
   <p class="kicker">精选作品<span>/</span>设计中</p>
-  <h2 id="postal">水豚邮局</h2>
+  <h2 id="postal"><button class="openPost" aria-label="水豚邮局，查看作品详情">水豚邮局</button></h2>
   <p class="desc">挑一只水豚，给朋友写张明信片。</p>
  </div>
  <div class="stage" id="desk">
@@ -239,7 +239,50 @@ html:has(dialog[open]){overflow:hidden}
  <button class="entry" id="postEntry"><span class="num">01</span><strong>水豚邮局</strong><span class="explain">用五种水豚造型，做一张明信片。</span><span class="state">设计中</span></button>
  <button class="entry" id="flowEntry"><span class="num">02</span><strong>Capy Flow</strong><span class="explain">看看标题里的黄点怎么跑进播放器。</span><span class="state">设计中</span></button>
 </section>
-<footer><span>黄金椰猪 · Capy Flow</span><button id="top">回到顶部</button></footer>
+</div>
+<article id="detail" aria-labelledby="workName" hidden>
+ <div class="trail"><button class="returnLab"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>返回实验室</button><span class="state">设计中</span></div>
+ <div class="heading">
+  <h1 id="workName" tabindex="-1"></h1>
+  <p id="summary"></p>
+  <button class="link" id="notesLink">设计手记<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v17m-7-7 7 7 7-7"/></svg></button>
+ </div>
+ <div id="postView" hidden></div>
+ <section id="flowView" aria-label="早期设计分镜" hidden>
+  <div class="frames">
+   <button class="frame" aria-label="放大第一幅，打开首页，黄点停在标题末尾"></button>
+   <button class="frame" aria-label="放大第二幅，开始播放，黄点落到波形上"></button>
+   <button class="frame" aria-label="放大第三幅，向下阅读，播放器收至底部"></button>
+  </div>
+  <div class="steps" role="group" aria-label="切换分镜">
+   <button><span>01</span>打开首页</button>
+   <button><span>02</span>开始播放</button>
+   <button><span>03</span>向下阅读</button>
+  </div>
+  <div class="caption"><p aria-live="polite" id="sceneText"></p><button class="link" id="enlarge">放大分镜<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button></div>
+ </section>
+ <section class="notes" aria-labelledby="notesTitle">
+  <div><h2 id="notesTitle" tabindex="-1">设计手记</h2><time datetime="2026-12-24">2026.12.24</time></div>
+  <div id="postNotes">
+   <h3>从一句「下次见」开始</h3>
+   <p>有些话，写成一封信太短，发在聊天框里又一下就翻过去了。我想给它留一张小小的纸，左边坐一只水豚，右边刚好够写两句话。</p>
+   <h3>先挑一只，再动笔</h3>
+   <p>约朋友去海边，我会选抱着相机的那只。想提醒他歇一会儿，就让喝椰汁的水豚去。写到一半改了主意，换只水豚就好，字还留在纸上。</p>
+   <details><summary>五只水豚怎么换装？</summary><p>五个造型画在同一张图里。选中一个造型，卡片左边就只露出对应的那一段。右边的文字单独排版，句子长了会自动缩小。</p></details>
+   <p class="statusNote">目前可以在本页试写。保存图片、分享和寄信还在设计中。</p>
+  </div>
+  <div id="flowNotes" hidden>
+   <h3>让标题的句号带路</h3>
+   <p>我想让读者一眼看出歌放到了哪里。标题末尾刚好有一颗黄点。按下播放，等音乐真正响起来，它就从标题落到波形上。</p>
+   <h3>往下读，给文章腾出地方</h3>
+   <p>当随身听滑出屏幕，进度点跟着它一起搬到底部。暂停时，黄点留在上次听到的位置。回到首页，还能接着听。</p>
+   <details><summary>黄点怎样跟上播放进度？</summary><p>设想是让标题、波形和底部播放条共用一份进度。音乐还没开始时，黄点停在标题旁。选择减少动态效果时，直接切换位置，省去飞跃的过程。</p></details>
+   <p class="statusNote">这里展示早期静态分镜。图中的站标和首页排版后来做过调整。</p>
+   <a id="story" href="06-reading.html?story=project&amp;work=flow"><small>相关项目记录</small><strong>挑了六只水豚，最后选了最困的那只</strong></a>
+  </div>
+ </section>
+</article>
+<footer><span>黄金椰猪 · Capy Flow</span><button class="returnLab returnBottom" hidden>返回实验室</button><button id="top">回到顶部</button></footer>
 </main>
 <dialog id="editor" aria-labelledby="composeTitle">
  <div class="bar"><h2 id="composeTitle">写明信片</h2><button class="cancel">返回</button></div>
@@ -252,11 +295,10 @@ html:has(dialog[open]){overflow:hidden}
  <label>想说的话 <span id="used"></span><textarea id="message" rows="2" maxlength="36" placeholder="写句祝福吧"></textarea></label>
  <div class="bar"><small>只在本页预览，不会寄出。</small><button class="solid cancel">写好了</button></div>
 </dialog>
-<dialog id="flow" aria-labelledby="flowTitle">
- <div class="bar"><h2 id="flowTitle">Capy Flow</h2><button class="cancel">返回</button></div>
- <p>一颗黄点，从标题的句号变成播放进度点。</p>
- <a href="../home-v04/storyboard.png" aria-label="放大查看播放分镜"><img src="../home-v04/storyboard.png" alt="黄点从标题落到波形的早期设计分镜"></a>
- <div class="bar"><small>早期设计分镜</small><a class="link" id="story" href="06-reading.html?story=project">读项目记录</a></div>
+<dialog id="viewer" aria-labelledby="stillTitle">
+ <div class="viewerBar"><strong id="stillTitle"></strong><button class="cancel">关闭</button></div>
+ <div class="still" role="img"></div>
+ <div class="viewerBar"><button id="prev">上一幅</button><span id="position" aria-live="polite"></span><button id="next">下一幅</button></div>
 </dialog>
 <dialog aria-labelledby="subject">
 <small></small><h2 id="subject"></h2><p></p>
@@ -324,7 +366,7 @@ $('#menu').onclick=()=>{
  if(narrow.matches)show('外观','实验室审图 · 手机菜单节选','',true)
  else location.href='../phase-02/35-menu-'+(document.documentElement.classList.contains('night')?'night':'day')+'.svg'
 }
-const editor=$('#editor'),flow=$('#flow')
+const editor=$('#editor')
 const names=['看书','敲代码','拍照','听歌','喝椰汁']
 const frames=[0,447,899,1289,1747,2172]
 const greetings=['祝你今天，\n也有空晒晒太阳。','下次见面，\n一起去海边吧。','新的一年，\n愿你常有好梦。','忙完这一阵，\n记得好好睡一觉。']
@@ -332,7 +374,6 @@ let pose=names.includes(params.get('pose'))?names.indexOf(params.get('pose')):2
 let greeting=0
 const message=$('#message')
 message.value=greetings[0]
-if(params.has('single'))$('#jump').hidden=$('#works').hidden=true
 const copy=$('#desk').cloneNode(true)
 copy.removeAttribute('id')
 copy.querySelector('.blessing').removeAttribute('aria-live')
@@ -387,10 +428,8 @@ $('#again').onclick=()=>{
  message.value=greetings[greeting]
  updateCard()
 }
-$('#postEntry').onclick=$('#write').onclick=()=>{editor.showModal();updateCard()}
-$('#flowEntry').onclick=()=>flow.showModal()
+$('#write').onclick=()=>{editor.showModal();updateCard()}
 for(const b of document.querySelectorAll('.cancel'))b.onclick=()=>b.closest('dialog').close()
-$('#top').onclick=()=>{scrollTo(0,0);$('h1').focus({preventScroll:true})}
 $('#jump').onclick=e=>{e.preventDefault();$('#index').focus({preventScroll:true});$('#works').scrollIntoView()}
 for(const btn of document.querySelectorAll('.nav button'))btn.onclick=()=>{
  if(btn.hasAttribute('aria-current'))$('#top').click()
@@ -402,4 +441,5 @@ setPose(pose)
 updateCard()
 document.fonts.ready.then(updateCard)
 </script>
+<script src="25-detail.js"></script>
 </html>
