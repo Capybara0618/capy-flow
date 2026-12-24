@@ -4,7 +4,7 @@ const views={
  night:['晴夜','37-room.png'],rain:['雨夜','37-rain.png'],dusk:['黄昏','37-dusk.png'],sun:['午后','37-sun.png']
 }
 const tracks=[
- ['隔壁亮着灯','小椰','12-sleeve.svg','第一段的停顿，像朋友讲到一半，回过头来看了我一眼。'],
+ publicPick,
  ['日落大道','梁博','../phase-02/23-street.png','这首歌的前奏一响，脚步就慢下来了。走到桥下的时候，刚好唱到副歌。'],
  ['靠窗的位置','林湾','38-coast.svg','下雨的时候坐在车窗边，看路灯一盏一盏地亮起来。'],
  ['钥匙串','小椰','38-stairs.svg','最后那阵叮当声，让我想起小时候在门后等人回家。'],
@@ -158,7 +158,7 @@ $('#toLibrary').onclick=()=>{$('#library').scrollIntoView();$('#libraryTitle').f
 for(const b of document.querySelectorAll('.back'))b.onclick=goRoom
 for(const b of document.querySelectorAll('.nav button'))b.onclick=()=>{
  if(b.hasAttribute('aria-current'))return goRoom()
- const page={'写作':'01-writing.html','实验室':'21-lab.html','碎片':'33-moments.html'}[b.textContent]
+ const page={'写作':'01-writing.html','实验室':'21-lab.html','碎片':'33-moments.html','我':'42-me.html'}[b.textContent]
  if(page)location.href=page+(suffix?'?fonts':'')
  else show(b.textContent,'栏目预览','本页用于查看听歌房，其他栏目将分别审图。')
 }

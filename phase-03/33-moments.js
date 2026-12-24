@@ -237,7 +237,7 @@ function recent(){
 for(const b of document.querySelectorAll('.recent'))b.onclick=recent
 for(const b of document.querySelectorAll('.nav button'))b.onclick=()=>{
  if(b.hasAttribute('aria-current'))return recent()
- const page={'写作':'01-writing.html','实验室':'21-lab.html','听歌房':'38-listening.html'}[b.textContent]
+ const page={'写作':'01-writing.html','实验室':'21-lab.html','听歌房':'38-listening.html','我':'42-me.html'}[b.textContent]
  if(page)location.href=page+(params.has('fonts')?'?fonts':'')
  else show(b.textContent,'栏目预览','这一组预览用于查看碎片，其他栏目将分别审图。')
 }

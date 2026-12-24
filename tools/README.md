@@ -33,6 +33,8 @@ node tools/search-review.cjs
 
 运行 `node tools/listening-review.cjs` 检查听歌房七处交互、场景切换、收藏分类和乐评往返，并更新第三阶段的 39 至 41 号图稿。
 
+运行 `node tools/me-review.cjs` 检查个人页的标题换行、外观、无推荐状态、站内去向与返回，核对 GitHub 链接并更新第三阶段的 43 至 45 号图稿。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。
