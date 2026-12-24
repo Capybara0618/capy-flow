@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>摸摸水豚 · Capy Flow 动作预览</title>
+<link rel="stylesheet" href="05-touch.css">
+<body>
+<header>
+ <a class="brand" href="01-motion.html" aria-label="黄金椰猪 · 返回首页动效"></a>
+ <label><input id="calm" type="checkbox">减少动态效果</label>
+ <button id="theme" aria-label="切换深浅色"><svg viewBox="0 0 24 24"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg></button>
+</header>
+<main>
+ <section class="intro">
+  <h1>摸摸水豚<span>。</span></h1>
+  <p>轻轻摸，它会凑过来。<br>连点三次鼻子，看看它的小脾气。</p>
+ </section>
+ <section id="scene" aria-label="水豚互动预览">
+  <div id="viewport">
+   <div id="shadow"></div>
+   <canvas width="600" height="600" tabindex="0" aria-label="毛绒水豚坐在随身听上，左右方向键转身，回车摸一摸。下方可选择部位。"></canvas>
+   <div id="still" role="img" hidden aria-label="水豚静态参考图"></div>
+   <button id="expand" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg><span>凑近看看</span></button>
+   <div id="zoom" hidden><button aria-label="缩小" id="out">−</button><button aria-label="放大" id="in">＋</button></div>
+  </div>
+  <div class="views" aria-label="选择视角">
+   <button data-view="home">回到原位</button><button data-view="front">正面</button><button data-view="side">侧面</button><button data-view="back">背面</button><button data-view="above">俯视</button>
+  </div>
+ </section>
+ <section id="interact" aria-label="选择动作">
+  <p id="report" role="status" aria-live="polite">它正闭着眼睛，肚子慢慢起伏。</p>
+  <div id="parts"></div>
+  <div class="more">
+   <button id="pet">揉揉额头</button>
+   <button id="sleep">打个盹</button>
+  </div>
+  <p id="tips">左右拖动转身，轻点身体试试。按住约 350 毫秒后小幅来回移动，就能持续抚摸。</p>
+ </section>
+</main>
+<footer><span id="note">4.2　动作试样 · 造型以毛绒原画为准</span><a href="../phase-02/13-mascot.png">看原画</a></footer>
+<script src="05-rig.js"></script>
+<script src="05-touch.js"></script>
+</body>
+</html>
