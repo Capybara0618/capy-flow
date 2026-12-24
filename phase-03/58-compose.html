@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>发碎片 · Capy Studio</title>
+<link rel="stylesheet" href="46-studio.css">
+<link rel="stylesheet" href="58-compose.css">
+<body>
+<script src="38-pick.js"></script>
+<script src="58-compose.js"></script>
+<script>
+const params=new URLSearchParams(location.search)
+if(params.has('fonts'))for(const [name,weight] of [['Regular','400'],['Medium','500'],['Bold','700']]){
+ document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
+}
+document.documentElement.classList.toggle('night',matchMedia('(prefers-color-scheme:dark)').matches)
+openMoment({example:!params.has('empty')})
+</script>
+</body>
+</html>

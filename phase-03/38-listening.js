@@ -3,13 +3,6 @@ const panel=$('#panel'),inside=$('#inside'),room=$('#room')
 const views={
  night:['晴夜','37-room.png'],rain:['雨夜','37-rain.png'],dusk:['黄昏','37-dusk.png'],sun:['午后','37-sun.png']
 }
-const tracks=[
- publicPick,
- ['日落大道','梁博','../phase-02/23-street.png','这首歌的前奏一响，脚步就慢下来了。走到桥下的时候，刚好唱到副歌。'],
- ['靠窗的位置','林湾','38-coast.svg','下雨的时候坐在车窗边，看路灯一盏一盏地亮起来。'],
- ['钥匙串','小椰','38-stairs.svg','最后那阵叮当声，让我想起小时候在门后等人回家。'],
- ['退潮以后','林湾','38-coast.svg','阳光落到桌角，刚好够我翻完手里那几页。']
-]
 const tapes=[
  ['下班路上','dusk',true,'#e47444',[1,0]],
  ['写代码','rain',true,'#6993b6',[2,3]],

@@ -41,6 +41,8 @@ node tools/search-review.cjs
 
 运行 `node tools/publish-review.cjs` 检查草稿、历史版本、模拟同步、定时发布、更新、撤回与回收站，更新第三阶段的 55 至 57 号图稿。无外部发布操作。
 
+运行 `node tools/compose-review.cjs` 检查手机快捷入口、选图排序、失败重试、配歌、首页预览和分享定位，更新第三阶段的 59 至 61 号图稿。不上传照片。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

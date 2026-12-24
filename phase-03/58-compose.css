@@ -1,0 +1,123 @@
+body.composing{overflow:hidden}
+#compose{position:fixed;inset:0;z-index:6;background:var(--paper);overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;--soft:#996117;--fail:#a94328}
+.night #compose{--soft:#ffc84a;--fail:#ffac91}
+#compose :is(button,textarea){font-family:inherit}
+#compose button:disabled{opacity:.46;cursor:default}
+#compose header button{width:44px;padding:0}
+#compose main{width:min(1090px,100% - 2 * var(--pad));margin:44px auto 56px;display:grid;grid-template-columns:1.15fr 1fr;align-items:start;gap:clamp(45px,7vw,105px)}
+#compose main>section{min-width:0}
+#compose :is(.mFlex,.mSetting,.mPostBy,.mPair,.mBadge,.mSongChoice,.mHeading,.mArrows){display:flex;align-items:center;gap:12px}
+#compose .mFlex{justify-content:space-between}
+#compose .mHeading{position:relative;border-bottom:1px solid var(--ink);padding-bottom:20px;margin-bottom:14px}
+.mCamera{position:absolute;right:12px;bottom:0;width:78px;aspect-ratio:390/552;background:var(--poses) 50.45% 55%/auto 131.16% no-repeat;mix-blend-mode:var(--blend);mask-image:linear-gradient(transparent,#000 11%,#000 94%,transparent),linear-gradient(90deg,transparent,#000 5%,#000 95%,transparent);mask-composite:intersect;transform:translateY(3px)}
+#compose #mText{margin:0;min-height:106px;padding:4px 0;resize:none;border:none;border-radius:0;line-height:1.8;font-size:19px;field-sizing:content}
+#compose #mText:focus{outline:none;box-shadow:inset 0 -2px var(--gold)}
+#compose .mTools button,#compose #mOrder button{padding:0;font-size:15px;gap:8px}
+#compose .mTools button:hover,#compose #mOrder button:hover{background:transparent;text-decoration:underline;text-underline-offset:5px}
+#compose .mTools button[data-m=sample],#compose #mOrder button{font-size:14px;color:var(--sub)}
+#mPhotos,.mGallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin:10px 0}
+#mPhotos:empty{display:none}
+#compose .mPic,#compose .mThumb{display:block;position:relative;min-height:0;width:100%;overflow:hidden;border-radius:15px;padding:0}
+#compose img{display:block;width:100%}
+#compose .mPic img{aspect-ratio:1.1;object-fit:cover}
+#compose .mPic span{position:absolute;top:8px;left:8px;font-size:13px;font-weight:700;color:white;background:#191710bf;padding:2px 7px;border-radius:16px;min-width:24px}
+#compose .mPic[data-state=failed] span{background:#932e19}
+#compose .mPic[data-state=failed]{box-shadow:0 0 0 3px var(--fail)}
+#compose #mOrder{margin:-5px 0 6px}
+#compose #mError{padding:10px 14px;background:var(--wash);border-radius:14px;font-size:15px;margin:12px 0;overflow-wrap:anywhere}
+#compose #mError button{text-decoration:underline;padding:0}
+#compose .mSetting{padding:14px 0;border-radius:0;width:100%;border-top:1px solid var(--line);min-height:64px;text-align:left;justify-content:flex-start}
+#compose .mSetting:hover,#compose .mSetting:focus-visible{background:none;color:var(--soft)}
+#compose .mSetting span{margin-right:auto}
+#compose .mSetting small{display:block}
+#compose .mSetting :is(img,.mArt),#compose .mSongChoice img{width:46px;height:46px;border-radius:9px;object-fit:cover}
+#compose .mSongChoice{width:100%;text-align:left;justify-content:flex-start;padding:12px 4px}
+#compose .mSongChoice span{margin-right:auto}
+#compose .mSongChoice small{display:block}
+#compose .mSongChoice[aria-pressed=true]{background:var(--wash)}
+#compose #mHome{border-bottom:1px solid var(--line)}
+#mHome i{width:45px;height:26px;background:var(--sub);border-radius:20px;padding:3px}
+#mHome i:after{content:'';display:block;border-radius:100%;width:20px;height:20px;background:var(--paper)}
+#mHome[aria-checked=true] i{background:var(--gold)}
+#mHome[aria-checked=true] i:after{margin-left:auto;background:#181714}
+#compose .mScope{display:block;margin:20px 0}
+#compose .mScope strong{font-size:16px}
+#compose .mScope small{display:block;margin-top:5px;line-height:1.6}
+#compose .mActions button{border-radius:28px;min-height:50px;flex:1;white-space:nowrap}
+#compose .mActions button:not(.primary){border:1px solid var(--line)}
+#compose .mActions .primary{flex:1.2}
+#compose .mNote{display:block;margin-top:14px;text-align:center;font-size:13px;color:var(--sub)}
+#mPreview{position:sticky;top:28px}
+#mPreview>.mFlex{border-bottom:1px solid var(--ink);padding:8px 0 22px;margin-bottom:24px}
+#compose #mTabs{display:flex;align-items:center;background:var(--pale);padding:4px;gap:0;border-radius:24px}
+#compose #mTabs button{border-radius:22px;padding:0 17px;font-size:14px;min-height:38px}
+#compose #mTabs [aria-pressed=true]{background:var(--surface);box-shadow:0 1px 4px #0001}
+#compose .mPostBy{font-size:17px}
+#compose .mPostBy .face{background-color:var(--wash);background-size:90%;border-radius:50%}
+#compose .mPostBy small{margin-left:auto}
+#compose .mWords{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.8;margin:8px 0 16px}
+#compose .mPostContent{margin-left:52px}
+#compose .mThumb img{aspect-ratio:3/4;object-fit:cover}
+#compose .mGallery.single{display:block}
+#compose .mGallery.single img{aspect-ratio:auto;height:auto}
+#compose .mBadge{background:var(--wash);border-radius:14px;min-height:42px;padding:6px 12px;width:fit-content;font-size:15px;margin:15px 0}
+#compose .mBadge svg{width:18px;height:18px}
+#compose .mDate{color:var(--sub);font-size:14px}
+#compose .mCover{border-radius:17px;max-height:320px;object-fit:cover;margin:16px 0}
+#compose .mHomeSong{border-top:1px solid var(--line);margin-top:25px;padding-top:20px}
+#compose .mHomeSong strong{display:block;margin:8px 0}
+#compose .mHomeSong p{margin:6px 0;font-size:15px;line-height:1.8}
+#compose .mHomeSong img{width:54px;height:54px;object-fit:cover;border-radius:10px}
+#compose dialog{width:min(480px,100% - 32px);padding:22px 26px 26px}
+#compose dialog .head{margin-bottom:12px}
+#compose dialog .head button{width:44px;padding:0}
+#compose dialog .primary,#compose .mWide{width:100%;margin-top:14px}
+#compose .mFull{max-height:45svh;object-fit:contain;border-radius:16px}
+#compose .mArrows{justify-content:center;margin-top:15px}
+#compose .mArrows button{border:1px solid var(--line);font-size:15px}
+#compose button[data-m=remove]{color:var(--fail);margin-left:auto;border:none}
+#compose .mHint{display:block;margin-top:14px;line-height:1.7}
+#compose dialog .mScope{border-top:1px solid var(--line);margin:18px 0 12px;padding-top:14px}
+#compose #mResult{grid-column:1/-1;max-width:520px;width:100%;margin:0 auto}
+#compose #mResult h2{margin:10px 0 22px}
+#compose #mResult .mCard{padding:22px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin:18px 0}
+#compose .mButtonLink{padding:0;text-decoration:underline;text-underline-offset:4px}
+#compose .mHint,#compose .mNote,#compose .mDate{overflow-wrap:anywhere}
+#compose #mResult .mWide{border:1px solid var(--line)}
+#compose .mAnchor{border-left:3px solid var(--gold);padding-left:14px;margin:20px 0}
+#compose .mAnchor .mPostBy small{display:none}
+#compose .mPostBy strong{white-space:nowrap}
+#compose .mGallery:not(.single) .mThumb img{object-position:50% center}
+#compose #mForm:has(#mError:not([hidden])) .mNote{display:none}
+#compose .mCamera{pointer-events:none}
+#compose header button svg{flex:none}
+#compose .mWide.primary{border:none}
+#compose .mHint{font-size:15px}
+@media(max-width:900px){
+ #compose{scrollbar-gutter:auto}
+ #compose main{display:block;max-width:560px;margin:26px auto 42px}
+ #compose #mPreview{display:none}
+ #compose .mHeading{padding-bottom:14px;margin-bottom:10px}
+ #compose .mCamera{width:58px;right:8px}
+ #compose #mText{min-height:78px;font-size:17px;line-height:1.72}
+ #compose .mActions button{min-height:46px}
+ #compose .mSetting{padding:11px 0;min-height:58px}
+ #compose .mScope{margin:16px 0}
+ #compose .mScope small,#compose .mTools button[data-m=sample],#compose #mOrder button,#compose #mOrder small{font-size:13px}
+ #compose .mTools button{font-size:15px}
+ #mPhotos,.mGallery{gap:7px}
+ #compose .mPostContent{margin-left:0}
+ #compose dialog{padding:17px 19px 20px}
+ #compose .mPic,#compose .mThumb{border-radius:12px}
+ #compose .mPic img{aspect-ratio:1}
+ #compose .mPic span{font-size:12px;left:6px;top:6px;min-width:22px}
+ #compose .mArrows{gap:4px}
+ #compose .mArrows button{padding:0 10px}
+}
+@media(max-width:370px){
+ #compose header button{width:32px}
+ #compose .mActions .primary{padding:0 12px}
+ #compose .mArrows button{font-size:14px;padding:0 8px}
+ #compose .mScope small{font-size:12px}
+ #compose .mCamera{width:56px}
+}

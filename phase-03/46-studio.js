@@ -92,7 +92,7 @@ $('#enter').onclick=()=>{
 function reject(text){modal.close();gate(false,text);$('#enter').focus()}
 function updateMenu(){$('#menu').hidden=$('#studio').hidden||!narrow.matches}
 narrow.onchange=updateMenu
-let publishing
+let publishing,posted=[]
 function manageArticles(){
  modal.close()
  publishing.open()
@@ -126,7 +126,27 @@ function enter(){
  $('.title h1').focus({preventScroll:true})
  if(shortcut){shortcut=false;edit('碎片')}
 }
+function editMoment(row,read=false){
+ modal.close()
+ openMoment({
+  archive:posted,read,draft:read?row:row?.moment||{words:row?.[4]||'',images:[],song:null,home:false},
+  done:(action,m)=>{
+   if(action==='save'||action==='published'){
+    drafts=drafts.filter(d=>d!==row)
+    if(action==='save'){
+     const label=Array.from(m.words.trim().split('\n')[0]).slice(0,40).join('')||m.images.length+' 张照片'
+     const next=['碎片',label,'未发布','刚刚',m.words]
+     next.moment=m
+     drafts.unshift(next)
+    }
+    renderDrafts()
+   }
+   if(action!=='published')$('#continue').focus({preventScroll:true})
+  }
+ })
+}
 function edit(kind,row){
+ if(kind==='碎片')return editMoment(row)
  if(kind==='写作'){
   modal.close()
   publishing.edit(row?.book)
@@ -167,6 +187,15 @@ function draftRow(row){
 }
 function renderDrafts(){
  const row=drafts[0]
+ $('#continue').textContent=row?'继续写':'写文章'
+ if(!row){
+  $('#resumeLabel').textContent='草稿箱'
+  $('#last').textContent='还没有草稿'
+  $('#info').textContent='开始写下一个故事吧。'
+  $('#continue').onclick=()=>edit('写作')
+  $('#recent').replaceChildren()
+  return
+ }
  $('#resumeLabel').textContent='上次写到这里'
  $('#last').textContent=row[1]
  $('#info').textContent=row[2]+' · '+row[3]+' 暂存'
@@ -192,7 +221,7 @@ function go(label){
  if(label==='工作台'){modal.close();scrollTo(0,0);$('.title h1').focus();return}
  if(label==='exit'){
   openPanel('退出登录','本次试写会随演示结束而清空。')
-  btn('确认退出',()=>{modal.close();drafts=[];publishing=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
+  btn('确认退出',()=>{modal.close();drafts=[];posted=[];publishing=null;content.replaceChildren();$('#recent').replaceChildren();$('#last').textContent='';gate()},true)
   btn('留在工作台',()=>modal.close())
  }else if(label==='草稿箱'){
   openPanel('草稿箱')
@@ -208,6 +237,7 @@ function go(label){
   openPanel(label)
   btn(actions[kinds.indexOf(label)],()=>edit(label),true)
   if(label==='写作')btn('文章管理与发布',manageArticles)
+  if(label==='碎片')for(const item of posted)btn('已发表 · '+(Array.from(item.words.trim()).slice(0,18).join('')||item.images.length+' 张照片'),()=>editMoment(item,true))
   content.append(...drafts.filter(d=>d[0]===label).map(draftRow))
  }else if(links[label]){
   openPanel(label,'此处先预览关联页面，管理功能另行审图。')
