@@ -1,17 +1,15 @@
 # 交接 · 2026 年 12 月 25 日
 
-**第四阶段 4.2 · 26–29 号同尺度正交四视图已整体验收通过，具备进入 Blender 素模阶段的条件。** 第七版素模待制作。进度会话仅记录进度和提供任务提示词。
+**第四阶段 4.2 · 用户确认[第七版听歌坐姿素模](../model/v7/README.md)验收通过（A），无需几何返工。** 素模与验收记录一并交付。[正交四视图](../character/orthographic.md)已同步至 8a56d61。进度会话只记录进度和提供其他会话的任务提示词。
 
-## 下一模块 · Blender 第七版听歌坐姿素模
+## 下一模块 · Blender 毛发与材质初稿
 
-先看[26 侧面](../character/previews/26-listening-side-ortho.webp)、[27 正面](../character/previews/27-listening-front-ortho.webp)和[28 背面](../character/previews/28-listening-back-ortho.webp)。另运行 `node tools/review.cjs 29-listening-overhead-ortho 21-listening-front-angle 22-listening-rear-angle` 核对俯视与斜角。按[量尺与四视图原件](../character/orthographic.md)搭建同一个可编辑模型。
+本模块单独制作，验收前不提交试稿。
 
-- 头梁最高点至机顶坐面 100，随身听宽 78、深 28、高 38。头、躯干和机身同向，只转相机。保留微噘鼻口、短闭眼线、圆润腰臀、松搭前爪和错落垂脚。
-- 保留[第六版](../model/README.md)及其脚本，另存到 model/v7/。检查角色左耳罩单线接入同侧插孔、头梁与耳朵、臀腿接触和按键空间。按键间距等遮挡细节在模型中核实。
-- **验收目标**　可编辑 .blend，正侧背俯同尺度叠图，斜前、斜后素模对照和移除角色后的机顶检查。记录明显偏差和未验证项。暂缓毛发、材质精修、绑定、动画及网页接入。
+以[已验收母版](../model/v7/Capy-V7.blend)为底稿，另存到 model/v7-lookdev/，保留原件和脚本。用[斜前 21](../character/previews/21-listening-front-angle.webp)定主视角、色调和细绒，[正面 20](../character/previews/20-listening-front.webp)核对五官与爪尖，[斜后 22](../character/previews/22-listening-rear-angle.webp)核对背部毛流、耳垫与设备质感。
 
-## 交付与参考
+- 沿用素模几何、姿态和装备位置。焦糖色短细绒，鼻口与爪尖自然加深，保留短平闭眼线、微噘嘴瓣和小耳朵的轮廓。
+- 区分黑色耳垫、金色金属件、线材和黄色机壳。用暖白背景、柔和顶光检查色差和接触阴影。可复用第六版材质与灯光经验，避免重跑会覆盖原件的脚本。
+- 交付可编辑母版、正面与斜前斜后轻量对照、面部和装备局部、实测渲染耗时与待核验项。毛发与材质初稿集中验收，暂不做绑定、动画和网页接入。
 
-正交图按[模块交付约定](PROJECT.md)独立交付。第七版另行验收，通过后再提交与推送。
-
-[平地六视图](../character/index.html) · [听歌六视图](../character/listening.html) · [角色基准](CHARACTER.md) · [已排除的尝试](REJECTED.md) · [决策索引](DECISIONS.md)
+[角色基准](CHARACTER.md) · [已排除的尝试](REJECTED.md) · [决策索引](DECISIONS.md)

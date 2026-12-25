@@ -4,7 +4,7 @@
 
 ![深色首页设计稿，水豚坐在黄色随身听上](phase-02/28-first.png)
 
-**当前在第四阶段。** 首页、公共组件、栏目内页与作者后台已完成设计评审。[平地坐姿](character/index.html)与[听歌坐姿](character/listening.html)六视图均已确认，[同尺度正交四视图](character/orthographic.md)已通过，下一步制作 Blender 第七版素模。正式网站尚未开发或部署。
+**当前在第四阶段。** 首页、公共组件、栏目内页与作者后台已完成设计评审。[平地坐姿](character/index.html)与[听歌坐姿](character/listening.html)六视图均已确认，[同尺度正交四视图](character/orthographic.md)已通过，[Blender 第七版素模](model/v7/README.md)已验收通过，进入毛发与材质阶段。正式网站尚未开发或部署。
 
 **继续工作**　[当前任务](memory/CURRENT.md) · [项目目录与换机指南](memory/PROJECT.md) · [已确认的决策](memory/DECISIONS.md) · [工作约定](AGENTS.md)
 
