@@ -133,6 +133,8 @@
 
 ### 进入建模前
 
+[正交校准页](orthographic.html) · [量读依据与待核对尺寸](orthographic.md) · 比例基准已确认，[26 号正侧面结构线稿](previews/26-listening-side-ortho.webp)已通过，[27 号正面](previews/27-listening-front-ortho.webp)、[28 号正背面](previews/28-listening-back-ortho.webp)和[29 号正俯视](previews/29-listening-overhead-ortho.webp)与 26 号一起通过四视图集中验收，进入 Blender 素模阶段。
+
 1. 按听歌正面 20 定宽、正侧面 19 定深，背面 23 与俯视 25 复核轮廓。保留已确认的头身比例、前爪落点和后脚高低差。以颅顶、眼线、鼻孔、下巴、坐面为本体基准，耳机单独套合。
 2. 画同尺度正、侧、背和俯视线稿。中性坐姿先让头、躯干和随身听朝同一方向。首页轻转头的角度另存为姿势。输出斜前、斜后检验遮挡。
 3. 黑金耳机在角色自身左侧出线，正面看位于画面右侧，背面相反。只接一根线。随身听正面两个卷轴、侧面插孔和顶面按键要能在同一个盒子上对应。

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>同尺度正交校准 · 听歌坐姿</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f2eb;color:#34291f;font:15px/1.6 system-ui,"Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(94%,1480px);margin:28px auto 50px}
+header,.bar,.modes,.sizing,figcaption{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,.bar,figcaption{justify-content:space-between}
+header{border-bottom:1px solid #dcd3c6;padding-bottom:16px}
+h1,h2,p,figure{margin:0}
+h1{font-size:clamp(21px,2.5vw,31px);letter-spacing:.02em}
+h1:before{content:"";display:inline-block;width:.52em;height:.52em;border-radius:50%;background:#efad18;margin-right:.4em}
+header p,figcaption span,.note{font-size:13px;color:#716252}
+a{color:#79521d;text-underline-offset:4px}
+header a{font-size:14px}
+.bar{margin:18px 0 14px}
+button{border:1px solid #d9cdbb;border-radius:8px;padding:8px 13px;background:#fffaf3;color:inherit;font:inherit;cursor:pointer}
+button:hover{border-color:#6b5a46}
+button[aria-pressed=true]{background:#3a2e23;color:white;border-color:#3a2e23}
+:focus-visible{outline:3px solid #127074;outline-offset:3px}
+.modes{gap:5px}
+.sizing{font-size:14px}
+output{font-weight:bold;color:#00686c}
+.sheet{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+figure{border-radius:13px;overflow:hidden;background:#fff9f3;border:1px solid #e6ddd1}
+figcaption{padding:12px 14px 7px;gap:3px;font-size:16px}
+figcaption a{font-size:13px}
+svg{display:block;width:100%;height:auto}
+svg text{font-family:system-ui,"Microsoft Yahei",sans-serif;font-size:4.1px;fill:#524439;paint-order:stroke;stroke:#fffaf4;stroke-width:1.1;stroke-linejoin:round}
+.ref{opacity:.84}
+.refOnly .ref{opacity:1}
+.refOnly .guide,.refOnly .draft,.draftOnly .ref{display:none}
+.draft{stroke:#00686c;fill:#178b90;fill-opacity:.07;stroke-width:.65;stroke-linejoin:round}
+.draftOnly .draft{fill-opacity:.12}
+.guide{stroke:#614c3a;stroke-width:.34;stroke-dasharray:1.6 1.2;fill:none}
+.guide .axis{stroke:#086b70;stroke-dasharray:3 1 .6 1}
+.guide .level{stroke:#a44921;stroke-width:.48}
+figure p{font-size:13px;padding:9px 14px 13px;color:#5c4a38;border-top:1px solid #eee3d5}
+.note{margin:12px 0 20px}
+.details{display:grid;grid-template-columns:1.15fr 1fr;gap:28px}
+h2{font-size:18px;margin:6px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{text-align:right;padding:7px 5px;border-bottom:1px solid #ded6c9}
+th:first-child,td:first-child{text-align:left}
+th{color:#72624e;font-size:13px}
+article p{margin:0 0 8px;font-size:14px}
+@media(max-width:1000px){.sheet{grid-template-columns:repeat(2,minmax(0,1fr))}.details{grid-template-columns:1fr;gap:14px}}
+@media(max-width:530px){main{margin:14px auto}.sheet{grid-template-columns:1fr}.modes button,.sizing button{font-size:14px;padding:9px 10px}.sizing{gap:6px}td,th{font-size:12px;padding:7px 2px}}
+@media print{@page{size:A3 landscape;margin:10mm}main{width:100%;margin:0}.sheet{grid-template-columns:repeat(4,1fr)}.details{grid-template-columns:1.15fr 1fr}button,header a{display:none}}
+</style>
+<main>
+<header><div><h1>听歌坐姿 · 正交校准</h1><p>比例草案 01　／　头梁最高点为 0，机顶坐面为 100。向下读数，单位为相对长度。</p></div><a href="listening.html">查看听歌六视图 →</a></header>
+<div class="bar">
+<div class="modes" role="group" aria-label="显示图层">
+<button aria-pressed="true" data-mode="">叠图校准</button>
+<button aria-pressed="false" data-mode="refOnly">只看原稿</button>
+<button aria-pressed="false" data-mode="draftOnly">只看机身</button>
+</div>
+<div class="sizing"><span>机身宽 × 深 × 高　<output id="dims">78 × 28 × 38</output></span>
+<button aria-pressed="true" data-width="78">按正面</button>
+<button aria-pressed="false" data-width="70">按背面</button></div>
+</div>
+<noscript>本地审阅页需要 JavaScript 显示叠图。上方链接可查看原稿。</noscript>
+<section class="sheet" id="sheet" aria-label="四向投影校准图"></section>
+<p class="note">青色实线为同一台随身听的拟定轮廓，虚线为对齐基准。俯视按耳罩估位，青线表示拟定的隐藏结构，按键位置待核。单击图号可看轻量原稿。</p>
+<div class="details">
+<section>
+<h2>原稿量读 · 近似值</h2>
+<table><thead><tr><th>视角</th><th>头梁 → 坐面</th><th>机身宽</th><th>机身深</th><th>机身高</th></tr></thead>
+<tbody>
+<tr><td>正面 20</td><td>12 → 291</td><td>78</td><td>—</td><td>38</td></tr>
+<tr><td>侧面 19</td><td>26 → 279</td><td>—</td><td>28</td><td>37</td></tr>
+<tr><td>背面 23</td><td>24 → 273</td><td>70</td><td>—</td><td>37</td></tr>
+<tr><td>俯视 25</td><td>耳罩外宽对齐</td><td>遮挡</td><td>遮挡</td><td>—</td></tr>
+</tbody></table>
+<p class="note">第二列为等比缩至高 420 像素时的纵坐标。量读值 = 像素跨度 × 100 ÷ 头梁至坐面的像素距离。预览有绒毛、圆角与透视误差，结果取整。</p>
+</section>
+<article>
+<h2>本轮先定机身，保留角色原比例</h2>
+<p><b>宽度有分歧。</b> 正面机宽约 78，背面约 70。先按 20 号的双卷轴面取 78，试切背面值观察两侧差距。角色原稿始终等比缩放。</p>
+<p><b>高度与深度。</b> 正面确定机高 38，侧面取深 28。眼线约在 27，前爪末端约在 80。侧面鼻尖和脚尖都应比机身前沿再向前约 24。</p>
+<p><b>俯视存在前后偏差。</b> 按耳罩总宽 75 等比缩放，25 号的臀后缘到脚尖约 105，侧面投影约 78。图上臀后缘与鼻尖虚线取自 19 号。25 号只看遮挡，勿直接描边。</p>
+<p><a href="orthographic.md">查看量读记录和下一轮校准项</a></p>
+</article>
+</div>
+</main>
+<script>
+const sheet=document.getElementById('sheet')
+const views=[
+ {name:'正面',src:'20-listening-front',w:420,cx:211,top:12,seat:291,note:'宽度基准 · 画面右侧出线'},
+ {name:'正侧面',src:'19-listening-side',w:288,cx:143,top:26,seat:279,note:'深度基准 · 画面左方为前'},
+ {name:'背面',src:'23-listening-back',w:315,cx:157,top:24,seat:273,note:'校对背板宽度 · 画面左侧出线'},
+ {name:'俯视',src:'25-listening-overhead',w:420,cx:208,note:'耳罩对齐估位 · 画面下方为前'}
+]
+const rect=(x,y,w,h,r=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}"/>`
+const circle=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}"/>`
+const line=(x,y,x1,y1,cls='')=>`<path d="M${x} ${y}L${x1} ${y1}" class="${cls}"/>`
+const label=(x,y,t,anchor='start')=>`<text x="${x}" y="${y}" text-anchor="${anchor}">${t}</text>`
+const levels=[[0,'头梁'],[27,'眼线'],[80,'前爪'],[100,'坐面'],[138,'机底']]
+const centerY=76, earDepth=-20, frontTip=38
+function plane(v,i){
+ const top=i===3
+ const k=top?75/250:100/(v.seat-v.top)
+ const x=-v.cx*k,y=top?centerY+earDepth-172*k:-v.top*k
+ const grid=top?[[centerY-40,'臀后缘'],[centerY+earDepth,'耳罩'],[centerY,'机心'],[centerY+frontTip,'鼻尖']]:levels
+ return `<figure><figcaption><b>${v.name}</b><a href="previews/${v.src}.webp">${v.src.slice(0,2)} 号 ↗</a></figcaption>
+ <svg viewBox="-60 -9 120 157" role="img" aria-label="${v.name}校准，${v.note}">
+ <image class="ref" href="previews/${v.src}.webp" x="${x}" y="${y}" width="${v.w*k}" height="${420*k}"/>
+ <g class="guide">${line(0,-4,0,144,'axis')}${grid.map(([h])=>line(-56,h,56,h,h===100?'level':'')).join('')}${i===1?line(-frontTip,18,-frontTip,132,'axis')+line(40,18,40,132,'axis'):''}</g>
+ <g class="draft"></g>
+ ${grid.map(([h,title])=>label(-57,h-1.6,top?title:title+' '+h)).join('')}
+ </svg><p>${v.note}</p></figure>`
+}
+sheet.innerHTML=views.map(plane).join('')
+// X points to the character's left, D toward its nose. Origin at the seat center.
+function fit(width){
+ const half=width/2, depth=28, height=38, keys=[-4,4], keyX=half-9, keyR=3.3
+ const socketD=0,socketY=122, screwX=half-8
+ const screws=[-screwX,screwX].map(x=>[106,132].map(y=>circle(x,y,1.45)).join('')).join('')
+ const face=rect(-half,100,width,height,4)+screws
+ const front=face+rect(-24,113,48,15,2)+[-14,14].map(x=>circle(x,120.5,5)+circle(x,120.5,2.5)).join('')+rect(half,socketY-1.7,5,3.4,.6)+rect(keyX-keyR,97.5,keyR*2,2.5,.6)
+ const rear=face+rect(-21,124,42,11,1.4)+line(-4,125,4,125)+rect(-half-5,socketY-1.7,5,3.4,.6)+rect(-keyX-keyR,97.5,keyR*2,2.5,.6)
+ const side=rect(-depth/2,100,depth,height,4)+circle(-socketD,socketY,3)+keys.map(d=>rect(-d-keyR,97.5,2*keyR,2.5,.6)).join('')
+ const top=rect(-half,centerY-depth/2,width,depth,4)+keys.map(d=>circle(keyX,centerY+d,keyR)).join('')+rect(half,centerY+socketD-1.7,5,3.4,.6)
+ sheet.querySelectorAll('.draft').forEach((g,i)=>g.innerHTML=[front,side,rear,top][i])
+ document.getElementById('dims').value=width+' × '+depth+' × '+height
+}
+fit(78)
+document.querySelectorAll('button').forEach(button=>button.onclick=()=>{
+ button.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b===button)))
+ if(button.dataset.width)fit(Number(button.dataset.width))
+ else sheet.className='sheet '+button.dataset.mode
+})
+</script>
+</html>
