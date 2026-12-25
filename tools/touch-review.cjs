@@ -16,7 +16,7 @@ const url=pathToFileURL(target('05-touch.html')).href+'?fonts'
   await p.clock.install({time:new Date('2026-12-25T08:00:00Z')})
   await p.clock.pauseAt(new Date('2026-12-25T08:01:00Z'))
   await p.goto(url)
-  await p.evaluate(()=>document.fonts.ready)
+  await p.evaluate(()=>Promise.all([document.fonts.ready,plushImage.decode()]))
   assert(await p.evaluate(()=>!!rig))
   const click=s=>p.click(s,{timeout:6000})
   const orient=(a=0,b=.1)=>p.evaluate(([a,b])=>{
@@ -35,7 +35,7 @@ const url=pathToFileURL(target('05-touch.html')).href+'?fonts'
   }
   const hit=async(x,y,k)=>{
    await p.mouse.click(...await point(x,y))
-   assert.equal(await key(),k)
+   assert.equal(await key(),k,'Expected '+k+' at '+x+', '+y+' got '+await key())
   }
   for(const [width,height] of [[320,660],[361,770],[390,844],[760,990],[761,990],[881,800],[1024,768],[1440,940]]){
    await p.setViewportSize({width,height})
@@ -51,22 +51,22 @@ const url=pathToFileURL(target('05-touch.html')).href+'?fonts'
   await noPanel()
   // Hit visible geometry in the opening pose, including the keys next to the feet.
   await hit(.05,.08,undefined)
-  await hit(.31,.29,'nose')
+  await hit(.271,.252,'nose')
   await hit(.425,.18,'brow')
-  await hit(.66,.29,'leftCup')
+  await hit(.741,.281,'leftCup')
   await step(.56)
   assert(await p.evaluate(()=>posture().leftCup>.9))
-  await hit(.5,.54,'belly') // the paw is raised, exposing the belly
-  await hit(.5,.54,'leftPaw')
-  await hit(.62,.695,'leftFoot')
+  await hit(.467,.502,'belly') // the paw is raised, exposing the belly
+  await hit(.467,.502,'leftPaw')
+  await hit(.445,.718,'leftFoot')
   await step(1.5)
   await p.clock.fastForward(40)
   await hit(.53,.82,undefined) // cassette window
   assert.equal(await p.evaluate(()=>mode),'idle')
-  await p.mouse.click(...await point(.69,.695))
+  await p.mouse.click(...await point(.666,.685))
   assert.equal(await p.evaluate(()=>mode),'playing')
   await p.clock.fastForward(490)
-  await hit(.31,.29,'nose')
+  await hit(.271,.252,'nose')
   assert(await p.evaluate(()=>mode==='playing'&&elapsed>0&&lastFrame.reel>0))
   await click('#play')
   assert.equal(await p.evaluate(()=>mode),'paused')
@@ -160,11 +160,11 @@ const url=pathToFileURL(target('05-touch.html')).href+'?fonts'
   await until(()=>!reduced()&&!!handle)
   console.log('back, hold, drag, keyboard, sleep and reduced motion passed')
   await p.setViewportSize({width:390,height:844})
-  await orient(-.72,.12)
+  await orient(-.72,.08)
   await p.evaluate(()=>{canvas.blur();scrollTo(0,0);resize()})
   await snap('07-home')
   for(const count of [1,2,3]){
-   await p.touchscreen.tap(...await point(.31,.29))
+   await p.touchscreen.tap(...await point(.271,.252))
    assert.equal(await key(),'nose')
    assert.equal(await p.evaluate(()=>action.count),count)
    await step(.32)

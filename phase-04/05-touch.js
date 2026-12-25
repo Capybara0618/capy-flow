@@ -1,7 +1,7 @@
 // The homepage provides the theme, motion preference and silent player clock.
 const canvas=$('#mascot canvas'),report=$('#response')
 const {PI,sin,cos,min,max,abs}=Math
-const startYaw=-.72,startPitch=.12
+const startYaw=-.72,startPitch=.08
 let attentionX=0,attentionY=0,lastInterest=-Infinity
 const interest={x:0,y:0}
 const stillness=()=>sleeping||reduced()||!!action
@@ -89,8 +89,8 @@ function posture(){
  const sleepy=sleeping?(soft?1:key==='sleep'?smooth(t):1):key==='wake'&&!soft?1-smooth(t*2.3):0
  const cycle=(clock+.12*sin(clock*.78))%5.2
  // Keep the low loop of the cable in frame at oblique elevations.
- const reach=1.94*cos(pitch)+1.96*abs(sin(pitch)*sin(yaw))+.23*abs(sin(pitch)*cos(yaw))
- const zoom=min(1-.048*sin(2*pitch)**2,2.29/reach)
+ const reach=1.95*cos(pitch)+abs(sin(pitch)*(2.22*sin(yaw)+.396*cos(yaw)))
+ const zoom=min(1-.048*sin(2*pitch)**2,2.248/reach)
  const f={yaw,pitch,zoom,night:isNight(),reel:soft?0:elapsed*110*PI/180,breath:soft?0:.052*smooth(cycle<2.2?cycle/2.2:(5.2-cycle)/3),
   nod:sleepy*.41,turn:0,tilt:-sleepy*.097,lean:0,hug:0,guard:0,sniff:0,relax:-sleepy*.08,
   leftEar:0,rightEar:0,leftCup:0,rightCup:0,leftFoot:0,rightFoot:0,leftPaw:0,rightPaw:0}
@@ -265,6 +265,7 @@ function fallback(){
 }
 try{if(!params.has('still'))rig=makeCapy(canvas)}catch(err){console.warn('保留首页原画',err)}
 if(rig){
+ plushImage.decode().then(draw,fallback)
  canvas.addEventListener('webglcontextlost',fallback)
  $('#mascot').hidden=false
  resize()

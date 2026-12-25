@@ -1,4 +1,4 @@
-// A self-contained 3D movement study. Y up, +Z toward the face. No external assets.
+// Y up, +Z toward the face. Local reference atlas from tools/mascot-texture.cjs.
 function makeCapy(canvas){
  const gl=canvas.getContext('webgl2',{alpha:true,antialias:true,preserveDrawingBuffer:true})
  if(!gl)return null
@@ -33,16 +33,18 @@ function makeCapy(canvas){
  layout(location=0) in vec3 point;
  layout(location=1) in vec3 normal;
  layout(location=2) in float shade;
- uniform mat4 model,view;
+ uniform mat4 model,view,bindToCamera;
+ out vec3 anchor;
  uniform vec2 scale;
  uniform float reach;
  out vec3 n,p,q,v;
  out float tone;
  void main(){
   p=point;
+  anchor=(bindToCamera*vec4(point,1.)).xyz;
   q=(model*vec4(point,1.)).xyz;
   // Let the elbows clear the muzzle while keeping both ends of the arm anchored.
-  q.yz+=vec2(-.16,.24)*reach*max(0.,1.-p.y*p.y);
+  q.yz+=vec2(-.156,.281)*reach*max(0.,1.-p.y*p.y);
   v=mat3(view)*q;
   n=normalize(mat3(view)*transpose(inverse(mat3(model)))*normal);
   tone=shade;
@@ -78,7 +80,7 @@ function makeCapy(canvas){
   return fract((p.x+p.y)*p.z);
  }
  vec4 ground(){
-  vec2 d=abs(q.xz)-vec2(1.12,.69);
+  vec2 d=abs(mat2(.915,.403,-.403,.915)*q.xz)-vec2(1.052,.39);
   float dist=length(max(d,0.))+min(max(d.x,d.y),0.)-.1;
   float contact=exp(-max(0.,dist)*7.);
   float occlusion=1.-lit(q,1.,.018);
@@ -93,13 +95,85 @@ function makeCapy(canvas){
   vec3 rgb=mix(floorTint,dark,shade/(shade+light*(1.-shade)+.0001));
   return vec4(rgb*alpha,alpha);
  }
+ uniform highp sampler2D refZ,atlas;
+ uniform float likeness,spoolAngle,frontPanel;
+ uniform vec4 releasePose;
+ uniform bool loaded;
+ in vec3 anchor;
+ // Sample the reference fibres as a continuous, object-space velvet pile.
+ float tuft(vec2 coords){
+  vec2 mirrored=1.-abs(mod(coords,2.)-1.);
+  vec2 uv=(vec2(2.,1022.)+mirrored*vec2(171.,155.))/vec2(400.,1180.);
+  vec3 pile=textureLod(atlas,uv,0.).rgb;
+  return dot(pile,vec3(.33,.49,.18));
+ }
+ float pileDetail(){
+  vec3 local=mat3(transpose(view))*normalize(n);
+  vec3 w=pow(abs(local),vec3(4.));
+  w/=max(.001,w.x+w.y+w.z);
+  vec3 r=anchor*vec3(1.21,1.16,1.19)+.47+.043*sin(anchor.yzx*6.+anchor.zxy*3.);
+  float f=dot(w,vec3(tuft(r.zy),tuft(r.xz),tuft(r.xy)));
+  return clamp((f-.625)*1.91,-.218,.34);
+ }
+ // Visibility in the bind camera prevents a raised paw from printing on
+ // the chest, or a face on the reverse of the head.
+ vec3 calibrated(vec3 shaded, bool fur){
+  if(!loaded||part==0||(likeness<=0.&&(part!=16||frontPanel<=0.)))return shaded;
+  vec2 uv=anchor.xy/6.+.5;
+  float depth=(.5-texture(refZ,uv).r)*8.;
+  float occluded=smoothstep(.04,.156,depth-anchor.z);
+  vec2 xy=vec2(160.,255.)+anchor.xy*vec2(110.,-110.);
+  if(xy.x<=1.||xy.x>398.||xy.y<=1.||xy.y>508.)return shaded;
+  // Spin just the hubs inside the original cassette window.
+  if(part==16){
+   vec2 hub=xy.x<150.?vec2(105.5,421.5):vec2(191.5,424.);
+   vec2 delta=xy-hub;
+   if(length(delta)<11.){
+    float a=-spoolAngle;
+    xy=hub+mat2(cos(a),sin(a),-sin(a),cos(a))*delta;
+   }
+  }
+  vec2 dims=vec2(400.,1180.);
+  vec3 day=textureLod(atlas,xy/dims,0.).rgb;
+  vec3 evening=textureLod(atlas,(xy+vec2(0.,510.))/dims,0.).rgb;
+  float clear=smoothstep(.708,.942,day.b)*smoothstep(.86,.95,day.r);
+  // Only colour material that was visible in the bind camera. Areas that
+  // appear under a moving paw use the independently lit pile instead.
+  float moved=length(v-anchor);
+  float grazing=1.-smoothstep(.0,.4,normalize(n).z);
+  float weight=likeness;
+  if(part==1||material==6){
+   float underPaw=1.-smoothstep(257.,313.,xy.y);
+   weight*=1.-max(releasePose.x*underPaw,releasePose.w);
+  }
+  if(part==10 || part==11)weight*=1.-releasePose.y;
+  if(part>=4 && part<=9)weight*=1.-releasePose.z;
+  if(part==16){
+   // Keep the tape window registered to the front plate through rotation.
+   float windowArea=smoothstep(391.,400.,xy.y)*(1.-smoothstep(455.,462.,xy.y))
+    *smoothstep(53.,64.,xy.x)*(1.-smoothstep(222.,233.,xy.x));
+   weight=mix(weight,frontPanel,windowArea);
+  }
+  if(part==16||part==17)weight*=1.-releasePose.w;
+  if(part==10||part==11)weight*=1.-smoothstep(.08,.3,moved);
+  if(fur&&xy.y>319.&&day.r-day.b>.54)weight*=1.-smoothstep(.016,.074,moved);
+  if(part==4&&material==2)weight*=1.-smoothstep(.17,.47,moved);
+  if((part==16||part==17)&&xy.y<404.&&xy.x<201.&&day.r-day.b<.56)weight*=1.-smoothstep(.02,.1,moved);
+  float visibility=weight*(1.-occluded)*(1.-grazing*smoothstep(.045,.13,moved));
+  // Suppress spill from the cream page beyond the reference silhouette.
+  if(night&&xy.y<75.)clear*=1.-smoothstep(.21,.73,evening.r);
+  if(clear>.58&&weight>.76&&moved<.215)discard;
+  vec3 source=night?evening:day;
+
+  return mix(shaded,source,visibility*(1.-clear));
+ }
  out vec4 color;
  void main(){
   if(picking){
    int id=part;
-   if(part==4&&material==2&&p.z>.82)id=5;
+   if(part==4&&material==2&&p.z>1.17)id=5;
    if(part==4&&p.z<-.18)id=2;
-   if(part==16&&q.x>.78&&q.y> -1.04&&abs(q.z)<.44)id=17;
+   if(part==16&&q.x>.58&&q.y> -.93&&abs(q.z)<.35)id=17;
    if(part==1&&q.z<-.14)id=q.y<-.37?3:q.y>.02?(q.x>0.?14:15):2;
    color=vec4(float(id)/255.,0.,0.,1.);return;
   }
@@ -119,9 +193,10 @@ function makeCapy(canvas){
   float ao=1.;
   if(material==2){
    float edge=length(vec2(p.x*.88,(p.y+.12)*.8));
-   albedo=mix(albedo,vec3(.45,.27,.17),smoothstep(.72,1.19,p.z-.17*edge-.22*p.y));
+   albedo=mix(albedo,vec3(.409,.261,.188),smoothstep(1.184,1.39,p.z-.144*edge-.048*p.y));
   }
-  if(material==3)albedo=mix(albedo,vec3(.37,.21,.14),smoothstep(.16,.98,-p.y));
+  if(material==3||material==6)albedo=mix(albedo,vec3(.457,.318,.239),smoothstep(material==6?.565:.33,.825,-p.y));
+  if(material==6)ao*=.965;
   if(material==4){
    ao*=1.-.28*smoothstep(.18,.74,q.y);
    ao*=1.-.17*smoothstep(.45,.85,-q.y);
@@ -133,23 +208,29 @@ function makeCapy(canvas){
   }
   if(material==2)ao*=1.-.28*smoothstep(.65,.86,abs(p.x))*(1.-smoothstep(.0,.48,abs(p.z)));
   if(q.y<-.956&&material<2&&N.y>.4)ao*=.59+.41*smoothstep(.59,1.13,length(q.xz));
-  if(material==3)ao*=.89+.11*smoothstep(-.23,.28,p.z);
-  if(material==5)ao*=.82+.18*smoothstep(.0,.35,abs(q.x)-.75);
-  vec3 key=night?vec3(1.07,.715,.385):vec3(.85,.832,.805);
-  vec3 sky=night?vec3(.315,.295,.37):vec3(.52,.49,.48);
+  if(material==3||material==6)ao*=.941+.059*smoothstep(-.23,.28,p.z);
+  if(material==5)ao*=.96;
+  vec3 key=night?vec3(.405,.388,.364):vec3(.373,.371,.365);
+  vec3 sky=night?vec3(.736,.676,.604):vec3(.811,.78,.753);
   vec3 bounced=vec3(.16,.09,.034)*max(0.,-N.y)*smoothstep(-1.35,-.45,q.y);
-  vec3 light=sky*(.91+.13*N.y)+bounced+key*diffuse*mix(.13,1.,exposure);
+  vec3 light=sky*(.91+.13*N.y)+bounced+key*diffuse*mix(.377,1.,exposure);
   vec3 edge=night?vec3(1.,.56,.19):vec3(1.,.826,.59);
   float back=max(0.,dot(N,normalize(vec3(.88,.55,-.16))));
-  float fresnel=rim*(.1+max(0.,N.y)*.72+back*.92);
+  float fresnel=rim*(.21+max(0.,N.y)*.66+back*.87);
+  if(!fur&&material==0&&base.r>.7)light=mix(light,vec3(1.01,.992,.996),.46);
   vec3 outColor=albedo*light*ao*tone;
-  if(!fur)outColor+=vec3(.23,.21,.18)*albedo*back*ao;
+  if(!fur)outColor+=vec3(.18,.16,.13)*albedo*back*ao;
+  if(part==0){
+   float edgeLight=pow(max(0.,dot(N,normalize(vec3(.86,.42,.38)))),6.);
+   outColor+=(night?vec3(.99,.64,.253):vec3(.33,.31,.29))*(.73*edgeLight+.27*rim);
+  }
   if(fur){
+   if(loaded)outColor+=vec3(1.,.894,.78)*pileDetail()*.672;
    float fiber=hash(floor(p*vec3(195.,102.,190.)));
    float fleck=hash(floor(p*350.));
-   outColor*=.91+.104*fiber+.076*fleck;
-   outColor+=edge*(fresnel*(night?.82:.45)+.057*pow(gloss,8.)*exposure);
-   outColor+=edge*(.36*pow(back,4.)+.09*rim)*ao*(night?1.:.63);
+   outColor*=.96+.046*fiber+.034*fleck;
+   outColor+=edge*(fresnel*(night?.94:.297)+.057*pow(gloss,8.)*exposure);
+   outColor+=edge*(.171*pow(back,4.)+.078*rim)*ao*(night?1.:.63);
   }else{
    vec3 panel=reflect(vec3(0.,0.,-1.),N);
    float strip=smoothstep(.84,.99,dot(panel,normalize(vec3(-.67,.73,.18))));
@@ -160,13 +241,13 @@ function makeCapy(canvas){
     outColor+=vec3(1.,.83,.48)*(.29*pow(gloss,19.)+.265*sheen+.043*rings);
    }
   }
-  color=vec4(outColor,1.);
+  color=vec4(calibrated(outColor,fur),1.);
  }`))
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program)
  const u={}
- for(const k of ['model','view','scale','reach','night','base','part','picking','material','sun','shadeMap'])u[k]=gl.getUniformLocation(program,k)
+ for(const k of ['model','view','scale','reach','night','base','part','picking','material','sun','shadeMap','bindToCamera','refZ','atlas','loaded','likeness','releasePose','spoolAngle','frontPanel'])u[k]=gl.getUniformLocation(program,k)
  // An orthographic depth pass from the key light. Only the solid surfaces
  // cast shadows. Loose fibres receive light but never obscure a touch target.
  const depth=gl.createProgram()
@@ -176,7 +257,7 @@ function makeCapy(canvas){
  uniform float reach;
  void main(){
   vec3 q=(model*vec4(point,1.)).xyz;
-  q.yz+=vec2(-.16,.24)*reach*max(0.,1.-point.y*point.y);
+  q.yz+=vec2(-.156,.281)*reach*max(0.,1.-point.y*point.y);
   vec3 s=mat3(sun)*q;
   gl_Position=vec4(s.xy/3.,-s.z/4.,1.);
  }`))
@@ -243,7 +324,15 @@ function makeCapy(canvas){
    function at(a,b){
     const lat=PI*(b-.5),z=power(sin(lat),.84),r=power(cos(lat),.84)
     const x=r*power(cos(a*TAU),.93),y=r*power(sin(a*TAU),.93)
-    if(face)return [x*(.98-.19*z),y*(.94-.12*z)-.13*z,z*1.18]
+    if(face){
+     const d=sin(lat),radius=power(cos(lat),d>0?.515:.78)
+     return [.908*radius*power(cos(a*TAU),.827)*(1-.173*d),
+      .71*radius*power(sin(a*TAU),.851)*(1-.147*d)-.098*d,1.284*d+.148]
+    }
+    if(name==='leg'){
+     const thickness=.721+.33*Math.min(1,(y+1)*.694)
+     return [x*thickness,y,z*thickness-.587*Math.min(y,0)**2]
+    }
     return [x,y,z]
    }
    function sample(a,b){
@@ -254,18 +343,30 @@ function makeCapy(canvas){
    surface(44,30,sample)
    for(let i=0;i<hairs;i++){
     const [p,n]=sample(random(),Math.acos(1-2*random())/PI)
-    const len=(.028+random()*.043)*(face ? .86 : 1)
-    const sweep=norm(add(n,[random()-.5,-.86-random()*.7,random()-.68]))
-    const side=mul(norm(cross(sweep,[random()-.5,random()-.5,random()-.5])),.002+random()*.0045)
-    const tip=add(add(p,mul(sweep,len)),mul(n,.009))
-    const weight=.64+random()*.6
-    const id=vertex(add(p,side),n,weight)
-    vertex(sub(p,side),n,weight);vertex(tip,n,weight+.16)
-    ids.push(id,id+1,id+2)
+    // A curved, tapered ribbon follows the surface. The tips curl away
+    // from the pile, giving the silhouette individual wisps in rim light.
+    const seed=norm([random()-.5,random()-.67,random()-.5])
+    const lateral=norm(cross(n,seed)),along=cross(lateral,n)
+    const len=(.065+random()*.089)*(face?.87:1)
+    const width=.0018+random()*.003
+    const bend=random()-.5,phase=random()*TAU
+    const weight=.82+random()*.261
+    let prev
+    for(let j=0;j<=3;j++){
+     const t=j/3,slant=sin(phase+4.8*t)*bend
+     const h=len*(.13+.166*sin(2.83*t))-.019*t*t
+     const center=add(add(add(p,mul(along,len*(t-.42))),mul(lateral,len*slant*.46)),mul(n,h))
+     const side=mul(lateral,width*(1-t*.73))
+     const tone=weight+.13*sin(t*PI)+.054*t
+     const i=vertex(add(center,side),n,tone)
+     vertex(sub(center,side),n,tone)
+     if(j)ids.push(prev,prev+1,i,i,prev+1,i+1)
+     prev=i
+    }
    }
   })
  }
- const sphere=oval('smooth'),head=oval('head',28000,true),body=oval('body',19000),limb=oval('limb',4700)
+ const sphere=oval('smooth'),head=oval('head',14900,true),body=oval('body',12400),limb=oval('limb',2700),leg=oval('leg',5400)
  function roundBox(half,r){
   return mesh('box'+half+'r'+r,surface=>{
    for(let axis=0;axis<3;axis++)for(const s of [-1,1]){
@@ -283,7 +384,7 @@ function makeCapy(canvas){
    }
   })
  }
- const floor=mesh('floor',surface=>surface(1,1,(a,b)=>[[(a-.5)*6,-1.973,(b-.5)*6],[0,1,0]]))
+ const floor=mesh('floor',surface=>surface(1,1,(a,b)=>[[(a-.5)*6,-2.066,(b-.5)*6],[0,1,0]]))
  const disk=mesh('cylinder',surface=>{
   const rings=[[0,-1,0,-1],[.89,-1,0,-1],[.98,-.9,.7,-.7],[1,-.7,1,0],[1,.7,1,0],[.98,.9,.7,.7],[.89,1,0,1],[0,1,0,1]]
   surface(48,7,(a,b)=>{
@@ -299,13 +400,34 @@ function makeCapy(canvas){
    return [add(fn(b),mul(n,r)),n]
   }),dynamic)
  }
- const band=tube('band',t=>[1.055*cos(t*PI),1.08*sin(t*PI),0],.096)
- const stitch=tube('eye',t=>[(t-.5)*.24,-.016*sin(t*PI),-.011*(2*t-1)**2],.026)
- const line=tube('mouth',t=>[.005*sin(t*PI),-.145*t,-.009*t],.012)
- const fur=[.827,.555,.32],ink=[.13,.095,.079],pad=[.20,.167,.145],gold=[1,.696,.085],yellow=[1,.785,.134],cream=[.99,.858,.661]
+ const band=tube('band',t=>[1.153*cos((.134+.732*t)*PI),1.058*sin((.134+.732*t)*PI),-.026],.138)
+ const stitch=tube('eye',t=>{
+  const z=.819-.355*t,y=.306+.033*t-.008*sin(t*PI)
+  const d=(z-.148)/1.284,r=pow(1-d*d,.515/2)
+  const h=(y+.098*d)/(.71*r*(1-.147*d))
+  const x=.908*r*(1-.173*d)*pow(1-pow(h,2/.851),.827/2)
+  return [x+.024,y,z]
+ },.024)
+ // Lay the muzzle seam along the curved surface instead of across its chord.
+ const line=tube('mouth',t=>{
+  const y=.021-.493*t
+  let lo=0,hi=1
+  for(let k=0;k<15;k++){
+   const d=(lo+hi)/2
+   const bottom=-.71*pow(1-d*d,.515/2)*(1-.147*d)-.098*d
+   if(bottom<y)lo=d
+   else hi=d
+  }
+  return [.006*sin(PI*t),y,1.284*lo+.156]
+ },.012)
+ const fur=[.881,.615,.367],ink=[.13,.095,.079],pad=[.20,.167,.145],gold=[1,.696,.085],yellow=[1,.785,.134],cream=[.99,.858,.661]
  const parts=['','belly','back','rump','brow','nose','leftEar','rightEar','leftCup','rightCup','leftPaw','rightPaw','leftFoot','rightFoot','leftShoulder','rightShoulder','deck','play']
  let pick=false,part=''
  function draw(mesh,m,color,kind=0){
+  if(bindPass)bindMatrices.push(mat(reference,m))
+  if(!casting&&!pick&&kind!==-1&&part!==''){
+   gl.uniformMatrix4fv(u.bindToCamera,false,bindMatrices[index++])
+  }
   gl.uniformMatrix4fv(casting?du.model:u.model,false,m)
   if(casting||pick){
    if(pick){
@@ -319,46 +441,115 @@ function makeCapy(canvas){
   gl.uniform1i(u.part,parts.indexOf(part))
   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0)
  }
+ // Capture geometry at rest in the approved orthographic camera. Each draw
+ // retains its own bind matrix, so colours follow moving limbs in 3D.
+ const reference=mat(rx(.08),ry(-.72)),bindMatrices=[]
+ let bindPass=false,index=0,ready=false
+ const refDepth=gl.createTexture(),refBuffer=gl.createFramebuffer()
+ gl.activeTexture(gl.TEXTURE1)
+ gl.bindTexture(gl.TEXTURE_2D,refDepth)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,1024,1024)
+ for(const k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.NEAREST)
+ gl.bindFramebuffer(gl.FRAMEBUFFER,refBuffer)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,refDepth,0)
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Reference depth unavailable')
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ gl.uniform1i(u.refZ,1)
+ gl.uniform1i(u.atlas,2)
+ const atlas=gl.createTexture()
+ gl.activeTexture(gl.TEXTURE2)
+ gl.bindTexture(gl.TEXTURE_2D,atlas)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR)
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([220,150,80,255]))
+ gl.activeTexture(gl.TEXTURE0)
+ function upload(){
+  if(ready||!plushImage.naturalWidth)return
+  gl.activeTexture(gl.TEXTURE2)
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,plushImage)
+  gl.generateMipmap(gl.TEXTURE_2D)
+  gl.activeTexture(gl.TEXTURE0)
+  ready=true
+ }
+ function remember(){
+  const rest={turn:0,tilt:0,nod:0,lean:0,breath:0,guard:0,relax:0,hug:0,sniff:0,reel:0}
+  for(const side of ['left','right'])for(const name of ['Ear','Cup','Paw','Foot'])rest[side+name]=0
+  bindPass=casting=true
+  gl.bindFramebuffer(gl.FRAMEBUFFER,refBuffer)
+  gl.viewport(0,0,1024,1024)
+  gl.useProgram(depth)
+  gl.uniformMatrix4fv(du.sun,false,reference)
+  gl.clear(gl.DEPTH_BUFFER_BIT)
+  scene(rest)
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+  gl.useProgram(program)
+  bindPass=casting=false
+ }
  const box=(m,h,r,col)=>draw(roundBox(h,r),m,col)
+ // The player, seated hips and muzzle point in slightly different directions.
+ // These are rigid local rotations, independent of the visitor's camera.
+ const deckPose=ry(.415),hips=ry(.16)
+ const darkGold=[.67,.39,.074],nickel=[.81,.725,.63]
  function tape(angle){
   part='deck'
-  box(tr(0,-1.47,0),[1.23,.5,.795],.126,yellow)
-  // Rear battery door, latch and vent slots. The left side has a thumb wheel.
-  const seam=[.59,.335,.067],brass=[.84,.515,.075]
-  box(tr(-.36,-1.49,-.791),[.736,.348,.018],.016,seam)
-  box(tr(-.36,-1.49,-.804),[.717,.329,.017],.015,yellow)
-  box(tr(-.36,-1.211,-.822),[.12,.025,.01],.009,brass)
-  for(let i=0;i<5;i++)box(tr(.522+i*.102,-1.465,-.793),[.022,.15-(i-2)**2*.015,.009],.008,seam)
-  for(const s of [-1,1]){
-   draw(disk,mat(tr(.985,-1.47+.32*s,-.792),rx(PI/2),sc(.031,.01,.031)),pad)
-   box(tr(.985,-1.47+.32*s,-.805),[.016,.005,.003],.002,cream)
-  }
-  for(const [x,r,c] of [[-1.231,.239,seam],[-1.254,.21,ink],[-1.276,.159,pad]]){
-   draw(disk,mat(tr(x,-1.418,.19),rz(PI/2),sc(r,.018,r)),c)
-  }
-  box(tr(-1.295,-1.325,.19),[.006,.04,.015],.005,cream)
-  for(const s of [-1,1])for(const t of [-1,1]){
-   draw(disk,mat(tr(.89*s,-1.97,.53*t),sc(.094,.012,.094)),pad)
-  }
-  box(tr(0,-1.47,.779),[1.13,.425,.033],.027,gold)
-  box(tr(0,-1.47,.795),[1.115,.406,.026],.024,yellow)
-  box(tr(0,-1.49,.827),[.73,.232,.03],.027,ink)
-  box(tr(0,-1.49,.843),[.708,.212,.026],.023,[.305,.246,.195])
-  box(tr(0,-1.49,.871),[.32,.122,.019],.018,ink)
-  for(const s of [-1,1]){
-   for(const d of [-1,1])draw(disk,mat(tr(s*1.022,-1.47+d*.326,.826),rx(PI/2),sc(.032,.009,.032)),pad)
-   for(const [r,c,z] of [[.19,ink,.879],[.163,cream,.89],[.101,pad,.902]]){
-    draw(disk,mat(tr(s*.42,-1.49,z),rx(PI/2),sc(r,.012,r)),c)
+  const shell=(m,h,r,c)=>box(mat(deckPose,m),h,r,c)
+  const circle=(x,y,z,r,d,c,kind=0)=>draw(disk,mat(deckPose,tr(x,y,z),rx(PI/2),sc(r,d,r)),c,kind)
+  shell(tr(0,-1.478,0),[1.162,.576,.491],.138,yellow)
+  // Battery cover and four recessed screws on the back of the reference.
+  shell(tr(0,-1.788,-.487),[.65,.141,.014],.013,darkGold)
+  shell(tr(0,-1.788,-.497),[.641,.13,.014],.012,yellow)
+  shell(tr(0,-1.685,-.51),[.113,.025,.008],.007,darkGold)
+  for(const i of [-1,1])for(const j of [-1,1]){
+   const x=i*.916,y=-1.505+j*.4
+   for(const s of [-1,1]){
+    const z=s*.513
+    circle(x,y,z,.053,.012,ink)
+    circle(x,y,z+.012*s,.041,.008,nickel)
+    circle(x,y,z+.021*s,.022,.004,pad)
+    shell(mat(tr(x,y,z+.026*s),rz(.43)),[.014,.004,.002],.001,ink)
    }
-   for(let j=0;j<6;j++)draw(sphere,mat(tr(s*.42,-1.49,.914),rz(j*PI/3-angle),tr(.089,0,0),sc(.018,.013,.006)),cream)
-   part='play'
-   draw(disk,mat(tr(.975,-.917,.24*s),sc(.158,.064,.167)),ink)
-   part='deck'
+   draw(disk,mat(deckPose,tr(.849*i,-2.052,.293*j),sc(.087,.012,.087)),pad)
   }
-  draw(disk,mat(tr(1.325,-1.54,.21),rz(PI/2),sc(.069,.112,.069)),ink)
+  shell(tr(0,-1.49,.477),[1.043,.481,.025],.024,[.87,.57,.072])
+  shell(tr(0,-1.49,.482),[1.032,.469,.024],.023,yellow)
+  shell(tr(0,-1.535,.49),[.726,.229,.046],.044,ink)
+  shell(tr(0,-1.535,.51),[.704,.209,.035],.034,[.29,.232,.194])
+  shell(tr(0,-1.535,.542),[.66,.16,.009],.008,[.219,.167,.14])
+  for(const s of [-1,1]){
+   part='deck'
+   const x=s*.405
+   for(const [r,c,z] of [[.2,pad,.552],[.178,cream,.56],[.155,nickel,.57],[.112,cream,.581],[.096,ink,.589]]){
+    circle(x,-1.535,z,r,.007,c)
+   }
+   for(let j=0;j<6;j++)draw(sphere,mat(deckPose,tr(x,-1.535,.599),rz(j*PI/3-angle),tr(.091,0,0),sc(.018,.017,.006)),cream)
+   part='play'
+   const keyX=s===1?.924:.648
+   for(const [y,h,c] of [[-.894,.035,ink],[-.85,.037,pad],[-.815,.009,darkGold]])
+    draw(disk,mat(deckPose,tr(keyX,y,.34),sc(.142,h,.134)),c)
+  }
+  part='deck'
+  for(const [x,r,d,c] of [[1.158,.104,.027,ink],[1.25,.085,.094,ink],[1.37,.064,.074,pad],[1.444,.051,.041,ink]]){
+   draw(disk,mat(deckPose,tr(x,-1.54,.11),rz(PI/2),sc(r,d,r)),c)
+  }
+  for(let i=0;i<5;i++)draw(disk,mat(deckPose,tr(1.335+i*.024,-1.54,.11),rz(PI/2),sc(.07,.006,.07)),ink)
  }
  function render(f){
   const {yaw,pitch,zoom,night}=f
+  upload()
+  index=0
+  const separation=1-(cos(yaw+.72)*cos(pitch)*cos(.08)+sin(pitch)*sin(.08))
+  const fade=x=>{x=max(0,min(1,x));return x*x*(3-2*x)}
+  const lift=max(f.leftPaw,f.rightPaw,f.leftCup,f.rightCup,f.hug,f.guard)
+  const kick=max(f.leftFoot,f.rightFoot)
+  const swivel=max(abs(f.turn)*.68,abs(f.nod),abs(f.tilt))
+  const face=fade((swivel-.089)/.15)
+  const proximity=1-fade((separation-.0004)/.025)
+  gl.uniform4f(u.releasePose,fade(max(lift*1.64,kick*1.9,face*.8)),fade(lift*1.7),face,fade(kick*2))
+  gl.uniform1f(u.likeness,proximity)
+  gl.uniform1i(u.loaded,ready)
+  gl.uniform1f(u.spoolAngle,f.reel)
+  gl.uniform1f(u.frontPanel,1-fade((separation-.084)/.36))
   const light=keyLight(yaw,night)
   if(!pick){
    casting=true
@@ -375,7 +566,7 @@ function makeCapy(canvas){
   gl.uniformMatrix4fv(u.sun,false,light)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-  const view=mat(rx(pitch),ry(yaw)),unit=zoom/2.36
+  const view=mat(rx(pitch),ry(yaw)),unit=zoom*110/255
   gl.uniformMatrix4fv(u.view,false,view)
   gl.uniform2f(u.scale,unit*canvas.height/canvas.width,unit)
   gl.uniform1i(u.picking,pick);gl.uniform1i(u.night,night)
@@ -385,61 +576,73 @@ function makeCapy(canvas){
  function scene(f){
   tape(f.reel)
   const shift=f.shift||0,rise=f.breath||0
-  const torso=mat(tr(shift,-.087+rise*.4,-.04),rz(-shift*.38),rx(-.111))
+  const center=mat(hips,tr(shift,-.095+rise*.34,-.075),rz(-shift*.38),rx(.092))
   part='belly'
-  draw(body,mat(torso,sc(.963+rise*.43,.98+rise*.46,.882+rise)),fur,4)
-  const pivot=mat(tr(shift,.493+rise*.26,-.04),ry(f.turn),rz(f.tilt),rx(f.nod-.105-rise*.34),tr(0,.547,.126+f.lean))
+  draw(body,mat(center,sc(1.051+rise*.39,.97+rise*.51,1.019+rise)),fur,4)
+  const pivot=mat(tr(shift,.54+rise*.22,.064),ry(f.turn),rz(f.tilt),rx(f.nod-.118-rise*.28),tr(0,.552,.148+f.lean))
   part='brow'
-  draw(head,mat(pivot,sc(.964,.812,1.018)),fur,2)
-  const snout=mat(pivot,tr(0,-.065+f.sniff*.015,1.19+f.sniff*.014))
+  draw(head,pivot,fur,2)
+  const snout=mat(pivot,tr(0,.068+f.sniff*.013,1.427+f.sniff*.01))
   part='nose'
-  draw(line,mat(snout,tr(0,-.03,.013)),[.25,.122,.068])
+  draw(line,pivot,[.247,.134,.077])
   for(const s of [-1,1]){
    const side=s===1?'left':'right'
    part='nose'
-   draw(sphere,mat(snout,tr(.171*s,.046,-.002),ry(.21*s),rz(-.38*s),sc(.065+f.sniff*.013,.046+f.sniff*.013,.024)),[.18,.089,.051])
+   draw(sphere,mat(snout,tr(.185*s,.004,-.002),ry(s*.215),rz(s*.43),sc(.077+f.sniff*.012,.045+f.sniff*.016,.034)),[.193,.101,.061])
    part='brow'
-   draw(stitch,mat(pivot,tr(.731*s,.19,.67),ry(s*.968),rz(-.05*s)),ink)
-   const ear=mat(pivot,tr(.555*s,.554,.297),rx(f[side+'Ear']*.65),rz(-s*(.48+f[side+'Ear'])))
+   draw(stitch,mat(pivot,sc(s,1,1)),ink)
+   const ear=mat(pivot,tr(.576*s,.612,-.296),rx(f[side+'Ear']*.71),rz(-s*(.53+f[side+'Ear'])))
    part=side+'Ear'
-   draw(limb,mat(ear,tr(0,.064,0),sc(.126,.151,.099)),fur,5)
-   draw(sphere,mat(ear,tr(0,.086,.074),sc(.078,.092,.033)),[.586,.328,.186],2)
+   draw(limb,mat(ear,tr(0,.045,0),sc(.167,.192,.132)),fur,5)
+   draw(sphere,mat(ear,tr(.035*s,.067,.102),ry(s*.35),sc(.113,.147,.052)),[.485,.26,.14],5)
   }
   part='brow'
-  draw(band,mat(pivot,tr(0,-.026,-.16)),ink)
+  draw(band,mat(pivot,tr(0,-.004,-.482)),ink)
   for(const s of [-1,1]){
    const side=s===1?'left':'right'
    part=side+'Cup'
-   const headphone=mat(pivot,tr(s*(.953+f[side+'Cup']*.041),.02,-.155),rz(s*(.09-f[side+'Cup']*.14)))
-   for(const [offset,r,h,c,kind] of [[0,.426,.155,ink,0],[.134,.39,.084,pad,0],[.204,.351,.078,ink,0],[.285,.234,.027,gold,1]]){
-    draw(disk,mat(headphone,tr(offset*s,0,0),rz(PI/2),sc(r,h,r*.94)),c,kind)
+   const headphone=mat(pivot,tr(s*(.967+f[side+'Cup']*.052),.056,-.293),rz(s*(.05-f[side+'Cup']*.14)))
+   for(const [offset,r,h,c,kind] of [[-.023,.49,.146,ink,0],[.092,.458,.038,pad,0],[.142,.447,.023,ink,0],[.215,.418,.072,[.22,.189,.17],0],[.272,.353,.049,pad,0],[.311,.245,.024,ink,0],[.34,.205,.012,darkGold,1],[.354,.184,.012,gold,1]]){
+    draw(disk,mat(headphone,tr(offset*s,0,0),rz(PI/2),sc(r,h,r*.976)),c,kind)
    }
-   draw(disk,mat(headphone,tr(.254*s,0,0),rz(PI/2),sc(.278,.014,.26)),[.45,.296,.133],1)
+   box(mat(headphone,tr(.101*s,.438,-.126),rz(s*.32)),[.035,.169,.112],.022,nickel)
+   box(mat(headphone,tr(.146*s,.329,-.082),rz(s*.21)),[.048,.038,.133],.024,pad)
    if(s===1){
-    const jack=mat(headphone,tr(.185,-.407,0))
-    draw(disk,mat(jack,sc(.051,.081,.051)),ink)
-    const start=pos(jack,[0,-.07,0]),end=[1.435,-1.54,.21]
-    const bends=[start,add(start,[.13,-.64,-.18]),[1.99+f.tilt*.2,-1.76,-.38],[1.85,-1.89,-.18],[1.513,-1.888,.21],[1.58,-1.54,.21],end]
+    const jack=mat(headphone,tr(.228,-.403,-.088))
+    draw(disk,mat(jack,sc(.046,.084,.046)),ink)
+    // Guide points are measured in the reference camera in pixels. A third
+    // coordinate specifies depth in the player's frame for the side view.
+    const route=(px,py,z)=>{
+     const x=((px-708)/110+sin(.305)*z)/cos(.305)
+     const depth=sin(.305)*x+cos(.305)*z
+     return pos(deckPose,[x,((269-py)/110+sin(.08)*depth)/cos(.08),z])
+    }
+    const start=pos(jack,[0,-.07,0]),end=pos(deckPose,[1.476,-1.557,.11])
+    const bends=[start,add(start,[.016,-.49,-.026]),route(871,284,-.216),route(885,357,-.348),
+     route(895,408,-.49),route(947,437,-.503),route(928,474,-.378),
+     route(918,494,-.27),route(894,487,-.102),route(886,467,-.052),
+     route(878,448,.003),route(874,446,.08),end]
     const path=t=>{
-     const i=t<.5?0:3,a=t*2-i/3,b=1-a
+     const i=3*max(0,min(3,Math.floor(4*t))),a=t*4-i/3,b=1-a
      return [0,1,2].map(k=>b*b*b*bends[i][k]+3*b*b*a*bends[i+1][k]+3*b*a*a*bends[i+2][k]+a*a*a*bends[i+3][k])
     }
     part=''
-    if(!pick&&!casting)draw(tube('wire',path,.024,true),ident,ink)
+    if(!pick&&!casting)draw(tube('wire',path,.026,true),ident,[.143,.122,.111])
    }
    part=side+'Foot'
-   const kick=f[side+'Foot']
-   draw(limb,mat(torso,tr(.637*s,-.505,.257),rx(-.68),sc(.383,.487,.504)),fur,4)
-   draw(limb,mat(tr(.628*s+shift,-.846+kick*.14,.81+kick*.09),rx(-.717-kick*.57),sc(.209,.325,.20)),fur,3)
+   const kick=f[side+'Foot'],legShift=s===1?-.076:.064
+   const haunch=pos(hips,[.7*s+shift,-.439,.195])
+   const ankle=pos(ry(.038),[.521*s+shift-.018,-.756+legShift+kick*.19,1.105+kick*.09])
+   draw(leg,mat(align(ankle,haunch),sc(.453,Math.hypot(...sub(haunch,ankle))*.5+.293,.426)),fur,6)
    part=side+'Paw'
    const touch=f[side+'Paw'],adjust=f[side+'Cup'],hug=f.hug
-   let wrist=[s*(.346-hug*.115)+shift,-.31+rise*.82+touch*.213+f.relax,.877+rise+touch*.076]
-   wrist=mix(wrist,pos(pivot,[s*1.05,-.32,.147]),adjust)
-   wrist=mix(wrist,pos(pivot,[s*.152,-.062,1.233]),f.guard)
-   const base=[s*.759+shift,.21+f.guard*.24+rise*.58,.492]
+   let wrist=pos(hips,[s*(.407-hug*.104)+shift,-.059+rise*.84+touch*.23+f.relax,1.042+rise+touch*.127])
+   wrist=mix(wrist,pos(pivot,[s*1.161,-.316,.068]),adjust)
+   wrist=mix(wrist,pos(pivot,[s*.182,.035,1.5]),f.guard)
+   const base=pos(hips,[s*.806+shift,.366+f.guard*.165+rise*.58,.418+adjust*.195])
    const length=Math.hypot(...sub(base,wrist))
    gl.uniform1f(casting?du.reach:u.reach,f.guard)
-   draw(limb,mat(align(wrist,base),sc(.178,length/2+.144,.178)),fur,3)
+   draw(limb,mat(align(wrist,base),sc(.202,length/2+.164,.216)),fur,3)
    gl.uniform1f(casting?du.reach:u.reach,0)
   }
  }
@@ -453,5 +656,6 @@ function makeCapy(canvas){
   render(f)
   return parts[pixel[0]]||''
  }
+ remember()
  return {render,sample}
 }
