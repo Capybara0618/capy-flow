@@ -146,7 +146,7 @@ def strand(name,points,r,m,c=details):
  cu.materials.append(m)
  return o
 def spow(n,a):return math.copysign(abs(n)**a,n)
-def loft(name,stations,axis,exponent=.88,lean=(0,0)):
+def loft(name,stations,axis,exponent=.88,lean=(0,0),face_profile=False):
  # Cubic sections in anatomical space, authored from the front and side elevations.
  s=np.array(stations,dtype=np.float64)
  rows=[]
@@ -161,6 +161,18 @@ def loft(name,stations,axis,exponent=.88,lean=(0,0)):
    t=i*2*pi/n
    u=spow(cos(t),exponent)*max(.002,w)
    p=spow(sin(t),exponent)*max(.002,h)
+   if face_profile:
+    # Crown and underside use different profiles. A low cheek line leaves
+    # room for the forehead to taper while keeping the lower jaw broad.
+    full=max(0,min(1,(y+1.58)/.80,(1.1-y)/.62))
+    full=full*full*(3-2*full)
+    if sin(t)>=0:
+     height=sin(t)
+     u=w*cos(t)*(1-full*.094*height**1.5)
+     p=h*(height-.217*full*(1-height))
+    else:
+     u=w*spow(cos(t),1-.562*full)
+     p=h*(-.217*full+(1-.217*full)*spow(sin(t),1-.56*full))
    drape=max(0,min(1,(-y-.19)/.79))
    v.append((x+u+lean[0]*p*drape,y+lean[1]*p*drape,z+p) if axis=='y' else (x+u,y+p,z))
    if j:
@@ -185,15 +197,15 @@ body=seated('Torso',[
  (0,.07,2.661,1.069,.945),(0,.142,2.993,.94,.733),
  (0,.134,3.32,.88,.79),(0,.138,3.56,.624,.572),
  (0,.133,3.688,.243,.324)],'z',.981)
-# Flatten the chin and carry the bridge forward to a short, broad nose plate.
+# The nose and chin are one continuous surface with the cheek and forehead.
 loft('Cranium + broad muzzle',[
- (0,-1.822,3.782,.027,.057),(0,-1.765,3.763,.197,.238),
- (0,-1.685,3.754,.371,.373),(0,-1.542,3.749,.511,.473),
- (0,-1.298,3.719,.661,.589),(0,-.967,3.724,.801,.676),
- (0,-.605,3.743,.909,.727),(0,-.187,3.75,.966,.757),
- (0,.19,3.74,.978,.752),(0,.508,3.728,.907,.714),
- (0,.816,3.722,.761,.625),(0,1.013,3.715,.486,.41),
- (0,1.102,3.709,.04,.056)],'y',.776)
+ (0,-1.799,3.794,.026,.048),(0,-1.761,3.773,.211,.235),
+ (0,-1.667,3.751,.387,.381),(0,-1.524,3.734,.513,.476),
+ (0,-1.298,3.735,.633,.604),(0,-.96,3.764,.709,.678),
+ (0,-.60,3.782,.831,.726),(0,-.203,3.797,.95,.779),
+ (0,.171,3.792,.945,.773),(0,.487,3.771,.882,.715),
+ (0,.787,3.733,.768,.609),(0,1.014,3.715,.474,.407),
+ (0,1.102,3.709,.04,.056)],'y',face_profile=True)
 for sign in (-1,1):
  def mir(rows):return [(sign*x,y,z,w,h) for x,y,z,w,h in rows]
  # Tilt the toe sections so a relaxed foot points down over the ledge.
@@ -214,7 +226,7 @@ for sign in (-1,1):
   (.717,-1.005,2.558+tuck*.56,.191,.181),(.8,-.772,2.669,.221,.216),
   (.807,-.537,2.749,.245,.228),(.768,-.27,2.79,.248,.262),
   (.702,-.073,2.793,.237,.24),(.62,.103,2.785,.042,.06)]),'y',.946,(-sign*.52,-.741))
- ell('Auricle',(sign*.663,.19,4.445),(.224,.197,.24),skin,None,(.08,sign*.535,0))
+ ell('Auricle',(sign*.634,.113,4.417),(.197,.183,.219),skin,None,(.08,sign*.535,0))
 active(body)
 for o in list(skin.objects):o.select_set(True)
 B.ops.object.join()
@@ -258,8 +270,8 @@ def face_depth(x,z):
  ok,p,_,_=body.ray_cast(Vector((x,-3,z)),Vector((0,1,0)))
  assert ok
  return p.y
-nose_z=3.976
-nose_x=.204
+nose_z=3.97
+nose_x=.207
 nose_depth=face_depth(nose_x,nose_z)
 def hollow(pos,rad,rot):
  cutter=ell('Recess tool',pos,rad,skin,None,rot)
@@ -271,8 +283,8 @@ def hollow(pos,rad,rot):
  B.ops.object.modifier_apply(modifier=m.name)
  B.data.objects.remove(cutter,do_unlink=True)
 for s in (-1,1):
- hollow((s*nose_x,nose_depth-.012,nose_z),(.092,.098,.061),(0,-s*.363,s*.139))
- hollow((s*.674,.054,4.505),(.14,.124,.163),(0,s*.535,0))
+ hollow((s*nose_x,nose_depth-.019,nose_z),(.09,.105,.066),(0,-s*.498,s*.135))
+ hollow((s*.649,-.015,4.47),(.128,.122,.143),(0,s*.535,0))
 body.data.remesh_voxel_size=.021
 B.ops.object.voxel_remesh()
 smooth(3)
@@ -286,17 +298,18 @@ def toe_folds(vertices):
  x=np.abs(dx)
  near=(dx>0)
  def gauss(v):return np.exp(-v*v)
- # The muzzle projects below the bridge in two soft pads. A recessed central
- # channel widens into a short, downward fork at the lower lip.
- front=np.clip((-b-1.255)/.356,0,1)
+ # Round the two lip pads towards one another. Follow the indentation into
+ # the lower lip: the centre recedes, the fleshy edges either side sit forward.
+ front=np.clip((-b-1.29)/.40,0,1)
+ front=front*front*(3-2*front)
  width=np.abs(a)
- lower=gauss(((z-3.51)/.255)**2)
- pillows=gauss((width-.167)/.167)
- philtrum=gauss(a/(.041+.013*lower))
- fork=gauss((z-3.381+.34*width)/.038)*gauss(width/.165)
- taper=gauss(((z-3.64)/.319)**2)
- b+=front*(taper*.055*philtrum+.034*fork-lower*(.047*pillows+.021))
- z-=front*gauss((z-3.403)/.235)*(.033*pillows+.017)
+ bowl=gauss((z-3.398)/.088)
+ pillows=gauss((width-.155)/.152)*gauss((z-3.591)/.20)
+ channel=gauss(a/(.038+.031*bowl))*gauss(((z-3.68)/.287)**2)
+ fork=gauss((z-3.404+.372*width)/.037)*gauss(width/.134)
+ recess=bowl*gauss(a/.123)
+ b+=front*(.039*channel+.032*fork+.073*recess-.065*pillows)
+ z+=front*(.038*recess-.022*pillows)
  # Leave the nostril cavity open and lift the bottom rim just enough to catch light.
  rim=gauss((width-nose_x)/.112)*gauss((z-nose_z+.091)/.043)
  b-=.018*front*rim
@@ -315,25 +328,25 @@ body.data.materials.clear()
 body.data.materials.append(caramel)
 for p in body.data.polygons:p.use_smooth=True
 for s in (-1,1):
- ell('Nostril lining',(s*nose_x,nose_depth+.099,nose_z-.006),(.044,.015,.028),details,coffee,(0,-s*.363,s*.139))
+ ell('Nostril lining',(s*nose_x,nose_depth+.11,nose_z-.006),(.044,.015,.028),details,coffee,(0,-s*.363,s*.139))
  # Follow the cheek so that both eyes read as soft, heavy lids even from the front.
  eye=[]
  for i in range(37):
   u=i/36
-  y=-.863+.453*u
-  z=4.173-.069*u-.009*sin(pi*u)
+  y=-.883+.36*u
+  z=4.196-.069*u-.006*sin(pi*u)
   found,v,_,_=body.ray_cast(Vector((s*2,y,z)),Vector((-s,0,0)))
   assert found
-  eye.append((v.x+s*.026,y,z))
+  eye.append((v.x+s*.029,y,z))
  lid=strand('Closed eye',eye,.035,stitch)
  for i,pt in enumerate(lid.data.splines[0].bezier_points):
   pt.radius=(.758+.306*sin(pi*i/36))*(1-.092*sin(i*pi/4)**8)
  for tip in (eye[0],eye[-1]):ell('Rounded stitch',tip,(.0265,)*3,details,stitch,steps=16)
 # Follow the furrow to its lower end. Taper the embroidery into the hollow.
 seam=[]
-for z in np.linspace(3.915,3.353,29):
- seam.append((0,face_depth(0,z)-.012,z))
-mouth=strand('Muzzle stitch',seam,.011,cocoa)
+for z in np.linspace(3.906,3.409,29):
+ seam.append((0,face_depth(0,z)-.009,z))
+mouth=strand('Muzzle stitch',seam,.0095,cocoa)
 for i,pt in enumerate(mouth.data.splines[0].bezier_points):
  pt.radius=.42+.65*sin(pi*(i/28)**1.7)**.48
 # Brushed headphone caps and reel rims share a radial tangent field. The glTF
@@ -372,7 +385,7 @@ band= strand('Padded arch',[(1.156*cos(t),.367,3.719+1.188*sin(t)) for t in np.l
 for s in (-1,1):
  box('Slide • nickel',(s*1.071,.36,4.146),(.087,.191,.396),.032,chrome,phones,(0,-s*.362,0))
  box('Buckle',(s*1.123,.355,4.075),(.114,.227,.063),.022,shell,phones,(0,-s*.22,0))
- for x,r,h,m in [(.948,.514,.268,leather),(1.081,.49,.064,rubber),(1.128,.478,.056,shell),(1.183,.464,.079,rubber),(1.254,.416,.107,shell),(1.312,.292,.046,ebony),(1.343,.238,.044,brass),(1.371,.214,.021,brass)]:
+ for x,r,h,m in [(.881,.506,.402,leather),(1.081,.49,.064,rubber),(1.128,.478,.056,shell),(1.183,.464,.079,rubber),(1.254,.416,.107,shell),(1.312,.292,.046,ebony),(1.343,.238,.044,brass),(1.371,.214,.021,brass)]:
   disc('Headphone • '+('R' if s>0 else 'L'),(x*s,.337,3.667),r,h,m,phones,'x',min(.064,h*.4))
 disc('Cable relief',(1.219,.306,3.208),.053,.184,ebony,phones,'z')
 for ob in phones.objects:
@@ -461,7 +474,7 @@ strip=studio.objects['04 • High strip reflection'].data
 strip.shape='RECTANGLE'
 strip.size_y=.78
 cameras={}
-for label,a,h,center in [('Hero',41,.056,.287),('Front',1,.015,.15),('Profile',93,.016,0),('Rear',184,.016,-.24)]:
+for label,a,h,center in [('Hero',41,.056,.287),('Front',0,.015,.15),('Profile',93,.016,0),('Rear',184,.016,-.24)]:
  c=B.data.cameras.new(label)
  c.clip_end=1400;c.type='ORTHO';c.ortho_scale=5.91
  o=B.data.objects.new(label,c)
@@ -489,8 +502,8 @@ def smoothstep(u):
 def markings(p):
  a,b,z=p.T
  x=np.abs(a)
- snout=smoothstep((1.304-np.hypot(x/.488,(z-3.767)/.618))/.62)*smoothstep((-b-1.229)/.354)
- ear=smoothstep((1.31-np.hypot((x-.674)/.128,(z-4.505)/.155))/.747)*smoothstep((.205-b)/.083)*smoothstep((b+.052)/.086)
+ snout=smoothstep((1.298-np.hypot(x/.566,(z-3.82)/.624))/.62)*smoothstep((-b-1.134)/.392)
+ ear=smoothstep((1.31-np.hypot((x-.649)/.132,(z-4.47)/.144))/.747)*smoothstep((.149-b)/.073)*smoothstep((b+.121)/.076)
  x=a*cos(twist)+b*sin(twist)
  y=b*cos(twist)-a*sin(twist)
  far=(x<0)
@@ -515,10 +528,10 @@ def pigments(p):
  dye=markings(p)
  base=honey+(brown-honey)*dye[:,None]
  lip=smoothstep((-y-1.326)/.261)*smoothstep((z-3.109)/.226)*smoothstep((4.5-z)/.24)
- gap=np.exp(-(x/.049)**2)*smoothstep((4.037-z)/.145)*smoothstep((z-3.206)/.135)
- dimple=np.exp(-((z-3.354+.23*np.abs(x))/.06)**2-(x/.149)**2)
+ gap=np.exp(-(x/.049)**2)*smoothstep((4.037-z)/.145)*smoothstep((z-3.345)/.116)
+ dimple=np.exp(-((z-3.425+.369*np.abs(x))/.052)**2-(x/.132)**2)
  holes=np.exp(-((np.abs(x)-nose_x)/.118)**2-((z-nose_z-.242*(np.abs(x)-nose_x))/.077)**2)
- shadow=np.clip(.336*dye+.404*gap+.38*dimple+.514*holes,0,.788)
+ shadow=np.clip(.254*dye+.387*gap+.309*dimple+.514*holes,0,.788)
  return base*(1-lip*shadow)[:,None]
 coat=me.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
 coat.data.foreach_set('color',np.c_[pigments(P),np.ones(len(P))].astype('f').ravel())
@@ -558,11 +571,19 @@ def wool(count):
  t=norm(t+1.25*arm_region[:,None]*tangent)
  side=np.cross(n,t)
  face=smoothstep((-y-1.369)/.322)*smoothstep((z-3.24)/.265)
- eye_zone=smoothstep((.171-np.abs(z-4.12))/.12)*smoothstep((.406-np.abs(y+.633))/.105)
+ # Part only the hairs that meet the actual embroidery, with no shaved patch.
+ lid_u=np.clip((y+.883)/.36,0,1)
+ lid_z=4.196-.069*lid_u-.006*np.sin(np.pi*lid_u)
+ distance=np.hypot(z-lid_z,y-(-.883+.36*lid_u))
+ near_lid=smoothstep((.11-distance)/.083)
+ lid_flow=np.stack([np.sign(x)*.49,np.ones_like(x),-.18*np.ones_like(x)],1)
+ lid_flow=lid_flow-np.sum(lid_flow*n,axis=1)[:,None]*n
+ t=norm(t+near_lid[:,None]*1.04*lid_flow)
+ side=np.cross(n,t)
  nostril=np.hypot((np.abs(x)-nose_x)/.111,(z-nose_z)/.083)
  clear=smoothstep((1.133-nostril)/.626)*face
  channel=smoothstep((.077-np.abs(x))/.05)*face*smoothstep((3.977-z)/.09)
- trim=(1-.387*face)*(1-.774*eye_zone)*(1-.86*clear)*(1-.71*channel)
+ trim=(1-.387*face)*(1-.86*clear)*(1-.696*channel)
  trim*=1-.29*arm_region
  trim*=1-.52*smoothstep((z-4.31)/.25)
  trim*=1-.161*markings(p)
@@ -708,7 +729,8 @@ else:
  save()
  if 'assets-only' not in args:
   if 'secondary' not in args:render('Hero','03-',1300,22)
-  for label in ['Front','Profile','Rear']:render(label,'03-',810,12)
+  render('Front','03-',1080,16)
+  for label in ['Profile','Rear']:render(label,'03-',810,12)
   groom.hide_render=True
   assignments=[]
   for collection in [skin,phones,deck]:

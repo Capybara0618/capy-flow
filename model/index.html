@@ -23,8 +23,9 @@ section[data-detail="paws"] img{height:206%;top:-53%;left:74%}
 section[data-detail="paws"] #ref{height:225.57%;top:-58.46%;left:61.5%}
 section[data-detail="face"] img{height:175%;top:0;left:55%}
 section[data-detail="face"] #ref{height:191.625%;top:-3.5%;left:68.6%}
-section[data-detail="coat"] img{height:255%;top:-30%;left:47%}
-section[data-detail="coat"] #ref{height:279.225%;top:-32%;left:37%}
+section[data-detail="coat"] img{height:345%;top:-40%;left:68%}
+section[data-detail="coat"] #form[src^="v4-"]{left:46%}
+section[data-detail="coat"] #ref{height:377.775%;top:-43%;left:34%}
 section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5vw}
 figure{margin:0}figcaption{padding:10px 3px;font-size:16px;font-weight:600}
 .frame{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;display:block;aspect-ratio:.858;background:#f7f4ef}
@@ -36,7 +37,7 @@ footer{padding-top:15px;border-top:1px solid #cfc9c1;font-size:14px}
 @media(max-width:760px){main{width:92%}nav{flex:1 0 100%;display:grid;grid-template-columns:repeat(4,1fr);border-radius:18px}button{padding:5px 2px}section{grid-template-columns:1fr 1fr;gap:12px}figure:last-child{grid-row:1;grid-column:2}figure:nth-child(2){grid-column:1/-1}figure:nth-child(2) .frame{aspect-ratio:1.45}section[data-detail] figure:nth-child(2) .frame{aspect-ratio:1.13}figcaption{font-size:14px}.num{display:none}.frame{border-radius:13px}footer{gap:8px}header{gap:4px}.bar{margin:20px 0 16px}}
 </style>
 <main>
-<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　04</small></header>
+<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　05</small></header>
 <div class="bar"><h1>水豚造型审阅</h1>
 <nav aria-label="观察角度与细节">
 <button data-view="hero" aria-pressed="true">首页</button>
@@ -50,16 +51,16 @@ footer{padding-top:15px;border-top:1px solid #cfc9c1;font-size:14px}
 </nav></div>
 <section>
 <figure><a class="frame" href="../phase-02/13-mascot.png"><img id="ref" src="../phase-02/13-mascot.png" alt="已确认的水豚形象"></a><figcaption>定稿原图<span class="num">01 / REFERENCE</span></figcaption></figure>
-<figure><a class="frame" href="v3-hero.png"><img id="form" src="v3-hero.png" alt="第三版毛绒渲染"></a><figcaption><span id="version">第三版</span><button id="compare" type="button" aria-controls="form version">看第四版素模</button></figcaption></figure>
-<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>第四版<span class="num">03 / CYCLES</span></figcaption></figure>
+<figure><a class="frame" href="v4-hero.png"><img id="form" src="v4-hero.png" alt="第四版毛绒渲染"></a><figcaption><span id="version">第四版</span><button id="compare" type="button" aria-controls="form version">看第五版素模</button></figcaption></figure>
+<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>第五版<span class="num">03 / CYCLES</span></figcaption></figure>
 </section>
 <p aria-live="polite" id="note"></p>
 <footer><a href="01-proportions.svg">查看造型草图 ↗</a><span>点击图片查看完整画面　·　两版均为 Blender 离线渲染</span><a href="Capy-Flow.blend" download>下载 Blender 母版 ↓</a></footer>
 </main>
 <script>
 const views = {
-  hero: ['13-mascot',28.0,0,47.3,'首页视角　·　对照鼻子和眼睛的神态，以及头顶、脸颊和前爪的绒毛。'],
-  front: ['13-mascot',76.2,52.6,0,'正面　·　对照闭眼线、下巴和前爪之间露出的肚皮。'],
+  hero: ['13-mascot',28.0,0,47.3,'首页视角　·　对照眼周的绒毛和鼻下的凹口，再看整张脸的神态。'],
+  front: ['13-mascot',76.2,52.6,0,'正面　·　对照额头的弧度、两颊的宽度和下巴的轮廓。'],
   profile: ['14-side-back',25.4,0,52.9,'侧面　·　观察下巴与肩膀的衔接，以及手腕自然下垂的角度。'],
   rear: ['14-side-back',69.5,47.1,0,'背面　·　观察头颈到背部、臀部的连续轮廓。']
 };
@@ -72,20 +73,20 @@ let clay = false;
 let currentView = 'hero';
 const comparison = document.getElementById('compare');
 function middle() {
-  const label = clay ? '第四版素模' : '第三版';
+  const label = clay ? '第五版素模' : '第四版';
   document.getElementById('version').textContent = label;
   document.getElementById('form').alt = label;
-  comparison.textContent = clay ? '看第三版' : '看第四版素模';
-  swap('form',(clay ? '02-' : 'v3-') + currentView + '.png');
+  comparison.textContent = clay ? '看第四版' : '看第五版素模';
+  swap('form',(clay ? '02-' : 'v4-') + currentView + '.png');
 }
 comparison.onclick = () => {
   clay = !clay;
   middle();
 };
 const details = {
-  nose: '鼻口　·　看两侧鼓起的嘴瓣、鼻下中线的末端和眼尾的弧度。',
-  face: '正脸　·　看看鼻孔之间的距离和微垂的眼尾，是否有原图那种放松的神态。',
-  coat: '毛发　·　比较脸颊的毛流、细毛上的光泽和下巴下方的阴影。',
+  nose: '鼻口　·　看鼻下中线怎样在底端往里收，两边的上唇微微前鼓。',
+  face: '正脸　·　看额头如何过渡到脸颊，再看眼睛离耳罩的距离和嘴底的小凹口。',
+  coat: '毛发　·　看闭眼线边缘的毛如何顺着眼尾接到脸颊。',
   paws: '前爪　·　看肩膀如何连到胸口，以及手腕搭在腿上的弯曲程度。'
 };
 function show(view) {
@@ -100,7 +101,7 @@ function show(view) {
   swap('ref','../phase-02/'+name+'.png');
   middle();
   swap('fur','03-'+currentView+'.png');
-  document.getElementById('note').textContent = details[view] || note+'　以首页角度为准，其余视图用于核对体型。';
+  document.getElementById('note').textContent = details[view] || note;
 }
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
 show('hero');

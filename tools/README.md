@@ -13,7 +13,7 @@ node tools/verify-capy.mjs
 node tools/capy-review.cjs
 ```
 
-把 final 换成 quick 只生成低采样试图 test-hero.png，换成 assets-only 只重建模型。脚本检查身体网格连通性与非流形边，再用 Three.js 的 GLTFLoader 验证导出文件、颜色、五官与配件。最后一条命令用本机的 Microsoft Edge 在电脑和移动宽度下检查四个角度、四个局部视图、第三版与第四版素模的切换，并更新五张对照图。手动查看可用浏览器打开 [造型审阅](../model/index.html)。网页毛发和动作需另行验证。
+把 final 换成 quick 只生成低采样试图 test-hero.png，换成 assets-only 只重建模型。脚本检查身体网格连通性与非流形边，再用 Three.js 的 GLTFLoader 验证导出文件、颜色、五官与配件。最后一条命令用本机的 Microsoft Edge 在电脑和移动宽度下检查四个角度、四个局部视图、第四版与第五版素模的切换，并更新五张对照图。手动查看可用浏览器打开 [造型审阅](../model/index.html)。网页毛发和动作需另行验证。
 
 ## 检查搜索面板
 

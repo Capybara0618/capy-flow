@@ -21,7 +21,7 @@ async function review() {
         await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
         assert.equal(await angle.getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('#fur').getAttribute('src'), '03-' + source + '.png');
-        for (const prefix of ['02-', 'v3-']) {
+        for (const prefix of ['02-', 'v4-']) {
           await page.locator('#compare').click();
           await page.locator('#form').evaluate(img => img.decode());
           assert.equal(await page.locator('#form').getAttribute('src'), prefix + source + '.png');
