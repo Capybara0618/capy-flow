@@ -1,10 +1,12 @@
 # 水豚角色基准 · 建模 01 与 02
 
-2026 年 12 月 25 日。角色从 Capy Flow 首页走出来，按独立原创 IP 设计。**先定同一只水豚从各个方向看是什么样，再回 Blender。** 平地坐姿六视图已确认，下一步校准听歌姿势，三维比例待核对。
+2026 年 12 月 25 日。角色从 Capy Flow 首页走出来，按独立原创 IP 设计。**先定同一只水豚从各个方向看是什么样，再回 Blender。** 平地坐姿六视图已确认，听歌坐姿六视图已确认，三维比例待核对。
 
 ## 已经选定
 
-- [无耳机头部 17](../character/previews/17-head-review.webp)已确认。正面选 [B](../character/previews/16-front.webp)，斜前和侧面沿用 02。保留小耳朵、短平闭眼线和微噘的嘴。[平地坐姿 18](../character/previews/18-seated-front-triptych.webp)已确认正面与肩颈的衔接，沿用 04 的体态、四肢落点、斜前和侧面。正面画面左侧是水豚自己的右脚，微微外翻，另一只收回贴地。[平地坐姿六视图](../character/index.html)已全部通过，斜后用 08，背面取 05 中格，俯视用 09。带装备六视图、性格提案和角色名仍待确认。
+- [无耳机头部 17](../character/previews/17-head-review.webp)已确认。正面选 [B](../character/previews/16-front.webp)，斜前和侧面沿用 02。保留小耳朵、短平闭眼线和微噘的嘴。[平地坐姿 18](../character/previews/18-seated-front-triptych.webp)已确认正面与肩颈的衔接，沿用 04 的体态、四肢落点、斜前和侧面。正面画面左侧是水豚自己的右脚，微微外翻，另一只收回贴地。[平地坐姿六视图](../character/index.html)已全部通过，斜后用 08，背面取 05 中格，俯视用 09。
+- [听歌正侧面 19](../character/previews/19-listening-side.webp)和[正面 20](../character/previews/20-listening-front.webp)已确认。前爪松搭，正面画面右脚略低，左脚略高。单根线从角色自身左耳罩接入同侧机身，正面看在画面右侧。[斜前方 21](../character/previews/21-listening-front-angle.webp)已确认，作为首页主视觉和三维模型主展示角度的优先参考。
+- [听歌斜后 22](../character/previews/22-listening-rear-angle.webp)和[背面 23](../character/previews/23-listening-back.webp)已确认。背面画面左侧出线，背板有四颗螺钉和下方电池盖。[俯视 25](../character/previews/25-listening-overhead.webp)已确认，机身隐藏。24 仅参考按键前后排列。性格提案和角色名仍待确认。
 
 - [日间首页上半幅](../character/previews/01-day-night.webp)决定神态和体态。[双视角原画](../character/previews/13-mascot.webp)补正脸，[侧背原画](../character/previews/14-side-back.webp)补轮廓。后两张有独立绘制的差异，不能直接当正交施工图。[五种日常造型](../phase-02/20-roles-poses.png)是同一只水豚。
 - 用户要的感觉是「肥美、慵懒、呆萌呆傻」，嘴有一点「想要亲亲」。鼻头往前，圆中带方。鼻下的「豚中」顺着肉感向前弯，底端内收。两瓣下缘各有一道浅弧。保留短闭眼线和眼周完整的毛。
@@ -18,6 +20,6 @@
 
 ## 如何继续
 
-从[听歌姿势](../character/README.md)的正侧面开始。沿用平地坐姿的头身比例，先检查鼻口、前爪、臀部和机顶的接触，再核对其他方向的耳机、出线和机身朝向。确认后绘制同尺度正交图，校正五官高度、前后厚度、关节落点和道具朝向。素模叠图并转动检查中间角度，过关后再恢复材质与毛发。
+对照[听歌六视图](../character/listening.html)，从正面 20 取宽、正侧面 19 取深，按头梁最高点与机顶坐面统一尺度。单独核对两枚按键和臀腿的间距。绘制同尺度正交图，校正五官高度、前后厚度、关节落点和道具朝向。素模叠图并转动检查中间角度，过关后再恢复材质与毛发。
 
 将来回到首页，保留固定镜头和自上而下的主光。仅保留轻微跟随、点击随机触发三种回应之一、空闲小动作。此前的拖动旋转、分区触摸和触发面板已撤回。具体动作未定。

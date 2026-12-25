@@ -1,19 +1,15 @@
 # 交接 · 2026 年 12 月 25 日
 
-**第四阶段 4.2 · 平地坐姿六视图已全部确认，进入带装备听歌坐姿。** 前三阶段设计及 4.1 黄点与播放器联动已确认。正式网站尚未开发、部署。
+**第四阶段 4.2 · 平地与听歌坐姿的六视图均已确认，进入同尺度正交图设计。** 正式网站尚未开发、部署。
 
-## 下一张只校准听歌正侧面
+## 先校准听歌正面与侧面的尺度
 
-按[平地坐姿 18 右格](../character/previews/18-seated-front-triptych.webp)确定身体与头部，以[侧背原画左格](../character/previews/14-side-back.webp)核对耳机和随身听，参考[听歌草案 01 右上格](../character/previews/01-turnaround.webp)。独立出图会话只做一张朝画面左侧的正侧面候选，使用下一个空闲编号，保留原稿。
-
-- 头、躯干和黄色随身听朝向一致。沿用 18 的头长、鼻口厚度、短平闭眼线和下巴接肩的位置。相较 01 右上格，鼻尖与下颌可微抬，保留微噘的嘴。
-- 前爪松搭大腿，臀部压实机顶，后脚从机身前沿自然垂下，略有高低。保持胖瘦和焦糖色细绒。
-- 黑金耳机贴合头部，单根黑线从角色自身左侧耳罩接入机身。按侧面遮挡保留可见细节，不旋转机身来展示双卷轴。背景干净，完整保留头梁、脚和机身。
+以[正面 20](../character/previews/20-listening-front.webp)定宽、[正侧面 19](../character/previews/19-listening-side.webp)定深，用[背面 23](../character/previews/23-listening-back.webp)核对轮廓。先对齐头梁最高点与机顶坐面，保持各图原始宽高比，记录冲突和暂定值。由主会话先做尺度校准，暂不另出图。
 
 ## 已确认与后续
 
-[平地坐姿六视图](../character/index.html)已通过。正面 18 采用[头部 17](../character/previews/17-head-review.webp)的 B 脸，斜前与侧面沿用 04，斜后 08，背面 05 中格，俯视 09。07、10 的正面为历史稿。
+[平地六视图](../character/index.html)和[听歌六视图](../character/listening.html)作为造型基准。[斜前方 21](../character/previews/21-listening-front-angle.webp)是主视角参考。[俯视 25](../character/previews/25-listening-overhead.webp)确认外观遮挡，机身、插孔和按键不可见。[试稿 24](../character/previews/24-listening-overhead.webp)只参考按键前后排列。23 中按键看似左右并排，正交图需统一机身各面的投影。
 
-**本模块完成条件**　听歌坐姿六个视角全部确认，头身比例、耳机出线、机身方向与接触关系一致，原件、预览和审阅说明齐全。随后校准同尺度正交图，再用素模叠图复核。暂缓第七版、绑定和网页接入。
+**本模块完成条件**　正、侧、背、俯共用同一尺度和基准，头身、五官、四肢、耳机与机身位置能互相投影。另核对移除角色后的机顶布局和按键间距，用斜前、斜后检验遮挡。通过后再回 Blender 素模，暂缓绑定和网页接入。
 
-[角色基准](CHARACTER.md) · [避免重复试错](REJECTED.md) · [全站决策](DECISIONS.md) · [模块交付](PROJECT.md)
+[角色基准](CHARACTER.md) · [已排除的尝试](REJECTED.md) · [决策索引](DECISIONS.md) · [模块交付](PROJECT.md)
