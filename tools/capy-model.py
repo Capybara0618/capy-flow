@@ -17,13 +17,13 @@ scene.render.image_settings.file_format='PNG'
 scene.render.use_file_extension=True
 scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
-scene.view_settings.exposure=.274
+scene.view_settings.exposure=.415
 scene.render.threads_mode='FIXED'
 scene.render.threads=10
 scene.world=B.data.worlds.new('Studio • diffuse fill')
 scene.world.use_nodes=True
 scene.world.node_tree.nodes.get('Background').inputs[0].default_value=(1,.949,.86,1)
-scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.28
+scene.world.node_tree.nodes.get('Background').inputs[1].default_value=.365
 def group(name):
  c=B.data.collections.new(name)
  scene.collection.children.link(c)
@@ -143,7 +143,7 @@ def strand(name,points,r,m,c=details):
  cu.materials.append(m)
  return o
 def spow(n,a):return math.copysign(abs(n)**a,n)
-def loft(name,stations,axis,exponent=.88):
+def loft(name,stations,axis,exponent=.88,lean=(0,0)):
  # Cubic sections in anatomical space, authored from the front and side elevations.
  s=np.array(stations,dtype=np.float64)
  rows=[]
@@ -158,7 +158,8 @@ def loft(name,stations,axis,exponent=.88):
    t=i*2*pi/n
    u=spow(cos(t),exponent)*max(.002,w)
    p=spow(sin(t),exponent)*max(.002,h)
-   v.append((x+u,y,z+p) if axis=='y' else (x+u,y+p,z))
+   drape=max(0,min(1,(-y-.19)/.79))
+   v.append((x+u+lean[0]*p*drape,y+lean[1]*p*drape,z+p) if axis=='y' else (x+u,y+p,z))
    if j:
     k=(j-1)*n+i
     b=(j-1)*n+(i+1)%n
@@ -166,13 +167,49 @@ def loft(name,stations,axis,exponent=.88):
  f.extend([tuple(reversed(range(n))),tuple(range(len(v)-n,len(v)))])
  if axis=='y':f=[tuple(reversed(p)) for p in f]
  return surface(name,v,f,skin)
-body=loft('Torso',[(0,.09,1.298,.42,.4),(0,.09,1.36,.81,.65),(0,.105,1.61,1.088,.968),(0,.036,2.04,1.139,1.127),(0,.052,2.39,1.069,.976),(0,.065,2.74,1.002,.861),(0,.051,3.12,.896,.827),(0,.016,3.44,.732,.605),(0,0,3.6,.26,.21)],'z',.925)
-loft('Cranium + broad muzzle',[(0,-1.505,3.799,.025,.035),(0,-1.481,3.789,.252,.311),(0,-1.363,3.78,.531,.551),(0,-1.114,3.782,.691,.685),(0,-.79,3.779,.853,.764),(0,-.4,3.78,.968,.8),(0,.02,3.766,.982,.789),(0,.346,3.736,.962,.756),(0,.662,3.714,.804,.636),(0,.886,3.718,.526,.416),(0,.993,3.73,.04,.056)],'y',.868)
+# The pelvis follows the cassette partway; the resting head turns back to the left.
+twist=math.radians(12)
+def seated(name,rows,axis,exponent,lean=(0,0)):
+ ob=loft(name,rows,axis,exponent,lean)
+ ob.data.transform(Matrix.Rotation(twist,4,'Z'))
+ return ob
+
+# A low, broad pear. Keep enough of the belly exposed between the hind legs.
+body=seated('Torso',[
+ (0,.09,1.318,.49,.445),(0,.071,1.36,.869,.727),
+ (0,.011,1.485,1.053,.97),(0,.012,1.747,1.196,1.119),
+ (0,.023,2.042,1.225,1.158),(0,.05,2.341,1.163,1.038),
+ (0,.082,2.661,1.069,.909),(0,.173,2.993,.935,.754),
+ (0,.134,3.32,.88,.79),(0,.138,3.56,.624,.572),
+ (0,.133,3.688,.243,.324)],'z',.981)
+# Short chin, full cheeks and a continuous, slightly upturned slope from nose to brow.
+loft('Cranium + broad muzzle',[
+ (0,-1.691,3.782,.026,.041),(0,-1.638,3.779,.227,.233),
+ (0,-1.5,3.761,.486,.458),(0,-1.206,3.742,.668,.582),
+ (0,-.897,3.732,.834,.699),(0,-.552,3.734,.929,.752),
+ (0,-.161,3.729,.978,.787),(0,.208,3.746,.994,.766),
+ (0,.505,3.735,.921,.731),(0,.816,3.722,.76,.621),
+ (0,1.013,3.715,.486,.41),(0,1.102,3.709,.04,.056)],'y',.957)
 for sign in (-1,1):
  def mir(rows):return [(sign*x,y,z,w,h) for x,y,z,w,h in rows]
- loft('Haunch to toe',mir([(.635,-1.404,1.249,.025,.032),(.632,-1.35,1.252,.201,.199),(.643,-1.206,1.325,.297,.307),(.672,-.991,1.546,.36,.391),(.721,-.639,1.774,.455,.449),(.777,-.333,1.915,.506,.506),(.802,.031,1.946,.491,.553),(.758,.412,1.948,.433,.533),(.678,.713,1.966,.326,.393),(.546,.852,1.946,.048,.084)]),'y',.96)
- loft('Shoulder to paw',mir([(.442,-1.299,2.331,.024,.029),(.457,-1.248,2.352,.143,.15),(.487,-1.128,2.427,.209,.22),(.566,-1.014,2.584,.259,.258),(.616,-.812,2.733,.306,.297),(.703,-.541,2.828,.312,.321),(.685,-.216,2.818,.251,.275),(.694,-.028,2.793,.061,.086)]),'y',.974)
- ell('Auricle',(sign*.637,.008,4.469),(.231,.201,.254),skin,None,(.08,sign*.535,0))
+ # Tilt the toe sections so a relaxed foot points down over the ledge.
+ lift=.127 if sign<0 else 0
+ seated('Haunch to toe',mir([
+  (.473,-1.477,1.01+lift,.018,.018),(.511,-1.443,1.041+lift,.127,.09),
+  (.565,-1.352,1.118+lift,.214,.16),(.603,-1.218,1.25+lift,.265,.21),
+  (.665,-1.078,1.452+lift*.67,.306,.276),(.757,-.884,1.694+lift*.23,.373,.359),
+  (.856,-.646,1.872,.469,.454),(.886,-.319,1.964,.497,.519),
+  (.854,.022,1.986,.5,.545),(.788,.356,2.009,.462,.541),
+  (.667,.661,2.039,.34,.387),(.531,.858,2.042,.069,.057)]),'y',.99,(-sign*.14,-.91))
+ # The arm descends inward and lies on the upper thigh. Wrists curl toward the body.
+ tuck=.052 if sign<0 else 0
+ seated('Shoulder to paw',mir([
+  (.382,-1.217,2.2+tuck,.019,.014),(.412,-1.212,2.223+tuck,.089,.056),
+  (.477,-1.193,2.295+tuck,.132,.101),(.571,-1.123,2.42+tuck,.163,.15),
+  (.713,-.978,2.543+tuck*.6,.185,.183),(.819,-.807,2.674,.217,.215),
+  (.839,-.615,2.762,.249,.239),(.809,-.395,2.826,.251,.263),
+  (.77,-.171,2.839,.239,.254),(.681,.092,2.847,.051,.064)]),'y',.994,(-sign*.51,-.76))
+ ell('Auricle',(sign*.663,.19,4.445),(.224,.197,.24),skin,None,(.08,sign*.535,0))
 active(body)
 for o in list(skin.objects):o.select_set(True)
 B.ops.object.join()
@@ -186,7 +223,7 @@ def smooth(iterations):
  m.factor=.703
  m.iterations=iterations
  B.ops.object.modifier_apply(modifier=m.name)
-smooth(6)
+smooth(11)
 def hollow(pos,rad,rot):
  cutter=ell('Recess tool',pos,rad,skin,None,rot)
  active(body)
@@ -197,40 +234,64 @@ def hollow(pos,rad,rot):
  B.ops.object.modifier_apply(modifier=m.name)
  B.data.objects.remove(cutter,do_unlink=True)
 for s in (-1,1):
- hollow((s*.186,-1.482,3.941),(.103,.118,.069),(0,-s*.36,s*.14))
- hollow((s*.656,-.152,4.509),(.14,.124,.163),(0,s*.535,0))
+ hollow((s*.198,-1.567,4.007),(.1,.119,.065),(0,-s*.36,s*.14))
+ hollow((s*.674,.054,4.505),(.14,.124,.163),(0,s*.535,0))
 body.data.remesh_voxel_size=.021
 B.ops.object.voxel_remesh()
 smooth(3)
+# Press fine toe furrows into the mesh, fading out before each wrist.
+def toe_folds(vertices):
+ coords=np.empty((len(vertices),3),'f')
+ vertices.foreach_get('co',coords.ravel())
+ a,b,z=coords.T
+ dx=a*cos(twist)+b*sin(twist)
+ y=b*cos(twist)-a*sin(twist)
+ x=np.abs(dx)
+ near=(dx>0)
+ def gauss(v):return np.exp(-v*v)
+ wrist=z-2.303-.057*(~near)
+ toe=z-1.133-.128*(~near)
+ hand=gauss(wrist/.175)*gauss((y+1.295)/.158)*gauss((abs(x-.478-.59*wrist)-.059)/.025)
+ foot=gauss(toe/.211)*gauss((y+1.434)/.221)*gauss((abs(x-.588-.24*toe)-.089)/.031)
+ pinch=.032*hand+.028*foot
+ a-=pinch*sin(twist)
+ b+=pinch*cos(twist)
+ z+=pinch*.57
+ vertices.foreach_set('co',coords.ravel())
+toe_folds(body.data.vertices)
+body.data.update()
 body.data.materials.clear()
 body.data.materials.append(caramel)
 for p in body.data.polygons:p.use_smooth=True
 for s in (-1,1):
- ell('Nostril lining',(s*.186,-1.422,3.94),(.079,.055,.047),details,coffee,(0,-s*.36,s*.125))
+ ell('Nostril lining',(s*.198,-1.497,3.998),(.074,.056,.045),details,coffee,(0,-s*.36,s*.125))
  # Seat the embroidered eyes on the curved cheek.
  eye=[]
  for i in range(6):
-  y=-.942+.374*i/5
-  z=4.14-.012*i/5-.018*sin(pi*i/5)
+  y=-.644+.353*i/5
+  z=4.139-.036*i/5-.006*sin(pi*i/5)
   found,v,_,_=body.ray_cast(Vector((s*2,y,z)),Vector((-s,0,0)))
   assert found
-  eye.append((v.x+s*.026,y,z))
+  eye.append((v.x+s*.034,y,z))
  strand('Closed eye',eye,.032,stitch)
  for tip in (eye[0],eye[-1]):ell('Rounded stitch',tip,(.032,)*3,details,stitch,steps=16)
 seam=[]
-for z in np.linspace(3.86,3.412,12):
+for z in np.linspace(3.892,3.391,12):
  hit,v,_,_=body.ray_cast(Vector((0,-3,z)),Vector((0,1,0)))
- seam.append((0,v.y-.018,z))
+ assert hit
+ seam.append((0,v.y-.01,z))
 strand('Muzzle stitch',seam,.016,cocoa)
 
 # Leather headband with a flattened oval cross section and metal sliders.
-band= strand('Padded arch',[(1.156*cos(t),.367,3.719+1.255*sin(t)) for t in np.linspace(.491,pi-.491,17)],.134,leather,phones)
+band= strand('Padded arch',[(1.156*cos(t),.367,3.719+1.188*sin(t)) for t in np.linspace(.491,pi-.491,17)],.134,leather,phones)
 for s in (-1,1):
- box('Slide • nickel',(s*1.071,.36,4.164),(.087,.191,.396),.032,chrome,phones,(0,-s*.362,0))
+ box('Slide • nickel',(s*1.071,.36,4.146),(.087,.191,.396),.032,chrome,phones,(0,-s*.362,0))
  box('Buckle',(s*1.123,.355,4.075),(.114,.227,.063),.022,shell,phones,(0,-s*.22,0))
  for x,r,h,m in [(.948,.514,.268,leather),(1.081,.49,.064,rubber),(1.128,.478,.056,shell),(1.183,.464,.079,rubber),(1.254,.416,.107,shell),(1.312,.292,.046,ebony),(1.343,.238,.044,brass),(1.371,.214,.021,brass)]:
   disc('Headphone • '+('R' if s>0 else 'L'),(x*s,.337,3.667),r,h,m,phones,'x',min(.064,h*.4))
 disc('Cable relief',(1.219,.306,3.208),.053,.184,ebony,phones,'z')
+for ob in phones.objects:
+ ob.location+=Vector((0,.078,.045))
 # The player has its own local frame. Body and deck intentionally sit at
 # different headings, as they do in the approved three-quarter illustration.
 box('Shell',(0,0,.693),(2.728,1.138,1.346),.156,yellow)
@@ -252,18 +313,18 @@ for s in (-1,1):
 box('Battery compartment',(0,.558,.313),(1.57,.04,.376),.019,ochre)
 box('Battery cover',(0,.566,.313),(1.55,.032,.354),.015,yellow)
 box('Catch',(0,.589,.457),(.236,.021,.045),.01,ochre)
-for x in (.84,1.164):
+for x in (.874,1.176):
  for z,r,d,m in [(1.381,.149,.098,rubber),(1.436,.144,.017,shell)]:
-  disc('Top key',(x,-.382,z),r,d,m,axis='z')
+  disc('Top key',(x,-.419,z),r,d,m,axis='z')
 for x,r,d,m in [(1.365,.112,.04,ebony),(1.493,.081,.245,rubber),(1.642,.058,.066,ebony)]:
  disc('Jack',(x,-.059,.498),r,d,m,axis='x')
 for x in [1.543,1.577,1.611]:disc('Rib',(x,-.059,.498),.09,.016,shell,axis='x')
-angle=math.radians(33)
+angle=math.radians(30)
 D=Matrix.Rotation(angle,4,'Z')
 for ob in deck.objects:
  ob.location=D@ob.location
  ob.rotation_euler=(D.to_3x3()@ob.rotation_euler.to_matrix()).to_euler()
-cord=[(1.219,.306,3.182),(1.277,.353,2.836),(1.602,.485,1.967),(1.851,.64,1.314),(2.29,.801,.43),(2.24,.797,.235),(2.04,.767,.191),(1.819,.792,.457),tuple(D@Vector((1.67,-.059,.498)))]
+cord=[(1.219,.384,3.227),(1.34,.481,2.836),(1.789,.664,1.967),(1.928,.783,1.314),(2.29,.801,.43),(2.24,.797,.235),(2.04,.767,.191),(1.819,.792,.457),tuple(D@Vector((1.67,-.059,.498)))]
 strand('Single lead',cord,.031,ebony,phones)
 # One camera per approval angle. All studio views use the same top softbox.
 B.ops.mesh.primitive_plane_add(size=4000,location=(0,0,.012))
@@ -302,11 +363,11 @@ def studio_light(name,loc,target,power,width,tint):
  studio.objects.link(o)
  o.location=loc
  aim(o,target)
-studio_light('01 • Fixed overhead',(0,0,9.8),(0,0,1.45),1330,4.85,(1,.911,.792))
-studio_light('02 • Front bounce',(0,-6,4.3),(0,0,2.9),371,5.4,(1,.98,.952))
+studio_light('01 • Fixed overhead',(0,0,9.8),(0,0,1.45),1352,4.94,(1,.911,.792))
+studio_light('02 • Front bounce',(0,-6,4.3),(0,0,2.9),473,5.4,(1,.98,.952))
 studio_light('03 • Ceiling rim',(0,2,7.4),(0,0,2.8),446,3.6,(1,.831,.612))
 cameras={}
-for label,a,h,center in [('Hero',47,.063,.289),('Front',0,.015,.15),('Profile',90,.016,0),('Rear',180,.016,-.24)]:
+for label,a,h,center in [('Hero',45,.056,.287),('Front',4,.015,.15),('Profile',96,.016,0),('Rear',188,.016,-.24)]:
  c=B.data.cameras.new(label)
  c.clip_end=1400;c.type='ORTHO';c.ortho_scale=5.91
  o=B.data.objects.new(label,c)
@@ -332,17 +393,28 @@ def smoothstep(u):
  u=np.clip(u,0,1)
  return u*u*(3-2*u)
 def markings(p):
- x,y,z=p.T; x=np.abs(x)
- snout=smoothstep((1.235-np.hypot(x/.535,(z-3.766)/.605))/.59)*smoothstep((-y-1.07)/.29)
- fore=smoothstep((1.31-np.sqrt(((x-.427)/.27)**2+((z-2.28)/.315)**2+((y+1.272)/.282)**2))/.61)
- feet=smoothstep((1.36-np.sqrt(((x-.629)/.35)**2+((z-1.216)/.325)**2+((y+1.338)/.361)**2))/.583)
- ear=smoothstep((1.31-np.hypot((x-.657)/.128,(z-4.502)/.147))/.747)*smoothstep((-y+.015)/.067)*smoothstep((y+.241)/.094)
+ a,b,z=p.T
+ x=np.abs(a)
+ snout=smoothstep((1.257-np.hypot(x/.527,(z-3.804)/.608))/.62)*smoothstep((-b-1.138)/.35)
+ ear=smoothstep((1.31-np.hypot((x-.674)/.128,(z-4.505)/.155))/.747)*smoothstep((.205-b)/.083)*smoothstep((b+.052)/.086)
+ x=a*cos(twist)+b*sin(twist)
+ y=b*cos(twist)-a*sin(twist)
+ far=(x<0)
+ x=np.abs(x)
+ # Let the darker fur climb up the underside, following the bent paw.
+ wrist=z-2.305-.052*far
+ foot=z-1.17-.127*far
+ fore=smoothstep((.391-wrist-.064*(x-.48)-.291*(y+1.16))/.369)
+ fore*=smoothstep((-y-.88)/.156)*smoothstep((.351-np.abs(x-.49-.72*wrist))/.131)
+ fore*=smoothstep((wrist+.19)/.127)
+ feet=smoothstep((.437-foot+.085*(x-.575)-.367*(y+1.263))/.361)
+ feet*=smoothstep((-y-.905)/.191)*smoothstep((.391-np.abs(x-.578-.3*foot))/.163)
  return np.maximum.reduce([snout,fore,feet,ear])
 me=body.data
 P=np.empty((len(me.vertices),3),'f')
 me.vertices.foreach_get('co',P.ravel())
-honey=np.array([.699,.365,.126])
-brown=np.array([.159,.088,.061])
+honey=np.array([.795,.379,.113])
+brown=np.array([.151,.079,.05])
 def pigments(p):
  return honey+(brown-honey)*markings(p)[:,None]
 coat=me.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
@@ -365,23 +437,23 @@ def wool(count):
  N=np.empty_like(P)
  me.vertices.foreach_get('normal',N.ravel())
  n=norm((N[which]*weights).sum(1))
- t=norm(np.cross(n,rng.standard_normal(n.shape))+.92*np.cross(n,np.cross(n,[0,0,1.])))
+ t=norm(np.cross(n,rng.standard_normal(n.shape))+1.04*np.cross(n,np.cross(n,[0,0,1.])))
  side=np.cross(n,t)
  x,y,z=p.T
- trim=np.where(((z>3.32)&(y<-1.36))|((z>3.99)&(z<4.2)&(y<-.512)&(y>-1.01)),.46,1.)[:,None]
+ trim=np.where(((z>3.32)&(y<-1.41))|((z>3.99)&(z<4.2)&(y<-.26)&(y>-.782)),.46,1.)[:,None]
  size=trim*rng.uniform(.65,1.34,(count,1))
- curl=rng.uniform(-.018,.018,(count,1))
- length=size*rng.uniform(.072,.155,(count,1))
- high=size*rng.uniform(.013,.045,(count,1))
+ curl=rng.uniform(-.013,.013,(count,1))
+ length=size*rng.uniform(.088,.17,(count,1))
+ high=size*rng.uniform(.012,.039,(count,1))
  points=[]
  for u in np.linspace(0,1,6):
   points.append(p+t*length*u+n*(high*(sin(u*pi*.77)+.19*u)-.005)+side*(curl*sin(2*pi*u)+.002*rng.standard_normal((count,1)))*size)
  data=B.data.hair_curves.new('Carded wool')
  data.add_curves([6]*count)
  data.attributes['position'].data.foreach_set('vector',np.stack(points,axis=1).astype('f').ravel())
- radius=rng.uniform(.00115,.00244,(count,1))*[.97,1,.95,.72,.52,.114]
+ radius=rng.uniform(.00097,.00206,(count,1))*[.97,1,.95,.72,.52,.114]
  data.attributes.new('radius','FLOAT','POINT').data.foreach_set('value',radius.astype('f').ravel())
- color=pigments(p)*rng.lognormal(.075,.37,(count,1))
+ color=pigments(p)*rng.lognormal(.106,.305,(count,1))
  data.attributes.new('Fibre','FLOAT_COLOR','CURVE').data.foreach_set('color',np.c_[color,np.ones(count)].astype('f').ravel())
  ob=B.data.objects.new('Natural wool • '+str(count),data)
  groom.objects.link(ob)
@@ -392,7 +464,26 @@ def wool(count):
  m.node_tree.links.new(a.outputs['Color'],m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
  data.materials.append(m)
  return ob
-fleece=wool(162000 if fast else 284000)
+fleece=wool(152000 if fast else 284000)
+# Short-range occlusion brings out the contact under chin and wrists in wool.
+def contact(m):
+ tree=m.node_tree
+ base=tree.nodes['Principled BSDF'].inputs['Base Color']
+ color=base.links[0].from_socket
+ color.node.location=(-703,300)
+ ao=tree.nodes.new('ShaderNodeAmbientOcclusion')
+ ao.inputs['Distance'].default_value=.34
+ ao.samples=2
+ ao.location=(-725,-33)
+ blend=tree.nodes.new('ShaderNodeMixRGB')
+ blend.blend_type='MULTIPLY'
+ blend.inputs[0].default_value=.288
+ blend.location=(-306,178)
+ tree.links.new(color,blend.inputs[1])
+ tree.links.new(ao.outputs['AO'],blend.inputs[2])
+ tree.links.new(blend.outputs['Color'],base)
+contact(caramel)
+contact(fleece.data.materials[0])
 def assert_body(mesh):
  bm=bmesh.new()
  bm.from_mesh(mesh)

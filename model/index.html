@@ -23,12 +23,12 @@ figure{margin:0}figcaption{padding:10px 3px;font-size:16px;font-weight:600}
 img{position:absolute;height:100%;left:50%;transform:translateX(-50%);display:block}
 #ref{top:-2.65%;height:109.5%;transform:translateX(var(--offset,-26.3%));clip-path:inset(0 var(--right,47.3%) 0 var(--left,0%))}
 .frame:after{content:"";position:absolute;inset:0;border:1px solid #402c1112;border-radius:inherit}
-p{margin:16px 0;color:#645b52}
+button#compare{padding:2px 10px;background:#eeeae3;border:1px solid #dfd9cf;font-size:13px;font-weight:500}button#compare:hover{background:#ffdf96}p{margin:16px 0;color:#645b52}
 footer{padding-top:15px;border-top:1px solid #cfc9c1;font-size:14px}
 @media(max-width:760px){main{width:92%}nav{flex:1 0 100%;justify-content:space-between}button{padding:5px 11px}section{grid-template-columns:1fr 1fr;gap:12px}figure:last-child{grid-row:1;grid-column:2}figure:nth-child(2){grid-column:1/-1}figure:nth-child(2) .frame{aspect-ratio:1.45}figcaption{font-size:14px}.num{display:none}.frame{border-radius:13px}footer{gap:8px}header{gap:4px}.bar{margin:20px 0 16px}}
 </style>
 <main>
-<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　01</small></header>
+<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　02</small></header>
 <div class="bar"><h1>水豚造型审阅</h1>
 <nav aria-label="观察角度">
 <button data-view="hero" aria-pressed="true">首页</button>
@@ -38,17 +38,17 @@ footer{padding-top:15px;border-top:1px solid #cfc9c1;font-size:14px}
 </nav></div>
 <section>
 <figure><a class="frame" href="../phase-02/13-mascot.png"><img id="ref" src="../phase-02/13-mascot.png" alt="已确认的水豚形象"></a><figcaption>定稿原图<span class="num">01 / REFERENCE</span></figcaption></figure>
-<figure><a class="frame" href="02-hero.png"><img id="form" src="02-hero.png" alt="无毛发的素模"></a><figcaption>素模<span class="num">02 / CLAY</span></figcaption></figure>
-<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>毛绒渲染<span class="num">03 / CYCLES</span></figcaption></figure>
+<figure><a class="frame" href="v1-hero.png"><img id="form" src="v1-hero.png" alt="第一版毛绒渲染"></a><figcaption><span id="version">第一版</span><button id="compare" type="button" aria-controls="form version">看第二版素模</button></figcaption></figure>
+<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>第二版<span class="num">03 / CYCLES</span></figcaption></figure>
 </section>
 <p aria-live="polite" id="note"></p>
-<footer><a href="01-proportions.svg">查看造型草图 ↗</a><span>点击图片查看完整画面　·　毛绒图为 Blender 离线效果</span><a href="Capy-Flow.blend" download>下载 Blender 母版 ↓</a></footer>
+<footer><a href="01-proportions.svg">查看造型草图 ↗</a><span>点击图片查看完整画面　·　两版均为 Blender 离线渲染</span><a href="Capy-Flow.blend" download>下载 Blender 母版 ↓</a></footer>
 </main>
 <script>
 const views = {
-  hero: ['13-mascot',27.7,0,47.3,'首页视角　·　对照鼻尖的高度、前爪的落点和头梁下方的间隙。'],
-  front: ['13-mascot',76.2,52.6,0,'正面　·　对照鼻口宽度、闭眼线和两只耳朵。'],
-  profile: ['14-side-back',25.4,0,52.9,'侧面　·　观察额头到鼻尖的弧度，以及下巴与肩膀的衔接。'],
+  hero: ['13-mascot',27.7,0,47.3,'首页视角　·　对照额头到鼻尖的弧度、前爪搭在腿上的位置和两只后脚的高低。'],
+  front: ['13-mascot',76.2,52.6,0,'正面　·　对照闭眼线、下巴和前爪之间露出的肚皮。'],
+  profile: ['14-side-back',25.4,0,52.9,'侧面　·　观察下巴与肩膀的衔接，以及手腕自然下垂的角度。'],
   rear: ['14-side-back',69.5,47.1,0,'背面　·　观察头颈到背部、臀部的连续轮廓。']
 };
 function swap(id,path) {
@@ -56,17 +56,32 @@ function swap(id,path) {
   image.src = path;
   image.parentElement.href = path;
 }
+let clay = false;
+let currentView = 'hero';
+const comparison = document.getElementById('compare');
+function middle() {
+  const label = clay ? '第二版素模' : '第一版';
+  document.getElementById('version').textContent = label;
+  document.getElementById('form').alt = label;
+  comparison.textContent = clay ? '看第一版' : '看第二版素模';
+  swap('form',(clay ? '02-' : 'v1-') + currentView + '.png');
+}
+comparison.onclick = () => {
+  clay = !clay;
+  middle();
+};
 function show(view) {
+  currentView = view;
   const [name,offset,left,right,note] = views[view];
-  document.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === view)));
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === view)));
   const ref = document.getElementById('ref');
   ref.style.cssText = '--offset:-'+offset+'%;--left:'+left+'%;--right:'+right+'%';
   swap('ref','../phase-02/'+name+'.png');
-  swap('form','02-'+view+'.png');
+  middle();
   swap('fur','03-'+view+'.png');
-  document.getElementById('note').textContent = note+'　模型中的随身听与水豚保持固定夹角，原画的各视图略有差异。';
+  document.getElementById('note').textContent = note+'　以首页角度为准，其余视图用于核对体型。';
 }
-document.querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.view));
+document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
 show('hero');
 </script>
 </html>
