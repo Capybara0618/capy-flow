@@ -14,26 +14,28 @@ async function review() {
     await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
     for (const width of [1300, 390]) {
       await page.setViewportSize({ width, height: 880 });
-      for (const view of ['hero', 'front', 'profile', 'rear']) {
+      for (const view of ['hero', 'nose', 'paws', 'front', 'profile', 'rear']) {
+        const source = ['nose', 'paws'].includes(view) ? 'hero' : view;
         const angle = page.locator('[data-view="' + view + '"]');
         await angle.click();
         await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
         assert.equal(await angle.getAttribute('aria-pressed'), 'true');
-        assert.equal(await page.locator('#fur').getAttribute('src'), '03-' + view + '.png');
-        for (const prefix of ['02-', 'v1-']) {
+        assert.equal(await page.locator('#fur').getAttribute('src'), '03-' + source + '.png');
+        for (const prefix of ['02-', 'v2-']) {
           await page.locator('#compare').click();
           await page.locator('#form').evaluate(img => img.decode());
-          assert.equal(await page.locator('#form').getAttribute('src'), prefix + view + '.png');
+          assert.equal(await page.locator('#form').getAttribute('src'), prefix + source + '.png');
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
-        if (width === 1300 && view === 'hero') {
+        const previews = { hero: '04-comparison', nose: '05-muzzle', paws: '06-paws' };
+        if (width === 1300 && previews[view]) {
           await page.mouse.move(0, 0);
-          await page.locator('section').screenshot({ path: path.join(root, '04-comparison.png') });
+          await page.locator('section').screenshot({ path: path.join(root, previews[view] + '.png') });
         }
       }
     }
     assert.deepEqual(errors, []);
-    console.log('Verified 4 angles and both comparisons on desktop and mobile.');
+    console.log('Verified 4 angles, 2 close-ups and both comparisons on desktop and mobile.');
   } finally {
     await browser.close();
   }

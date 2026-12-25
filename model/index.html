@@ -17,6 +17,10 @@ a{color:inherit;text-underline-offset:5px}a:hover{color:#995504}
 nav{gap:4px;background:#edeae4;border-radius:30px;padding:4px}
 button{font:inherit;font-weight:600;border:0;background:transparent;padding:6px 20px;border-radius:25px;cursor:pointer;color:inherit}
 button:hover{background:#ffdf96}button[aria-pressed=true]{color:#fff;background:#302b26}
+section[data-detail="nose"] img{height:193%;top:-6%;left:83%}
+section[data-detail="nose"] #ref{height:211.335%;top:-8%;left:77%}
+section[data-detail="paws"] img{height:206%;top:-53%;left:74%}
+section[data-detail="paws"] #ref{height:225.57%;top:-58.46%;left:61.5%}
 section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5vw}
 figure{margin:0}figcaption{padding:10px 3px;font-size:16px;font-weight:600}
 .frame{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;display:block;aspect-ratio:.858;background:#f7f4ef}
@@ -25,28 +29,30 @@ img{position:absolute;height:100%;left:50%;transform:translateX(-50%);display:bl
 .frame:after{content:"";position:absolute;inset:0;border:1px solid #402c1112;border-radius:inherit}
 button#compare{padding:2px 10px;background:#eeeae3;border:1px solid #dfd9cf;font-size:13px;font-weight:500}button#compare:hover{background:#ffdf96}p{margin:16px 0;color:#645b52}
 footer{padding-top:15px;border-top:1px solid #cfc9c1;font-size:14px}
-@media(max-width:760px){main{width:92%}nav{flex:1 0 100%;justify-content:space-between}button{padding:5px 11px}section{grid-template-columns:1fr 1fr;gap:12px}figure:last-child{grid-row:1;grid-column:2}figure:nth-child(2){grid-column:1/-1}figure:nth-child(2) .frame{aspect-ratio:1.45}figcaption{font-size:14px}.num{display:none}.frame{border-radius:13px}footer{gap:8px}header{gap:4px}.bar{margin:20px 0 16px}}
+@media(max-width:760px){main{width:92%}nav{flex:1 0 100%;display:grid;grid-template-columns:repeat(3,1fr);border-radius:18px}button{padding:5px 11px}section{grid-template-columns:1fr 1fr;gap:12px}figure:last-child{grid-row:1;grid-column:2}figure:nth-child(2){grid-column:1/-1}figure:nth-child(2) .frame{aspect-ratio:1.45}section[data-detail] figure:nth-child(2) .frame{aspect-ratio:1.13}figcaption{font-size:14px}.num{display:none}.frame{border-radius:13px}footer{gap:8px}header{gap:4px}.bar{margin:20px 0 16px}}
 </style>
 <main>
-<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　02</small></header>
+<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　03</small></header>
 <div class="bar"><h1>水豚造型审阅</h1>
-<nav aria-label="观察角度">
+<nav aria-label="观察角度与细节">
 <button data-view="hero" aria-pressed="true">首页</button>
+<button data-view="nose" aria-pressed="false">鼻口</button>
+<button data-view="paws" aria-pressed="false">前爪</button>
 <button data-view="front" aria-pressed="false">正面</button>
 <button data-view="profile" aria-pressed="false">侧面</button>
 <button data-view="rear" aria-pressed="false">背面</button>
 </nav></div>
 <section>
 <figure><a class="frame" href="../phase-02/13-mascot.png"><img id="ref" src="../phase-02/13-mascot.png" alt="已确认的水豚形象"></a><figcaption>定稿原图<span class="num">01 / REFERENCE</span></figcaption></figure>
-<figure><a class="frame" href="v1-hero.png"><img id="form" src="v1-hero.png" alt="第一版毛绒渲染"></a><figcaption><span id="version">第一版</span><button id="compare" type="button" aria-controls="form version">看第二版素模</button></figcaption></figure>
-<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>第二版<span class="num">03 / CYCLES</span></figcaption></figure>
+<figure><a class="frame" href="v2-hero.png"><img id="form" src="v2-hero.png" alt="第二版毛绒渲染"></a><figcaption><span id="version">第二版</span><button id="compare" type="button" aria-controls="form version">看第三版素模</button></figcaption></figure>
+<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>第三版<span class="num">03 / CYCLES</span></figcaption></figure>
 </section>
 <p aria-live="polite" id="note"></p>
 <footer><a href="01-proportions.svg">查看造型草图 ↗</a><span>点击图片查看完整画面　·　两版均为 Blender 离线渲染</span><a href="Capy-Flow.blend" download>下载 Blender 母版 ↓</a></footer>
 </main>
 <script>
 const views = {
-  hero: ['13-mascot',27.7,0,47.3,'首页视角　·　对照额头到鼻尖的弧度、前爪搭在腿上的位置和两只后脚的高低。'],
+  hero: ['13-mascot',28.0,0,47.3,'首页视角　·　对照鼻口的轮廓和从肩膀垂到腿上的前爪。'],
   front: ['13-mascot',76.2,52.6,0,'正面　·　对照闭眼线、下巴和前爪之间露出的肚皮。'],
   profile: ['14-side-back',25.4,0,52.9,'侧面　·　观察下巴与肩膀的衔接，以及手腕自然下垂的角度。'],
   rear: ['14-side-back',69.5,47.1,0,'背面　·　观察头颈到背部、臀部的连续轮廓。']
@@ -60,26 +66,33 @@ let clay = false;
 let currentView = 'hero';
 const comparison = document.getElementById('compare');
 function middle() {
-  const label = clay ? '第二版素模' : '第一版';
+  const label = clay ? '第三版素模' : '第二版';
   document.getElementById('version').textContent = label;
   document.getElementById('form').alt = label;
-  comparison.textContent = clay ? '看第一版' : '看第二版素模';
-  swap('form',(clay ? '02-' : 'v1-') + currentView + '.png');
+  comparison.textContent = clay ? '看第二版' : '看第三版素模';
+  swap('form',(clay ? '02-' : 'v2-') + currentView + '.png');
 }
 comparison.onclick = () => {
   clay = !clay;
   middle();
 };
+const details = {
+  nose: '鼻口　·　看鼻尖向前探出的距离、鼻下的浅沟和两侧的转折。',
+  paws: '前爪　·　看肩膀如何连到胸口，以及手腕搭在腿上的弯曲程度。'
+};
 function show(view) {
-  currentView = view;
-  const [name,offset,left,right,note] = views[view];
+  const section = document.querySelector('section');
+  if (details[view]) section.dataset.detail = view;
+  else delete section.dataset.detail;
+  currentView = details[view] ? 'hero' : view;
+  const [name,offset,left,right,note] = views[currentView];
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === view)));
   const ref = document.getElementById('ref');
   ref.style.cssText = '--offset:-'+offset+'%;--left:'+left+'%;--right:'+right+'%';
   swap('ref','../phase-02/'+name+'.png');
   middle();
-  swap('fur','03-'+view+'.png');
-  document.getElementById('note').textContent = note+'　以首页角度为准，其余视图用于核对体型。';
+  swap('fur','03-'+currentView+'.png');
+  document.getElementById('note').textContent = details[view] || note+'　以首页角度为准，其余视图用于核对体型。';
 }
 document.querySelectorAll('[data-view]').forEach(b => b.onclick = () => show(b.dataset.view));
 show('hero');
