@@ -4,16 +4,29 @@
 
 ## 日常检查和角色预览
 
-在仓库根目录用 Node.js 22 或更新版本运行 `node tools/check.cjs`。无需安装依赖，检查 Git 索引中的相对链接、页面静态引用和角色预览大小。请先暂存本次新增的文件。脚本检查工作区内容，不能代替在浏览器里验证交互。
+在仓库根目录运行，使用 Node.js 22 或更新版本。图片脚本优先使用本地 sharp，兼容自带 sharp 的 Node 运行环境。缺少依赖时运行 `npm install --no-save --package-lock=false --prefix tools sharp@0.35.5`。浏览已有预览和检查链接无需安装依赖。
 
-[角色审阅页](../character/index.html)和[交接记录](../memory/CURRENT.md)使用已提交的 WebP 预览。浏览无需安装任何工具。只在新增或更新原图时重建。推荐在仓库根目录执行以下命令，依赖放在忽略目录中。
+| 用途 | 命令 |
+| --- | --- |
+| 本轮审图，输出状态、任务和单张对照图路径 | `node tools/review.cjs` |
+| 指定对照顺序，从上到下最多三张 | `node tools/review.cjs 17-head-review 04-seated` |
+| 只重建选中的轻量预览 | `node tools/previews.cjs 17-head-review` |
+| 日常检查，包含新增文件，不改 Git 暂存区 | `node tools/check.cjs --worktree` |
+| 模块交付前，按已跟踪及暂存的文件名检查工作区中的引用 | `node tools/check.cjs` |
 
-```sh
-npm install --no-save --package-lock=false --prefix tools sharp@0.35.5
-node tools/previews.cjs
-```
+### 出图交接
 
-脚本读取 character 中带编号的 PNG 及三张原始参考图，保留比例，长边至多 1440 像素。单张上限 300 KB。原图仍保存在原处。提交前核对本轮预览与对应原图，清点不再引用的旧预览。
+[当前任务](../memory/CURRENT.md)第一节就是本轮任务单。写明已确认项、要改的部位、保持不变的部位，按阅读顺序放 1 至 3 个角色预览链接。后续章节保留下一阶段和历史对照。普通讨论直接用文字。需要审图时，脚本从第一节提取预览，在 `.cache/review/` 生成不超过 120 KB 的对照图，按行列出原件路径。只打开当次返回的图。该目录不提交，换机后可重建。
+
+**出图会话启动语**
+
+> 在 golden-capy-design 根目录运行 node tools/review.cjs，按当前任务第一节制作一版候选图。以指定原稿为基准，保留已有文件。用下一个空闲编号保存 PNG，只刷新新图对应的预览。执行 node tools/check.cjs --worktree。交接时给出新图编号、预览路径、这次改动和仍待核验的地方，不改主会话记录，不提交或推送。
+
+**主会话接续**
+
+> 运行 node tools/review.cjs 获取当前任务。出图完成后按编号调用对照命令，只查看候选与基准的合成预览。用户选定后更新决定与下一步。不要导入出图会话记录。
+
+完整重建用 `node tools/previews.cjs`。脚本读取 character 中带编号的 PNG 及三张原始参考图，保持比例，长边至多 1440 像素，单张上限 300 KB。原件始终保留。日常检查覆盖本地文档链接、页面静态引用和预览大小，交互仍需浏览器验证。
 
 ## 水豚 Blender 母版
 

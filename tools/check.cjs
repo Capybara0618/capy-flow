@@ -3,7 +3,10 @@ const fs = require('node:fs')
 const path = require('node:path')
 const {execFileSync} = require('node:child_process')
 process.chdir(path.resolve(__dirname, '..'))
-const files = new Set(execFileSync('git', ['ls-files', '-z'], {encoding: 'utf8'}).split('\0').filter(Boolean))
+// During design reviews include new files without changing the Git index.
+const working = process.argv.includes('--worktree')
+const flags = working ? ['--cached', '--others', '--exclude-standard'] : ['--cached']
+const files = new Set(execFileSync('git', ['ls-files', '-z', ...flags], {encoding: 'utf8'}).split('\0').filter(Boolean))
 let links = 0, previews = 0
 const errors = new Set()
 
@@ -37,7 +40,7 @@ for (const file of files) {
     for (const m of text.matchAll(/url\(\s*["']?([^"'()\s]+)["']?\s*\)/gi)) check(file, m[1])
   }
 }
-console.log(`已检查 ${files.size} 个跟踪文件，${links} 处本地引用，${previews} 张角色预览。`)
+console.log(`已检查 ${files.size} 个${working ? '工作区' : '跟踪'}文件，${links} 处本地引用，${previews} 张角色预览。`)
 if (errors.size) {
   console.error([...errors].join('\n'))
   process.exitCode = 1
