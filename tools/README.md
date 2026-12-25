@@ -61,6 +61,8 @@ node tools/motion-board.cjs
 
 运行 `node tools/touch-review.cjs` 可检查水豚动作试样，生成 06、07 号截图与 08 号动图和手机对照图。需要可用的 WebGL 2。脚本用 Edge 模拟触屏，核对转身与页面滚动、部位识别、长按、连续点击、键盘、减少动态效果和静态回退。动图按指定时刻采样，不能据此判断设备上的实时帧率。
 
+运行 `node tools/studio-board.cjs` 可生成 06 号夜间首页、09 号六视角对照与夜间环绕动图。脚本从实时 WebGL 场景采样，环绕仅用于对照。正常浏览时，水豚保持访客选定的视角。
+
 ## 出图工具
 
 - `proof.py`、`marks.py`、`capy_v2.py`、`front.py` 和 `sections.py` 生成字形、站标及栏目图稿。

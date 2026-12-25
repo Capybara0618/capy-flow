@@ -56,6 +56,43 @@ function makeCapy(canvas){
  uniform int material;
  uniform int part;
  uniform bool night,picking;
+ uniform mat4 sun,view;
+ uniform highp sampler2DShadow shadeMap;
+ // Contact hardening near the body, wider soft shadows on the ground.
+ float lit(vec3 world,float incidence,float width){
+  vec3 s=mat3(sun)*world;
+  vec3 uv=vec3(.5+s.xy/6.,.5-s.z/8.);
+  if(any(greaterThan(abs(uv.xy-.5),vec2(.48))))return 1.;
+  uv.z-=.00135+.0034*(1.-max(incidence,0.));
+  float total=0.;
+  vec2 offset=vec2(.27,0.);
+  for(int i=0;i<12;i++){
+   total+=texture(shadeMap,uv+vec3(offset*width,0.));
+   offset=mat2(-.7374,.6755,-.6755,-.7374)*offset*(1.+.5/float(i+1));
+  }
+  return total/12.;
+ }
+ float hash(vec3 cell){
+  vec3 p=fract(cell*.1031);
+  p+=dot(p,p.yzx+33.33);
+  return fract((p.x+p.y)*p.z);
+ }
+ vec4 ground(){
+  vec2 d=abs(q.xz)-vec2(1.12,.69);
+  float dist=length(max(d,0.))+min(max(d.x,d.y),0.)-.1;
+  float contact=exp(-max(0.,dist)*7.);
+  float occlusion=1.-lit(q,1.,.018);
+  float falloff=1.-smoothstep(1.35,2.3,length(q.xz));
+  float pool=exp(-.39*dot(q.xz,q.xz));
+  float edge=1.-smoothstep(2.04,2.35,max(abs(v.x),abs(v.y)));
+  vec3 floorTint=night?vec3(.98,.57,.195):vec3(.97,.72,.43);
+  vec3 dark=night?vec3(.045,.025,.021):vec3(.25,.135,.065);
+  float light=pool*(night?.85:.38);
+  float shade=clamp(.58*contact+.48*occlusion,0.,.95);
+  float alpha=(shade+light*(1.-shade))*falloff*edge;
+  vec3 rgb=mix(floorTint,dark,shade/(shade+light*(1.-shade)+.0001));
+  return vec4(rgb*alpha,alpha);
+ }
  out vec4 color;
  void main(){
   if(picking){
@@ -66,11 +103,16 @@ function makeCapy(canvas){
    if(part==1&&q.z<-.14)id=q.y<-.37?3:q.y>.02?(q.x>0.?14:15):2;
    color=vec4(float(id)/255.,0.,0.,1.);return;
   }
+  if(material==-1){color=ground();return;}
   vec3 N=normalize(n);
-  vec3 L=normalize(vec3(-.54,.85,.68));
+  // The key and warm return light stay in the studio as the animal turns.
+  vec3 L=normalize(mat3(view)*transpose(mat3(sun))*vec3(0.,0.,1.));
   vec3 H=normalize(L+vec3(0.,0.,1.));
-  float diffuse=dot(N,L)*.5+.5;
-  float rim=pow(1.-clamp(N.z,0.,1.),3.);
+  float nl=dot(N,L);
+  float diffuse=max(0.,nl*.76+.24);
+  // Limit filter width on grazing surfaces to avoid self-shadow stripes.
+  float exposure=lit(q,nl,mix(.001,.0052,smoothstep(.12,.88,nl)));
+  float rim=pow(1.-clamp(N.z,0.,1.),2.);
   float gloss=max(0.,dot(N,H));
   vec3 albedo=base;
   bool fur=material>=2;
@@ -93,25 +135,74 @@ function makeCapy(canvas){
   if(q.y<-.956&&material<2&&N.y>.4)ao*=.59+.41*smoothstep(.59,1.13,length(q.xz));
   if(material==3)ao*=.89+.11*smoothstep(-.23,.28,p.z);
   if(material==5)ao*=.82+.18*smoothstep(.0,.35,abs(q.x)-.75);
-  vec3 lighting=vec3(.48,.43,.395)+vec3(.67,.70,.735)*diffuse;
-  if(night) lighting=vec3(.36,.32,.32)+vec3(.64,.58,.5)*diffuse;
-  float noise=fract(sin(dot(floor(gl_FragCoord.xy),vec2(7.22,71.69)))*415.5);
-  vec3 outColor=albedo*lighting*ao*tone;
+  vec3 key=night?vec3(1.07,.715,.385):vec3(.85,.832,.805);
+  vec3 sky=night?vec3(.315,.295,.37):vec3(.52,.49,.48);
+  vec3 bounced=vec3(.16,.09,.034)*max(0.,-N.y)*smoothstep(-1.35,-.45,q.y);
+  vec3 light=sky*(.91+.13*N.y)+bounced+key*diffuse*mix(.13,1.,exposure);
+  vec3 edge=night?vec3(1.,.56,.19):vec3(1.,.826,.59);
+  float back=max(0.,dot(N,normalize(vec3(.88,.55,-.16))));
+  float fresnel=rim*(.1+max(0.,N.y)*.72+back*.92);
+  vec3 outColor=albedo*light*ao*tone;
+  if(!fur)outColor+=vec3(.23,.21,.18)*albedo*back*ao;
   if(fur){
-   outColor+=vec3(.12,.085,.055)*rim+vec3(.042,.027,.016)*pow(gloss,6.);
-   outColor+=(noise-.5)*.065;
+   float fiber=hash(floor(p*vec3(195.,102.,190.)));
+   float fleck=hash(floor(p*350.));
+   outColor*=.91+.104*fiber+.076*fleck;
+   outColor+=edge*(fresnel*(night?.82:.45)+.057*pow(gloss,8.)*exposure);
+   outColor+=edge*(.36*pow(back,4.)+.09*rim)*ao*(night?1.:.63);
   }else{
-   outColor+=vec3(1.,.95,.84)*(pow(gloss,45.)*.16+rim*.055);
-   if(material==1)outColor+=vec3(1.,.88,.48)*(.26*pow(gloss,19.)+.12*abs(sin(atan(N.y,N.x)*3.)));
+   vec3 panel=reflect(vec3(0.,0.,-1.),N);
+   float strip=smoothstep(.84,.99,dot(panel,normalize(vec3(-.67,.73,.18))));
+   outColor+=edge*(exposure*(pow(gloss,45.)*.23+strip*.17)+fresnel*.27);
+   if(material==1){
+    float rings=.5+.5*sin(length(p.xz)*190.);
+    float sheen=pow(abs(sin(atan(p.z,p.x)-.52)),7.);
+    outColor+=vec3(1.,.83,.48)*(.29*pow(gloss,19.)+.265*sheen+.043*rings);
+   }
   }
-  if(night)outColor+=vec3(.65,.38,.13)*rim*max(.0,N.y+.35);
   color=vec4(outColor,1.);
  }`))
  gl.linkProgram(program)
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program))
  gl.useProgram(program)
  const u={}
- for(const k of ['model','view','scale','reach','night','base','part','picking','material'])u[k]=gl.getUniformLocation(program,k)
+ for(const k of ['model','view','scale','reach','night','base','part','picking','material','sun','shadeMap'])u[k]=gl.getUniformLocation(program,k)
+ // An orthographic depth pass from the key light. Only the solid surfaces
+ // cast shadows. Loose fibres receive light but never obscure a touch target.
+ const depth=gl.createProgram()
+ gl.attachShader(depth,shader(gl.VERTEX_SHADER,`
+ layout(location=0) in vec3 point;
+ uniform mat4 model,sun;
+ uniform float reach;
+ void main(){
+  vec3 q=(model*vec4(point,1.)).xyz;
+  q.yz+=vec2(-.16,.24)*reach*max(0.,1.-point.y*point.y);
+  vec3 s=mat3(sun)*q;
+  gl_Position=vec4(s.xy/3.,-s.z/4.,1.);
+ }`))
+ gl.attachShader(depth,shader(gl.FRAGMENT_SHADER,'precision highp float;void main(){}'))
+ gl.linkProgram(depth)
+ if(!gl.getProgramParameter(depth,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(depth))
+ const du={}
+ for(const key of ['model','sun','reach'])du[key]=gl.getUniformLocation(depth,key)
+ const shadowSize=768
+ const shadow=gl.createTexture(),buffer=gl.createFramebuffer()
+ gl.bindTexture(gl.TEXTURE_2D,shadow)
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT24,shadowSize,shadowSize)
+ for(const [key,value] of [[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL],[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]){
+  gl.texParameteri(gl.TEXTURE_2D,key,value)
+ }
+ gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+ gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,shadow,0)
+ gl.drawBuffers([gl.NONE]);gl.readBuffer(gl.NONE)
+ if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Shadow buffer unavailable')
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+ let casting=false
+ function keyLight(yaw,night){
+  const z=norm(night?[-.7,1.,.23]:[-.89,1.27,.72])
+  const x=norm(cross([0,1,0],z)),y=cross(z,x)
+  return mat([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,0,0,0,1],ry(yaw))
+ }
  gl.enable(gl.DEPTH_TEST)
  gl.disable(gl.DITHER)
  let seed=673
@@ -120,6 +211,7 @@ function makeCapy(canvas){
  function mesh(name,build,dynamic=false){
   if(!dynamic&&cache.has(name))return cache.get(name)
   const verts=[],ids=[]
+  let faces=0
   function vertex(p,n,c=1){verts.push(...p,...n,c);return verts.length/7-1}
   function surface(w,h,sample){
    const base=verts.length/7
@@ -128,6 +220,7 @@ function makeCapy(canvas){
     vertex(p,n)
     if(i*j){const a=base+i*(w+1)+j;ids.push(a-w-2,a-w-1,a,a-w-2,a,a-1)}
    }
+   faces=ids.length
   }
   build(surface,vertex,ids)
   let buf=cache.get(name)
@@ -141,7 +234,7 @@ function makeCapy(canvas){
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buf.i)
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(ids),dynamic?gl.DYNAMIC_DRAW:gl.STATIC_DRAW)
   for(let i=0;i<3;i++){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,i===2?1:3,gl.FLOAT,false,28,i*12)}
-  buf.count=ids.length
+  buf.count=ids.length;buf.solid=faces
   return buf
  }
  const power=(x,e)=>Math.sign(x)*pow(abs(x),e)
@@ -161,11 +254,11 @@ function makeCapy(canvas){
    surface(44,30,sample)
    for(let i=0;i<hairs;i++){
     const [p,n]=sample(random(),Math.acos(1-2*random())/PI)
-    const len=(.022+random()*.028)*(face ? .86 : 1)
-    const sweep=norm(add(n,[random()-.5,-.6-random()*.7,random()-.68]))
-    const side=mul(norm(cross(sweep,[random()-.5,random()-.5,random()-.5])),.002+random()*.0035)
+    const len=(.028+random()*.043)*(face ? .86 : 1)
+    const sweep=norm(add(n,[random()-.5,-.86-random()*.7,random()-.68]))
+    const side=mul(norm(cross(sweep,[random()-.5,random()-.5,random()-.5])),.002+random()*.0045)
     const tip=add(add(p,mul(sweep,len)),mul(n,.009))
-    const weight=.74+random()*.39
+    const weight=.64+random()*.6
     const id=vertex(add(p,side),n,weight)
     vertex(sub(p,side),n,weight);vertex(tip,n,weight+.16)
     ids.push(id,id+1,id+2)
@@ -190,6 +283,7 @@ function makeCapy(canvas){
    }
   })
  }
+ const floor=mesh('floor',surface=>surface(1,1,(a,b)=>[[(a-.5)*6,-1.973,(b-.5)*6],[0,1,0]]))
  const disk=mesh('cylinder',surface=>{
   const rings=[[0,-1,0,-1],[.89,-1,0,-1],[.98,-.9,.7,-.7],[1,-.7,1,0],[1,.7,1,0],[.98,.9,.7,.7],[.89,1,0,1],[0,1,0,1]]
   surface(48,7,(a,b)=>{
@@ -212,7 +306,15 @@ function makeCapy(canvas){
  const parts=['','belly','back','rump','brow','nose','leftEar','rightEar','leftCup','rightCup','leftPaw','rightPaw','leftFoot','rightFoot','leftShoulder','rightShoulder','deck','play']
  let pick=false,part=''
  function draw(mesh,m,color,kind=0){
-  gl.uniformMatrix4fv(u.model,false,m)
+  gl.uniformMatrix4fv(casting?du.model:u.model,false,m)
+  if(casting||pick){
+   if(pick){
+    gl.uniform1i(u.part,parts.indexOf(part))
+    gl.uniform1i(u.material,kind)
+   }
+   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.solid,gl.UNSIGNED_INT,0)
+   return
+  }
   gl.uniform3fv(u.base,color);gl.uniform1i(u.material,kind)
   gl.uniform1i(u.part,parts.indexOf(part))
   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0)
@@ -221,6 +323,23 @@ function makeCapy(canvas){
  function tape(angle){
   part='deck'
   box(tr(0,-1.47,0),[1.23,.5,.795],.126,yellow)
+  // Rear battery door, latch and vent slots. The left side has a thumb wheel.
+  const seam=[.59,.335,.067],brass=[.84,.515,.075]
+  box(tr(-.36,-1.49,-.791),[.736,.348,.018],.016,seam)
+  box(tr(-.36,-1.49,-.804),[.717,.329,.017],.015,yellow)
+  box(tr(-.36,-1.211,-.822),[.12,.025,.01],.009,brass)
+  for(let i=0;i<5;i++)box(tr(.522+i*.102,-1.465,-.793),[.022,.15-(i-2)**2*.015,.009],.008,seam)
+  for(const s of [-1,1]){
+   draw(disk,mat(tr(.985,-1.47+.32*s,-.792),rx(PI/2),sc(.031,.01,.031)),pad)
+   box(tr(.985,-1.47+.32*s,-.805),[.016,.005,.003],.002,cream)
+  }
+  for(const [x,r,c] of [[-1.231,.239,seam],[-1.254,.21,ink],[-1.276,.159,pad]]){
+   draw(disk,mat(tr(x,-1.418,.19),rz(PI/2),sc(r,.018,r)),c)
+  }
+  box(tr(-1.295,-1.325,.19),[.006,.04,.015],.005,cream)
+  for(const s of [-1,1])for(const t of [-1,1]){
+   draw(disk,mat(tr(.89*s,-1.97,.53*t),sc(.094,.012,.094)),pad)
+  }
   box(tr(0,-1.47,.779),[1.13,.425,.033],.027,gold)
   box(tr(0,-1.47,.795),[1.115,.406,.026],.024,yellow)
   box(tr(0,-1.49,.827),[.73,.232,.03],.027,ink)
@@ -240,30 +359,48 @@ function makeCapy(canvas){
  }
  function render(f){
   const {yaw,pitch,zoom,night}=f
+  const light=keyLight(yaw,night)
+  if(!pick){
+   casting=true
+   gl.bindFramebuffer(gl.FRAMEBUFFER,buffer)
+   gl.viewport(0,0,shadowSize,shadowSize)
+   gl.useProgram(depth)
+   gl.clear(gl.DEPTH_BUFFER_BIT)
+   gl.uniformMatrix4fv(du.sun,false,light)
+   scene(f)
+   gl.bindFramebuffer(gl.FRAMEBUFFER,null)
+   gl.useProgram(program)
+   casting=false
+  }
+  gl.uniformMatrix4fv(u.sun,false,light)
   gl.viewport(0,0,canvas.width,canvas.height)
   gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
   const view=mat(rx(pitch),ry(yaw)),unit=zoom/2.36
   gl.uniformMatrix4fv(u.view,false,view)
   gl.uniform2f(u.scale,unit*canvas.height/canvas.width,unit)
   gl.uniform1i(u.picking,pick);gl.uniform1i(u.night,night)
+  if(!pick&&pitch>.005)draw(floor,ident,ink,-1)
+  scene(f)
+ }
+ function scene(f){
   tape(f.reel)
   const shift=f.shift||0,rise=f.breath||0
-  const torso=mat(tr(shift,-.087+rise*.4,-.04),rx(-.111))
+  const torso=mat(tr(shift,-.087+rise*.4,-.04),rz(-shift*.38),rx(-.111))
   part='belly'
   draw(body,mat(torso,sc(.963+rise*.43,.98+rise*.46,.882+rise)),fur,4)
-  const pivot=mat(tr(shift,.493,-.04),ry(f.turn),rz(f.tilt),rx(f.nod-.105),tr(0,.547,.126+f.lean))
+  const pivot=mat(tr(shift,.493+rise*.26,-.04),ry(f.turn),rz(f.tilt),rx(f.nod-.105-rise*.34),tr(0,.547,.126+f.lean))
   part='brow'
   draw(head,mat(pivot,sc(.964,.812,1.018)),fur,2)
-  const snout=mat(pivot,tr(0,-.065,1.19))
+  const snout=mat(pivot,tr(0,-.065+f.sniff*.015,1.19+f.sniff*.014))
   part='nose'
   draw(line,mat(snout,tr(0,-.03,.013)),[.25,.122,.068])
   for(const s of [-1,1]){
    const side=s===1?'left':'right'
    part='nose'
-   draw(sphere,mat(snout,tr(.171*s,.046,-.002),ry(.21*s),rz(-.38*s),sc(.065+f.sniff*.015,.046+f.sniff*.014,.021)),[.18,.089,.051])
+   draw(sphere,mat(snout,tr(.171*s,.046,-.002),ry(.21*s),rz(-.38*s),sc(.065+f.sniff*.013,.046+f.sniff*.013,.024)),[.18,.089,.051])
    part='brow'
    draw(stitch,mat(pivot,tr(.731*s,.19,.67),ry(s*.968),rz(-.05*s)),ink)
-   const ear=mat(pivot,tr(.555*s,.554,.297),rz(-s*(.48+f[side+'Ear'])))
+   const ear=mat(pivot,tr(.555*s,.554,.297),rx(f[side+'Ear']*.65),rz(-s*(.48+f[side+'Ear'])))
    part=side+'Ear'
    draw(limb,mat(ear,tr(0,.064,0),sc(.126,.151,.099)),fur,5)
    draw(sphere,mat(ear,tr(0,.086,.074),sc(.078,.092,.033)),[.586,.328,.186],2)
@@ -277,6 +414,7 @@ function makeCapy(canvas){
    for(const [offset,r,h,c,kind] of [[0,.426,.155,ink,0],[.134,.39,.084,pad,0],[.204,.351,.078,ink,0],[.285,.234,.027,gold,1]]){
     draw(disk,mat(headphone,tr(offset*s,0,0),rz(PI/2),sc(r,h,r*.94)),c,kind)
    }
+   draw(disk,mat(headphone,tr(.254*s,0,0),rz(PI/2),sc(.278,.014,.26)),[.45,.296,.133],1)
    if(s===1){
     const jack=mat(headphone,tr(.185,-.407,0))
     draw(disk,mat(jack,sc(.051,.081,.051)),ink)
@@ -287,7 +425,7 @@ function makeCapy(canvas){
      return [0,1,2].map(k=>b*b*b*bends[i][k]+3*b*b*a*bends[i+1][k]+3*b*a*a*bends[i+2][k]+a*a*a*bends[i+3][k])
     }
     part=''
-    if(!pick)draw(tube('wire',path,.024,true),ident,ink)
+    if(!pick&&!casting)draw(tube('wire',path,.024,true),ident,ink)
    }
    part=side+'Foot'
    const kick=f[side+'Foot']
@@ -298,11 +436,11 @@ function makeCapy(canvas){
    let wrist=[s*(.346-hug*.115)+shift,-.31+rise*.82+touch*.213+f.relax,.877+rise+touch*.076]
    wrist=mix(wrist,pos(pivot,[s*1.05,-.32,.147]),adjust)
    wrist=mix(wrist,pos(pivot,[s*.152,-.062,1.233]),f.guard)
-   const base=[s*.759+shift,.21+f.guard*.24,.492]
+   const base=[s*.759+shift,.21+f.guard*.24+rise*.58,.492]
    const length=Math.hypot(...sub(base,wrist))
-   gl.uniform1f(u.reach,f.guard)
+   gl.uniform1f(casting?du.reach:u.reach,f.guard)
    draw(limb,mat(align(wrist,base),sc(.178,length/2+.144,.178)),fur,3)
-   gl.uniform1f(u.reach,0)
+   gl.uniform1f(casting?du.reach:u.reach,0)
   }
  }
  function sample(f,x,y){

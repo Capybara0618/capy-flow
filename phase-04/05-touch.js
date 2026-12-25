@@ -2,6 +2,22 @@
 const canvas=$('#mascot canvas'),report=$('#response')
 const {PI,sin,cos,min,max,abs}=Math
 const startYaw=-.72,startPitch=.12
+let attentionX=0,attentionY=0,lastInterest=-Infinity
+const interest={x:0,y:0}
+const stillness=()=>sleeping||reduced()||!!action
+function notice(e){
+ if(e.pointerType!=='mouse'||gesture||stillness())return
+ const r=canvas.getBoundingClientRect()
+ interest.x=clamp((e.clientX-r.left)/r.width*2-1,-1,1)
+ interest.y=clamp((e.clientY-r.top)/r.height*2-.64,-1,1)
+ lastInterest=clock
+}
+function follow(dt){
+ const attentive=clock-lastInterest<1.6&&!gesture&&!stillness()
+ const approach=1-Math.exp(-dt*(attentive?5.6:3.4))
+ attentionX+=((attentive?interest.x:0)-attentionX)*approach
+ attentionY+=((attentive?interest.y:0)-attentionY)*approach
+}
 let rig,visible=true,lastFrame,handle,gesture,timer,releaseTimer,action=null,sleeping=false,noseCount=0,lastNose=-Infinity
 let yaw=startYaw,pitch=startPitch,clock=0,prev=performance.now(),idle=0,blinkAt=10,nextIdle=0
 const fromBehind=()=>cos(yaw)<-.18
@@ -52,7 +68,7 @@ function respond(key,auto=false){
 function turn(dx,dy){
  const back=fromBehind()
  yaw+=dx
- pitch=clamp(pitch+dy,-.29,1.12)
+ pitch=clamp(pitch+dy,-PI/2,PI/2)
  if(back!==fromBehind()){
   selection=0
   noseCount=0;lastNose=-Infinity
@@ -71,10 +87,28 @@ function posture(){
  const a=pulse()
  const sign=action?.side||1
  const sleepy=sleeping?(soft?1:key==='sleep'?smooth(t):1):key==='wake'&&!soft?1-smooth(t*2.3):0
- const cycle=clock%5.2
- const f={yaw,pitch,zoom:1,night:isNight(),reel:soft?0:elapsed*110*PI/180,breath:soft?0:.052*smooth(cycle<2.2?cycle/2.2:(5.2-cycle)/3),
+ const cycle=(clock+.12*sin(clock*.78))%5.2
+ // Keep the low loop of the cable in frame at oblique elevations.
+ const reach=1.94*cos(pitch)+1.96*abs(sin(pitch)*sin(yaw))+.23*abs(sin(pitch)*cos(yaw))
+ const zoom=min(1-.048*sin(2*pitch)**2,2.29/reach)
+ const f={yaw,pitch,zoom,night:isNight(),reel:soft?0:elapsed*110*PI/180,breath:soft?0:.052*smooth(cycle<2.2?cycle/2.2:(5.2-cycle)/3),
   nod:sleepy*.41,turn:0,tilt:-sleepy*.097,lean:0,hug:0,guard:0,sniff:0,relax:-sleepy*.08,
   leftEar:0,rightEar:0,leftCup:0,rightCup:0,leftFoot:0,rightFoot:0,leftPaw:0,rightPaw:0}
+ // A slow settling of the shoulders and two short sniffs, independent
+ // of the breathing cycle. A nearby hand briefly catches its attention.
+ if(!soft&&!sleepy&&key!=='wake'){
+  const rest=1-a
+  const snoutPhase=(clock+2.3)%12.7
+  const sniff=Math.exp(-((snoutPhase-4)**2)/.017)+.7*Math.exp(-((snoutPhase-4.34)**2)/.025)
+  f.sniff=sniff*rest
+  f.nod+=rest*(.021*sin(clock*1.26)-.038*sniff+.117*attentionY)
+  f.tilt+=rest*(.019*sin(clock*.84)-.063*attentionX)
+  f.turn=rest*(.057*sin(clock*.62)+.216*attentionX*cos(yaw))
+  f.shift=rest*.023*sin(clock*.84)
+  f.relax+=rest*.022*sin(clock*1.26-.45)
+  f.leftEar=rest*.042*sin(clock*1.31)
+  f.rightEar=rest*.037*sin(clock*1.31-.68)
+ }
  if(!action)return f
  if(key==='wake'){
   f.leftEar=sin(t*31)*pulse(0,.08,.18)*.34;f.rightEar=f.leftEar*.77
@@ -108,14 +142,16 @@ function posture(){
 function draw(){
  if(!rig||!visible||document.hidden)return
  lastFrame=posture()
- $('#mascot').style.setProperty('--shade',String(clamp(1-pitch*.72,0,1)))
+ $('#mascot').style.setProperty('--shade',String(clamp(1-abs(pitch)*1.63,0,1)))
  rig.render(lastFrame)
 }
 
 function tick(now){
  handle=0
  if(!visible||document.hidden||!rig||reduced())return
- clock+=max(0,min(.16,(now-prev)*.001));prev=now
+ const dt=max(0,min(.16,(now-prev)*.001))
+ clock+=dt;prev=now
+ follow(dt)
  if(action&&!action.hold&&clock-action.start>=action.duration){
   action=null
  }
@@ -165,8 +201,10 @@ canvas.onpointerdown=e=>{
   Object.assign(action,{hold:true,dx:0,dy:0})
  },350)
 }
+canvas.onpointerleave=()=>{lastInterest=-Infinity}
 canvas.onpointermove=e=>{
- if(!gesture||gesture.id!==e.pointerId)return
+ if(!gesture)return notice(e)
+ if(gesture.id!==e.pointerId)return
  const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
  if(gesture.mode==='hold'){
   if(Math.hypot(dx,dy)>canvas.clientWidth*.23)return stopDrag(true)
@@ -178,7 +216,7 @@ canvas.onpointermove=e=>{
   if(e.pointerType==='touch'&&abs(dy)>abs(dx))return stopDrag(true)
   gesture.mode='turn'
  }
- if(gesture.mode==='turn')turn((dx-gesture.dx)*5.7/canvas.clientWidth,e.pointerType==='mouse'?-(dy-gesture.dy)*2.8/canvas.clientHeight:0)
+ if(gesture.mode==='turn')turn((dx-gesture.dx)*5.7/canvas.clientWidth,-(dy-gesture.dy)*3.5/canvas.clientHeight)
  gesture.dx=dx;gesture.dy=dy
 }
 canvas.onpointerup=e=>{if(e.pointerId===gesture?.id)stopDrag()}
@@ -194,7 +232,10 @@ canvas.onkeydown=e=>{
  const k=e.key
  if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','Enter',' '].includes(k))return
  e.preventDefault()
- if(k==='Home'){
+ if(e.shiftKey&&(k==='ArrowUp'||k==='ArrowDown')){
+  turn(0,k==='ArrowUp'?PI/12:-PI/12)
+  report.textContent='视角 '+Math.round(pitch*180/PI)+' 度'
+ }else if(k==='Home'){
   stopDrag(true)
   action=null;selection=0;noseCount=0;lastNose=-Infinity
   turn(startYaw-yaw,startPitch-pitch)
@@ -234,6 +275,7 @@ if(rig){
   stopDrag(true)
   clearTimeout(releaseTimer)
   action=null;sleeping=false
+  lastInterest=-Infinity;attentionX=attentionY=0
   resetIdle();refresh()
  })
  new IntersectionObserver(([entry])=>{
