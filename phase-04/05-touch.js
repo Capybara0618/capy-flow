@@ -1,37 +1,13 @@
-const $=s=>document.querySelector(s)
-const params=new URLSearchParams(location.search)
-if(params.has('fonts'))for(const [name,weight] of [['Regular','400'],['Medium','500'],['Bold','700']]){
- document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
-}
-const canvas=$('canvas'),scene=$('#scene'),calm=$('#calm'),report=$('#report')
-const reduced=matchMedia('(prefers-reduced-motion:reduce)'),dark=matchMedia('(prefers-color-scheme:dark)')
+// The homepage provides the theme, motion preference and silent player clock.
+const canvas=$('#mascot canvas'),report=$('#response')
 const {PI,sin,cos,min,max,abs}=Math
-const clamp=(v,l,h)=>min(h,max(l,v))
-const views={home:[-.72,.12],front:[0,.1],side:[-PI/2,.12],back:[PI,.18],above:[-.48,.94]}
-const front=[['nose','鼻尖'],['brow','额头'],['leftEar','左耳'],['rightEar','右耳'],['leftCup','耳机'],['belly','肚子'],['leftPaw','前爪'],['leftFoot','脚尖']]
-const back=[['leftShoulder','左肩'],['rightShoulder','右肩'],['back','后背'],['rump','屁股']]
-let rig,expanded=false,visible=true,manual=false,lastFrame,handle,drag,timer,action=null,sleeping=false,noseCount=0,lastNose=-Infinity
-let [yaw,pitch]=views.home,zoom=1,clock=0,prev=performance.now(),idle=0,blinkAt=10,nextIdle=0,showBack=false
-let night=dark.matches
-const still=()=>calm.checked||!rig
-function renderParts(){
- showBack=cos(yaw)<-.18
- const names=showBack?back:front
- $('#parts').replaceChildren(...names.map(([key,text])=>{
-  const b=document.createElement('button')
-  b.dataset.part=key
-  b.textContent=text
-  b.onclick=()=>respond(key)
-  return b
- }))
- $('#pet').textContent=showBack?'顺顺后背':'揉揉额头'
-}
+const startYaw=-.72,startPitch=.12
+let rig,visible=true,lastFrame,handle,gesture,timer,releaseTimer,action=null,sleeping=false,noseCount=0,lastNose=-Infinity
+let yaw=startYaw,pitch=startPitch,clock=0,prev=performance.now(),idle=0,blinkAt=10,nextIdle=0
+const fromBehind=()=>cos(yaw)<-.18
+const isNight=()=>html.classList.contains('night')
 function resetIdle(){
  idle=clock;blinkAt=clock+9+Math.random()*8
-}
-function highlight(){
- for(const b of document.querySelectorAll('[data-part]'))b.classList.toggle('pressed',b.dataset.part===action?.key)
- $('#sleep').textContent=sleeping?'叫醒它':'打个盹'
 }
 const lines={
  nose:['它嗅了嗅，鼻尖轻轻动了一下。','又来？它往后缩了缩。','好啦，先让它把鼻子藏一会儿。'],
@@ -50,12 +26,12 @@ for(const side of ['left','right']){
  })
 }
 function respond(key,auto=false){
- if(!key)return
- if(sleeping)key='wake'
- if(key==='deck'){
-  report.textContent='随身听稳稳放着。点鼻尖试试。'
+ if(!key||key==='deck')return
+ if(key==='play'){
+  if(!$('#hardware').hidden)$('#hardware').click()
   return
  }
+ if(sleeping)key='wake'
  if(!lines[key])return
  if(!auto&&action?.hold)stopDrag(true)
  if(key==='nose'){
@@ -66,48 +42,40 @@ function respond(key,auto=false){
  sleeping=key==='sleep'
  const duration=({wake:1.55,sleep:1.9,rub:1.85,stroke:1.85,nose:[0,.84,1.12,1.95][noseCount]})[key]||1.18
  action={key,start:clock,duration,side:key.startsWith('right')?-1:1,count:noseCount,auto}
- report.textContent=key==='nose'?lines.nose[noseCount-1]:lines[key]
- resetIdle();highlight()
+ if(!auto)report.textContent=key==='nose'?lines.nose[noseCount-1]:lines[key]
+ resetIdle()
+ clearTimeout(releaseTimer)
+ if(reduced())releaseTimer=setTimeout(()=>{action=null;draw()},850)
  draw()
 }
-function setView(name){
- if(!views[name])return
- stopDrag(true)
- ;[yaw,pitch]=views[name]
- zoom=1
- for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed',String(b.dataset.view===name))
- $('#still').dataset.angle=name
- action=null;sleeping=false;noseCount=0;lastNose=-Infinity
- renderParts()
- resetIdle();highlight()
- report.textContent=still()?'选择一个部位，看看它会怎么回应。':showBack?'现在可以碰到它的肩膀和后背了。':'轻点鼻尖，或按住额头慢慢揉。'
- draw()
-}
+
 function turn(dx,dy){
- if(still())return
- yaw+=dx;pitch=clamp(pitch+dy,-.29,1.12)
- for(const b of document.querySelectorAll('[data-view]'))b.setAttribute('aria-pressed','false')
- if(showBack!==(cos(yaw)<-.18)){
-  renderParts()
+ const back=fromBehind()
+ yaw+=dx
+ pitch=clamp(pitch+dy,-.29,1.12)
+ if(back!==fromBehind()){
+  selection=0
+  noseCount=0;lastNose=-Infinity
   action=null
-  report.textContent=showBack?'转到背后了，点点左肩或右肩。':'回到前面了，可以摸摸鼻子。'
  }
- resetIdle();draw()
+ resetIdle()
+ draw()
 }
 function posture(){
  const key=action?.key
- const t=action?clamp((clock-action.start)/action.duration,0,1):0
+ const fixedPose=key?.endsWith('Ear') ? .33 : .44
+ const t=reduced()?fixedPose:action?clamp((clock-action.start)/action.duration,0,1):0
  const smooth=v=>{v=clamp(v,0,1);return v*v*(3-2*v)}
  const pulse=(delay=0,up=.3,down=.52)=>smooth((t-delay)/up)*(1-smooth((t-down)/(1-down)))
- const soft=still()
- const a=soft?0:pulse()
+ const soft=reduced()
+ const a=pulse()
  const sign=action?.side||1
  const sleepy=sleeping?(soft?1:key==='sleep'?smooth(t):1):key==='wake'&&!soft?1-smooth(t*2.3):0
  const cycle=clock%5.2
- const f={yaw,pitch,zoom,night,breath:soft?0:.052*smooth(cycle<2.2?cycle/2.2:(5.2-cycle)/3),
+ const f={yaw,pitch,zoom:1,night:isNight(),reel:soft?0:elapsed*110*PI/180,breath:soft?0:.052*smooth(cycle<2.2?cycle/2.2:(5.2-cycle)/3),
   nod:sleepy*.41,turn:0,tilt:-sleepy*.097,lean:0,hug:0,guard:0,sniff:0,relax:-sleepy*.08,
   leftEar:0,rightEar:0,leftCup:0,rightCup:0,leftFoot:0,rightFoot:0,leftPaw:0,rightPaw:0}
- if(!action||soft)return f
+ if(!action)return f
  if(key==='wake'){
   f.leftEar=sin(t*31)*pulse(0,.08,.18)*.34;f.rightEar=f.leftEar*.77
   f.nod-=pulse(.18,.31,.54)*.15;f.leftPaw=f.rightPaw=pulse(.21,.32,.66)
@@ -133,26 +101,26 @@ function posture(){
  else if(key==='back'||key==='stroke'){f.lean=-.08*a;f.tilt=.106*a}
  if(action.hold||action.release){
   const amount=action.release?1-smooth(t):1
-  f.turn=action.dx*.23*amount;f.tilt=-action.dx*.155*amount;f.nod=(action.dy*.11-.08)*amount;f.lean=(showBack?-.062:.078)*amount
+  f.turn=action.dx*.23*amount;f.tilt=-action.dx*.155*amount;f.nod=(action.dy*.11-.08)*amount;f.lean=(fromBehind()?-.062:.078)*amount
  }
  return f
 }
 function draw(){
  if(!rig||!visible||document.hidden)return
  lastFrame=posture()
- $('#shadow').style.opacity=String(clamp(1-pitch*.72,0,1))
+ $('#mascot').style.setProperty('--shade',String(clamp(1-pitch*.72,0,1)))
  rig.render(lastFrame)
 }
+
 function tick(now){
  handle=0
- if(!visible||document.hidden||!rig||calm.checked)return
+ if(!visible||document.hidden||!rig||reduced())return
  clock+=max(0,min(.16,(now-prev)*.001));prev=now
  if(action&&!action.hold&&clock-action.start>=action.duration){
-  action=null;highlight()
-  if(!sleeping)report.textContent=showBack?'它又安静下来了。试试碰一边肩膀。':'它正闭着眼睛，肚子慢慢起伏。'
+  action=null
  }
- if(!action&&!sleeping&&!drag){
-  if(clock-idle>(night?33:55))respond('sleep',true)
+ if(!action&&!sleeping&&!gesture){
+  if(mode!=='playing'&&clock-idle>(isNight()?33:55))respond('sleep',true)
   else if(clock>blinkAt){
    const start=idle
    respond(['leftEar','rightFoot','rightEar','leftPaw'][nextIdle++%4],true)
@@ -167,130 +135,107 @@ function refresh(){
  prev=performance.now()
  if(visible&&!document.hidden){
   draw()
-  if(!still())handle=requestAnimationFrame(tick)
+  if(!reduced()&&rig)handle=requestAnimationFrame(tick)
  }
 }
 function stopDrag(cancel=false){
  clearTimeout(timer)
- const last=drag;drag=null
+ const last=gesture;gesture=null
  if(!last)return
  if(canvas.hasPointerCapture(last.id))canvas.releasePointerCapture(last.id)
  if(last.mode==='hold'){
   if(action?.hold){
    action.hold=false;action.release=true;action.start=clock;action.duration=.6
-   report.textContent='松开手，它慢慢靠了回去。'
   }
  }else if(!cancel&&last.mode==='tap')respond(last.hit)
 }
 canvas.onpointerdown=e=>{
- if(!e.isPrimary||e.button!==0||!rig)return
+ if(!e.isPrimary){stopDrag(true);return}
+ if(e.button!==0||!rig||!lastFrame)return
  stopDrag(true)
  canvas.setPointerCapture(e.pointerId)
  const hit=rig.sample(lastFrame,e.clientX,e.clientY)
- drag={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,mode:'tap',hit}
+ if(!hit){canvas.releasePointerCapture(e.pointerId);return}
+ gesture={id:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,mode:'tap',hit}
  resetIdle()
- if(!still()&&hit&&hit!=='deck'&&!sleeping)timer=setTimeout(()=>{
-  if(drag?.mode!=='tap')return
-  drag.mode='hold'
-  respond(showBack?'stroke':'rub')
+ if(!reduced()&&hit!=='deck'&&hit!=='play'&&!sleeping)timer=setTimeout(()=>{
+  if(gesture?.mode!=='tap')return
+  gesture.mode='hold'
+  respond(fromBehind()?'stroke':'rub')
   Object.assign(action,{hold:true,dx:0,dy:0})
  },350)
 }
 canvas.onpointermove=e=>{
- if(!drag||drag.id!==e.pointerId)return
- const dx=e.clientX-drag.x,dy=e.clientY-drag.y
- if(drag.mode==='hold'){
+ if(!gesture||gesture.id!==e.pointerId)return
+ const dx=e.clientX-gesture.x,dy=e.clientY-gesture.y
+ if(gesture.mode==='hold'){
   if(Math.hypot(dx,dy)>canvas.clientWidth*.23)return stopDrag(true)
   if(action?.hold){action.dx=clamp(dx/48,-1,1);action.dy=clamp(dy/48,-1,1)}
   return
  }
- if(drag.mode==='tap'&&Math.hypot(dx,dy)>=8){
+ if(gesture.mode==='tap'&&Math.hypot(dx,dy)>=8){
   clearTimeout(timer)
-  if(still()||(!expanded&&e.pointerType==='touch'&&abs(dy)>abs(dx)))return stopDrag(true)
-  drag.mode='turn'
+  if(e.pointerType==='touch'&&abs(dy)>abs(dx))return stopDrag(true)
+  gesture.mode='turn'
  }
- if(drag.mode==='turn')turn((dx-drag.dx)*5.7/canvas.clientWidth,(expanded||e.pointerType==='mouse')?-(dy-drag.dy)*2.8/canvas.clientHeight:0)
- drag.dx=dx;drag.dy=dy
+ if(gesture.mode==='turn')turn((dx-gesture.dx)*5.7/canvas.clientWidth,e.pointerType==='mouse'?-(dy-gesture.dy)*2.8/canvas.clientHeight:0)
+ gesture.dx=dx;gesture.dy=dy
 }
-canvas.onpointerup=e=>{if(e.pointerId===drag?.id)stopDrag()}
-canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===drag?.id)stopDrag(true)}
+canvas.onpointerup=e=>{if(e.pointerId===gesture?.id)stopDrag()}
+canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===gesture?.id)stopDrag(true)}
 canvas.oncontextmenu=e=>e.preventDefault()
-let sceneScroll=0
-function enlarge(open){
- stopDrag(true)
- if(open)sceneScroll=window.scrollY
- expanded=open;zoom=1
- if(open)scene.append($('#report'),$('#parts'))
- else $('#interact').prepend($('#report'),$('#parts'))
- document.body.classList.toggle('large',open)
- for(const el of document.querySelectorAll('header,.intro,#interact,footer'))el.inert=open
- $('#expand').setAttribute('aria-expanded',String(open))
- $('#expand span').textContent=open?'返回':'凑近看看'
- $('#zoom').hidden=!open||!rig
- if(open)canvas.focus({preventScroll:true})
- else{
-  $('#expand').focus({preventScroll:true})
-  scrollTo(0,sceneScroll)
- }
- resize()
+
+// A single focus stop for the whole animal, with no visible controls.
+let selection=0
+const faceKeys=[['nose','鼻尖'],['brow','额头'],['leftEar','左耳'],['rightEar','右耳'],['leftCup','左耳机'],['rightCup','右耳机'],['belly','肚子'],['leftPaw','左前爪'],['rightPaw','右前爪'],['leftFoot','左脚'],['rightFoot','右脚']]
+const rearKeys=[['back','后背'],['leftShoulder','左肩'],['rightShoulder','右肩'],['rump','臀部']]
+const positions=()=>fromBehind()?rearKeys:faceKeys
+canvas.onkeydown=e=>{
+ const k=e.key
+ if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Home','Enter',' '].includes(k))return
+ e.preventDefault()
+ if(k==='Home'){
+  stopDrag(true)
+  action=null;selection=0;noseCount=0;lastNose=-Infinity
+  turn(startYaw-yaw,startPitch-pitch)
+ }else if(k==='ArrowLeft'||k==='ArrowRight'){
+  turn(k==='ArrowRight'?PI/8:-PI/8,0)
+  report.textContent=fromBehind()?'背面':'正面或侧面'
+ }else if(k==='ArrowUp'||k==='ArrowDown'){
+  const list=positions()
+  selection=(selection+(k==='ArrowDown'?1:-1)+list.length)%list.length
+  report.textContent=list[selection][1]
+ }else if(!e.repeat)respond(positions()[selection][0])
 }
+canvas.onclick=e=>{if(e.detail===0&&!e.pointerType)respond(positions()[selection][0])}
 function resize(){
  const side=Math.round(min(canvas.clientWidth*min(devicePixelRatio,1.5),900))
  if(!side)return
  if(canvas.width!==side)canvas.width=canvas.height=side
  draw()
 }
-function magnify(d){zoom=clamp(zoom+d,.75,1.45);draw()}
-$('#in').onclick=()=>magnify(.1)
-$('#out').onclick=()=>magnify(-.1)
-$('#expand').onclick=()=>enlarge(!expanded)
-document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&expanded){enlarge(false);return}
- if(e.target!==canvas)return
- if(e.key.startsWith('Arrow')){
-  e.preventDefault()
-  if(!still())turn(({ArrowLeft:-.2,ArrowRight:.2})[e.key]||0,({ArrowUp:.16,ArrowDown:-.16})[e.key]||0)
-  else setView(e.key==='ArrowLeft'?'front':'back')
- }else if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!e.repeat)respond(showBack?'back':'nose')}
- else if(e.key==='Home'){e.preventDefault();setView('home')}
- else if(expanded&&['+','=','-'].includes(e.key))magnify(e.key==='-'?-.1:.1)
-})
-for(const b of document.querySelectorAll('[data-view]'))b.onclick=()=>setView(b.dataset.view)
-$('#sleep').onclick=()=>respond('sleep')
-$('#pet').onclick=()=>respond(showBack?'stroke':'rub')
-function theme(on){
- night=on;document.documentElement.classList.toggle('night',night)
- $('#theme').setAttribute('aria-pressed',String(on));draw()
-}
-$('#theme').onclick=()=>{manual=true;theme(!night)}
-dark.onchange=()=>{if(!manual)theme(dark.matches)}
-function preference(){
- stopDrag(true)
- action=null;sleeping=false;lastNose=-Infinity
- resetIdle();highlight()
- report.textContent=still()?'已停用连续动作，可以切换视角。':'它正闭着眼睛，肚子慢慢起伏。'
- $('#tips').textContent=still()?'选择视角查看静态姿势，点下部位查看文字反馈。':'左右拖动转身，轻点身体试试。按住约 350 毫秒后小幅来回移动，就能持续抚摸。'
- refresh()
-}
-calm.onchange=preference
-reduced.onchange=()=>{calm.checked=reduced.matches;preference()}
 function fallback(){
+ stopDrag(true)
+ cancelAnimationFrame(handle)
+ clearTimeout(releaseTimer)
  rig=null
- canvas.hidden=$('#shadow').hidden=$('#expand').hidden=true
- $('#still').hidden=false
- if(expanded)enlarge(false)
- $('[data-view=above]').hidden=true
- $('#note').textContent='当前设备使用静态参考图'
- calm.checked=true;calm.disabled=true
- setView('home');preference()
+ $('#mascot').hidden=true
+ $('#stage').classList.remove('live')
 }
-calm.checked=reduced.matches
-theme(night)
-try{if(!params.has('still'))rig=makeCapy(canvas)}catch(err){console.warn('无法初始化三维试样',err)}
+try{if(!params.has('still'))rig=makeCapy(canvas)}catch(err){console.warn('保留首页原画',err)}
 if(rig){
  canvas.addEventListener('webglcontextlost',fallback)
- setView('home');resize();preference()
+ $('#mascot').hidden=false
+ resize()
+ $('#stage').classList.add('live')
  new ResizeObserver(resize).observe(canvas)
+ new MutationObserver(draw).observe(html,{attributes:true,attributeFilter:['class']})
+ calm.addEventListener('change',()=>{
+  stopDrag(true)
+  clearTimeout(releaseTimer)
+  action=null;sleeping=false
+  resetIdle();refresh()
+ })
  new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting
   if(!visible)stopDrag(true)
@@ -300,4 +245,5 @@ if(rig){
   if(document.hidden)stopDrag(true)
   refresh()
  })
-}else fallback()
+ resetIdle();refresh()
+}

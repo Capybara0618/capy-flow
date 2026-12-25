@@ -29,8 +29,13 @@ if(['Regular','Medium','Bold'].every(s=>fs.existsSync(path.join(__dirname,'Resou
    const down=async()=>{
     await p.evaluate(()=>document.querySelector('#reading').scrollIntoView())
     await advance(350)
+    await p.waitForFunction(()=>away,null,{polling:30})
    }
-   const up=async()=>{await p.evaluate(()=>scrollTo(0,0));await advance(60)}
+   const up=async()=>{
+    await p.evaluate(()=>scrollTo(0,0))
+    await advance(60)
+    await p.waitForFunction(()=>!away,null,{polling:30})
+   }
    const value=async()=>Number(await p.inputValue('#wave input'))
    const at=async sel=>await p.locator(sel).boundingBox()
    await p.clock.install({time:new Date('2026-12-24T08:00:00Z')})

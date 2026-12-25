@@ -62,6 +62,7 @@ function makeCapy(canvas){
    int id=part;
    if(part==4&&material==2&&p.z>.82)id=5;
    if(part==4&&p.z<-.18)id=2;
+   if(part==16&&q.x>.78&&q.y> -1.04&&abs(q.z)<.44)id=17;
    if(part==1&&q.z<-.14)id=q.y<-.37?3:q.y>.02?(q.x>0.?14:15):2;
    color=vec4(float(id)/255.,0.,0.,1.);return;
   }
@@ -208,7 +209,7 @@ function makeCapy(canvas){
  const stitch=tube('eye',t=>[(t-.5)*.24,-.016*sin(t*PI),-.011*(2*t-1)**2],.026)
  const line=tube('mouth',t=>[.005*sin(t*PI),-.145*t,-.009*t],.012)
  const fur=[.827,.555,.32],ink=[.13,.095,.079],pad=[.20,.167,.145],gold=[1,.696,.085],yellow=[1,.785,.134],cream=[.99,.858,.661]
- const parts=['','belly','back','rump','brow','nose','leftEar','rightEar','leftCup','rightCup','leftPaw','rightPaw','leftFoot','rightFoot','leftShoulder','rightShoulder','deck']
+ const parts=['','belly','back','rump','brow','nose','leftEar','rightEar','leftCup','rightCup','leftPaw','rightPaw','leftFoot','rightFoot','leftShoulder','rightShoulder','deck','play']
  let pick=false,part=''
  function draw(mesh,m,color,kind=0){
   gl.uniformMatrix4fv(u.model,false,m)
@@ -217,7 +218,7 @@ function makeCapy(canvas){
   gl.bindVertexArray(mesh.vao);gl.drawElements(gl.TRIANGLES,mesh.count,gl.UNSIGNED_INT,0)
  }
  const box=(m,h,r,col)=>draw(roundBox(h,r),m,col)
- function tape(){
+ function tape(angle){
   part='deck'
   box(tr(0,-1.47,0),[1.23,.5,.795],.126,yellow)
   box(tr(0,-1.47,.779),[1.13,.425,.033],.027,gold)
@@ -230,8 +231,10 @@ function makeCapy(canvas){
    for(const [r,c,z] of [[.19,ink,.879],[.163,cream,.89],[.101,pad,.902]]){
     draw(disk,mat(tr(s*.42,-1.49,z),rx(PI/2),sc(r,.012,r)),c)
    }
-   for(let j=0;j<6;j++)draw(sphere,mat(tr(s*.42,-1.49,.914),rz(j*PI/3),tr(.089,0,0),sc(.018,.013,.006)),cream)
-   draw(disk,mat(tr(.91,-.917,.24*s),sc(.145,.061,.147)),ink)
+   for(let j=0;j<6;j++)draw(sphere,mat(tr(s*.42,-1.49,.914),rz(j*PI/3-angle),tr(.089,0,0),sc(.018,.013,.006)),cream)
+   part='play'
+   draw(disk,mat(tr(.975,-.917,.24*s),sc(.158,.064,.167)),ink)
+   part='deck'
   }
   draw(disk,mat(tr(1.325,-1.54,.21),rz(PI/2),sc(.069,.112,.069)),ink)
  }
@@ -243,7 +246,7 @@ function makeCapy(canvas){
   gl.uniformMatrix4fv(u.view,false,view)
   gl.uniform2f(u.scale,unit*canvas.height/canvas.width,unit)
   gl.uniform1i(u.picking,pick);gl.uniform1i(u.night,night)
-  tape()
+  tape(f.reel)
   const shift=f.shift||0,rise=f.breath||0
   const torso=mat(tr(shift,-.087+rise*.4,-.04),rx(-.111))
   part='belly'
@@ -278,7 +281,7 @@ function makeCapy(canvas){
     const jack=mat(headphone,tr(.185,-.407,0))
     draw(disk,mat(jack,sc(.051,.081,.051)),ink)
     const start=pos(jack,[0,-.07,0]),end=[1.435,-1.54,.21]
-    const bends=[start,add(start,[.23,-.64,.06]),[2.08+f.tilt*.2,-1.85,.49],[1.76,-1.89,.21],[1.513,-1.888,.21],[1.58,-1.54,.21],end]
+    const bends=[start,add(start,[.13,-.64,-.18]),[1.99+f.tilt*.2,-1.76,-.38],[1.85,-1.89,-.18],[1.513,-1.888,.21],[1.58,-1.54,.21],end]
     const path=t=>{
      const i=t<.5?0:3,a=t*2-i/3,b=1-a
      return [0,1,2].map(k=>b*b*b*bends[i][k]+3*b*b*a*bends[i+1][k]+3*b*a*a*bends[i+2][k]+a*a*a*bends[i+3][k])

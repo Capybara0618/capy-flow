@@ -5,13 +5,14 @@ if(params.has('fonts'))for(const [name,weight] of [['Regular','400'],['Medium','
  document.fonts.add(new FontFace('Yuan','url(../tools/ResourceHanRoundedCN-'+name+'.ttf)',{weight}))
 }
 const phone=matchMedia('(max-width:760px)'),dark=matchMedia('(prefers-color-scheme:dark)'),calm=matchMedia('(prefers-reduced-motion:reduce)')
-const home=$('#origin'),dot=$('#dot'),wave=$('#wave'),seek=$('#wave input'),deck=$('#deck'),slider=$('#progress input'),badge=$('#compact'),dialog=$('dialog')
+const home=$('#origin'),dot=$('#dot'),wave=$('#wave'),seek=$('#wave input'),deck=$('#deck'),slider=$('#progress input'),badge=$('#compact'),dialog=$('dialog[aria-labelledby=guide]')
 const toggles=document.querySelectorAll('[data-toggle]'),spools=document.querySelectorAll('.reel,.tape i')
 const times=[210,240,184,202,192]
 let mode='idle',index=0,elapsed=0,stamp=0,frame=0,flight=null,geometry,away=false,folded=false,drag=null,transition,manualTheme=false
 const duration=()=>times[index]
-const reduced=()=>$('#reduce').checked
-const moving=()=>mode==='playing'&&!document.hidden&&!dialog.open
+let prefersReduced=calm.matches
+const reduced=()=>$('#reduce')?.checked??prefersReduced
+const moving=()=>mode==='playing'&&!document.hidden&&!dialog?.open
 const hasProgress=()=>['playing','paused','wait'].includes(mode)
 const fmt=t=>[Math.floor(t/60),Math.floor(t%60)].map(n=>String(n).padStart(2,'0')).join(':')
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v))
@@ -65,7 +66,7 @@ function position(){
 function fly(to){
  if(reduced()||away||scrollY+parseFloat(getComputedStyle(html).getPropertyValue('--head'))>geometry.y){flight=null;return}
  const from=flight?.current??(1-to)
- flight={from,current:from,to,age:0,ms:(to?420:320)*($('#slow').checked?4:1)}
+ flight={from,current:from,to,age:0,ms:(to?420:320)*($('#slow')?.checked?4:1)}
 }
 function sync(){
  const active=hasProgress(),playing=mode==='playing'
@@ -198,13 +199,19 @@ deck.onlostpointercapture=e=>{
 }
 window.onresize=()=>{drag=null;deck.style.left=deck.style.top='';buildWave();measure()}
 document.onvisibilitychange=()=>{flight=null;paint();run()}
-$('#reduce').checked=calm.matches
-calm.onchange=()=>{$('#reduce').checked=calm.matches;reduce()}
 function reduce(){flight=null;transition?.cancel();paint()}
-$('#reduce').onchange=reduce
-$('#settings').onclick=()=>{flight=null;paint();dialog.showModal();run()}
-$('#close').onclick=()=>dialog.close()
-dialog.onclose=run
+calm.onchange=e=>{
+ prefersReduced=e.matches
+ if(dialog)$('#reduce').checked=prefersReduced
+ reduce()
+}
+if(dialog){
+ $('#reduce').checked=calm.matches
+ $('#reduce').onchange=reduce
+ $('#settings').onclick=()=>{flight=null;paint();dialog.showModal();run()}
+ $('#close').onclick=()=>dialog.close()
+ dialog.onclose=run
+}
 function scenario(name){
  dialog.close()
  flight=null;folded=false
