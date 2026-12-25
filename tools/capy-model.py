@@ -288,8 +288,13 @@ for s in (-1,1):
 body.data.remesh_voxel_size=.021
 B.ops.object.voxel_remesh()
 smooth(3)
-# Press fine toe furrows into the mesh, fading out before each wrist.
-def toe_folds(vertices):
+# Two shallow arcs meet under the nose. Share their height between the
+# sculpt and the coat so the colour stays on the underside of each pad.
+def lip_edge(width):
+ u=np.clip(width/.318,0,1)
+ return 3.424-.071*(4*u*(1-u))+.036*u*u
+
+def sculpt_folds(vertices):
  coords=np.empty((len(vertices),3),'f')
  vertices.foreach_get('co',coords.ravel())
  a,b,z=coords.T
@@ -298,18 +303,25 @@ def toe_folds(vertices):
  x=np.abs(dx)
  near=(dx>0)
  def gauss(v):return np.exp(-v*v)
- # Round the two lip pads towards one another. Follow the indentation into
- # the lower lip: the centre recedes, the fleshy edges either side sit forward.
- front=np.clip((-b-1.29)/.40,0,1)
+ # Square off the front plane below the nostrils. Carry its width down
+ # towards the chin and let each lip roll back underneath on its own arc.
+ front=np.clip((-b-1.295)/.364,0,1)
  front=front*front*(3-2*front)
  width=np.abs(a)
- bowl=gauss((z-3.398)/.088)
- pillows=gauss((width-.155)/.152)*gauss((z-3.591)/.20)
- channel=gauss(a/(.038+.031*bowl))*gauss(((z-3.68)/.287)**2)
- fork=gauss((z-3.404+.372*width)/.037)*gauss(width/.134)
- recess=bowl*gauss(a/.123)
- b+=front*(.039*channel+.032*fork+.073*recess-.065*pillows)
- z+=front*(.038*recess-.022*pillows)
+ plane=gauss(((z-3.651)/.249)**2)
+ corners=gauss((width-.298)/.168)*gauss((z-3.526)/.171)
+ a+=front*.043*a*corners
+ width=np.abs(a)
+ height=z-lip_edge(width)
+ roll=gauss((width-.141)/.144)
+ pad=roll*gauss((height-.153)/.196)
+ bend=gauss((z-3.646)/.187)*gauss(a/.269)
+ valley=gauss(a/.033)*gauss(((z-3.681)/.273)**2)
+ crease=gauss(height/.057)*gauss((width/.278)**2)
+ b-=front*(.013*corners+.068*pad+.041*bend+.015*plane*gauss(a/.36))
+ tuck=gauss(a/.094)*gauss((z-3.405)/.085)
+ b+=front*(.028*valley+.015*crease+.032*tuck)
+ z-=front*(.034*pad+.007*corners-.011*tuck)
  # Leave the nostril cavity open and lift the bottom rim just enough to catch light.
  rim=gauss((width-nose_x)/.112)*gauss((z-nose_z+.091)/.043)
  b-=.018*front*rim
@@ -322,7 +334,7 @@ def toe_folds(vertices):
  b+=pinch*cos(twist)
  z+=pinch*.57
  vertices.foreach_set('co',coords.ravel())
-toe_folds(body.data.vertices)
+sculpt_folds(body.data.vertices)
 body.data.update()
 body.data.materials.clear()
 body.data.materials.append(caramel)
@@ -344,9 +356,9 @@ for s in (-1,1):
  for tip in (eye[0],eye[-1]):ell('Rounded stitch',tip,(.0265,)*3,details,stitch,steps=16)
 # Follow the furrow to its lower end. Taper the embroidery into the hollow.
 seam=[]
-for z in np.linspace(3.906,3.409,29):
- seam.append((0,face_depth(0,z)-.009,z))
-mouth=strand('Muzzle stitch',seam,.0095,cocoa)
+for z in np.linspace(3.912,3.419,29):
+ seam.append((0,face_depth(0,z)-.005,z))
+mouth=strand('Muzzle stitch',seam,.0075,cocoa)
 for i,pt in enumerate(mouth.data.splines[0].bezier_points):
  pt.radius=.42+.65*sin(pi*(i/28)**1.7)**.48
 # Brushed headphone caps and reel rims share a radial tangent field. The glTF
@@ -492,7 +504,6 @@ def render(label,prefix,width=840,samples=None):
  if samples:scene.cycles.samples=samples
  scene.render.filepath=str(root/(prefix+label.lower()+'.png'))
  B.ops.render.render(write_still=True)
-
 # Vertex pigmentation and short, crimped wool. Seeded so each iteration is comparable.
 def norm(v):
  return v/np.maximum(1.e-8,np.linalg.norm(v,axis=-1,keepdims=True))
@@ -502,7 +513,10 @@ def smoothstep(u):
 def markings(p):
  a,b,z=p.T
  x=np.abs(a)
- snout=smoothstep((1.298-np.hypot(x/.566,(z-3.82)/.624))/.62)*smoothstep((-b-1.134)/.392)
+ # Keep the sides almost vertical, fading into warm chin fur beneath the arcs.
+ radius=((x/.463)**3.3+(np.abs(z-3.786)/.595)**3.3)**(1/3.3)
+ snout=smoothstep((1.314-radius)/.629)*smoothstep((-b-1.22)/.312)
+ snout*=.54+.46*smoothstep((z-lip_edge(x)+.155)/.188)
  ear=smoothstep((1.31-np.hypot((x-.649)/.132,(z-4.47)/.144))/.747)*smoothstep((.149-b)/.073)*smoothstep((b+.121)/.076)
  x=a*cos(twist)+b*sin(twist)
  y=b*cos(twist)-a*sin(twist)
@@ -528,10 +542,10 @@ def pigments(p):
  dye=markings(p)
  base=honey+(brown-honey)*dye[:,None]
  lip=smoothstep((-y-1.326)/.261)*smoothstep((z-3.109)/.226)*smoothstep((4.5-z)/.24)
- gap=np.exp(-(x/.049)**2)*smoothstep((4.037-z)/.145)*smoothstep((z-3.345)/.116)
- dimple=np.exp(-((z-3.425+.369*np.abs(x))/.052)**2-(x/.132)**2)
+ gap=np.exp(-(x/.039)**2)*smoothstep((4.037-z)/.145)*smoothstep((z-3.339)/.116)
+ dimple=np.exp(-((z-lip_edge(np.abs(x))+.011)/.059)**2-(x/.142)**2)
  holes=np.exp(-((np.abs(x)-nose_x)/.118)**2-((z-nose_z-.242*(np.abs(x)-nose_x))/.077)**2)
- shadow=np.clip(.254*dye+.387*gap+.309*dimple+.514*holes,0,.788)
+ shadow=np.clip(.237*dye+.371*gap+.354*dimple+.514*holes,0,.788)
  return base*(1-lip*shadow)[:,None]
 coat=me.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
 coat.data.foreach_set('color',np.c_[pigments(P),np.ones(len(P))].astype('f').ravel())
@@ -583,7 +597,7 @@ def wool(count):
  nostril=np.hypot((np.abs(x)-nose_x)/.111,(z-nose_z)/.083)
  clear=smoothstep((1.133-nostril)/.626)*face
  channel=smoothstep((.077-np.abs(x))/.05)*face*smoothstep((3.977-z)/.09)
- trim=(1-.387*face)*(1-.86*clear)*(1-.696*channel)
+ trim=(1-.429*face)*(1-.86*clear)*(1-.49*channel)
  trim*=1-.29*arm_region
  trim*=1-.52*smoothstep((z-4.31)/.25)
  trim*=1-.161*markings(p)
@@ -591,7 +605,7 @@ def wool(count):
  # should not cross the rim and cast stray white lines inside the cavity.
  brow=smoothstep((z-nose_z+.018)/.068)*smoothstep((nose_z+.222-z)/.129)
  brow*=smoothstep((.189-np.abs(np.abs(x)-nose_x))/.088)*smoothstep((-y-1.401)/.192)
- trim*=1-.639*brow
+ trim*=1-.475*brow
  trim=trim[:,None]
  # A dense, short fleece with a sparser layer of longer, curled catch hairs.
  size=trim*rng.uniform(.77,1.24,(count,1))
