@@ -10,7 +10,7 @@
 <div class="steps" role="group" aria-label="切换设计阶段">
 <button aria-pressed="true">六款初稿</button><button aria-pressed="false">最终造型</button><button aria-pressed="false">听歌分镜</button>
 </div>
-<button class="zoom" aria-label="放大设计稿"><img src="../00-capybaras.png" width="1536" height="1024" alt="六种水豚头像的初稿，从写实到像素画"></button>
+<button class="zoom" aria-label="放大设计稿"><img src="../phase-01/00-capybaras.png" width="1536" height="1024" alt="六种水豚头像的初稿，从写实到像素画"></button>
 <figcaption aria-live="polite">01 / 03　第一轮，先看眼睛和鼻子。</figcaption>
 </figure>
 <h2 id="eyes" tabindex="-1"><span>01</span>把眼睛闭上</h2>
@@ -94,7 +94,7 @@
  }
  if(story==='project'){
   const slides=[
-   ['../00-capybaras.png','01 / 03　第一轮，先看眼睛和鼻子。','六种水豚头像的初稿，从写实到像素画'],
+   ['../phase-01/00-capybaras.png','01 / 03　第一轮，先看眼睛和鼻子。','六种水豚头像的初稿，从写实到像素画'],
    ['../phase-02/13-mascot.png','02 / 03　坐上随身听，核对侧面与正面。','戴着耳机坐在黄色随身听上的水豚'],
    ['../phase-02/15-listening.png','03 / 03　抬头、跟拍，再扶一下耳机。','水豚听歌的三格分镜']
   ]

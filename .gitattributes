@@ -2,3 +2,6 @@
 *.png binary
 *.zip binary
 *.svg text eol=lf -diff
+*.webp binary
+*.blend binary
+*.glb binary

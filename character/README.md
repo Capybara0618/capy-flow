@@ -1,6 +1,6 @@
 # 水豚角色设定 01 ｜ 听到最后
 
-2026 年 12 月 25 日 · [头部三视图](02-head.png)与[平地坐姿](04-seated.png)已确认 · [补充视图](index.html)待审　　[建模记忆摘要](记忆摘要.md)　[原始形象](../phase-02/01-day-night.png)　[第六版存档](../model/README.md)
+2026 年 12 月 25 日 · [头部三视图](02-head.png)与[平地坐姿](04-seated.png)已确认 · [补充视图](index.html)待审　　[建模记忆摘要](../memory/CHARACTER.md)　[原始形象](../phase-02/01-day-night.png)　[第六版存档](../model/README.md)
 
 [打开六视图审阅页](index.html) · [本轮预览](10-review.png) · [上一轮对照](07-review.png)
 

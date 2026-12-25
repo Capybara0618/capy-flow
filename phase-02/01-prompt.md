@@ -1,6 +1,6 @@
 # Capy Flow · 2.1 昼夜光照对照图
 
-内置 image_gen 生成，未使用 CLI。[输出](01-day-night.png) · [角色参考](../03-slow-flow.png) · [构图参考](../home-v04/desktop.png)
+内置 image_gen 生成，未使用 CLI。[输出](01-day-night.png) · [角色参考](../phase-01/03-slow-flow.png) · [构图参考](../phase-01/home-v04/desktop.png)
 
 以下是实际使用的完整提示词。
 
