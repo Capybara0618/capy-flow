@@ -2,6 +2,18 @@
 
 浏览样稿可直接打开仓库中的 HTML、SVG 和 PNG。此目录保留制作过程中的脚本，运行出图脚本会覆盖对应编号的画面，建议在单独的工作副本中试验。编号较早的试稿与当前定稿可能不同。
 
+## 水豚 Blender 母版
+
+在仓库根目录执行。生成器使用 Blender 4.5.3 LTS 自带的 Python 与 NumPy。先备份手工修改过的母版，完整运行会重建 model 目录下的同名模型和各角度图片。
+
+```sh
+blender --background --factory-startup --python-exit-code 3 --python tools/capy-model.py -- final
+npm install --no-save --package-lock=false three@0.180.0
+node tools/verify-capy.mjs
+```
+
+把 final 换成 quick 只生成低采样试图 test-hero.png，换成 assets-only 只重建模型。脚本检查身体网格连通性与非流形边，再用 Three.js 的 GLTFLoader 验证导出文件、颜色、五官与配件。使用浏览器打开 [造型审阅](../model/index.html) 对照原画和 Blender 渲染。网页毛发和动作需另行验证。
+
 ## 检查搜索面板
 
 在已安装 Microsoft Edge 和 Node.js 的环境中，从仓库根目录运行以下命令。

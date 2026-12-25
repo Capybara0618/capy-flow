@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>黄金椰猪 · 造型审阅</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf9f6;color:#27231f;font:15px/1.65 system-ui,"Microsoft Yahei",sans-serif}
+main{width:min(94%,1380px);margin:auto;padding:4vh 0}
+header,.bar,nav,footer,figcaption{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+header,.bar,footer,figcaption{justify-content:space-between}
+header{padding-bottom:18px;border-bottom:1px solid #cfc9c1}
+header strong{font-size:18px}header strong:before{content:"";display:inline-block;width:13px;height:13px;background:#f7b719;border-radius:50%;margin-right:9px}
+small,.num{font:12px/1.5 ui-monospace,Consolas,monospace;letter-spacing:1.4px;color:#7b7067}
+a{color:inherit;text-underline-offset:5px}a:hover{color:#995504}
+.bar{margin:28px 0 23px}h1{margin:0;font-size:clamp(25px,3vw,38px);letter-spacing:-.03em}
+nav{gap:4px;background:#edeae4;border-radius:30px;padding:4px}
+button{font:inherit;font-weight:600;border:0;background:transparent;padding:6px 20px;border-radius:25px;cursor:pointer;color:inherit}
+button:hover{background:#ffdf96}button[aria-pressed=true]{color:#fff;background:#302b26}
+section{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.5vw}
+figure{margin:0}figcaption{padding:10px 3px;font-size:16px;font-weight:600}
+.frame{position:relative;isolation:isolate;overflow:hidden;border-radius:20px;display:block;aspect-ratio:.858;background:#f7f4ef}
+img{position:absolute;height:100%;left:50%;transform:translateX(-50%);display:block}
+#ref{top:-2.65%;height:109.5%;transform:translateX(var(--offset,-26.3%));clip-path:inset(0 var(--right,47.3%) 0 var(--left,0%))}
+.frame:after{content:"";position:absolute;inset:0;border:1px solid #402c1112;border-radius:inherit}
+p{margin:16px 0;color:#645b52}
+footer{padding-top:15px;border-top:1px solid #cfc9c1;font-size:14px}
+@media(max-width:760px){main{width:92%}nav{flex:1 0 100%;justify-content:space-between}button{padding:5px 11px}section{grid-template-columns:1fr 1fr;gap:12px}figure:last-child{grid-row:1;grid-column:2}figure:nth-child(2){grid-column:1/-1}figure:nth-child(2) .frame{aspect-ratio:1.45}figcaption{font-size:14px}.num{display:none}.frame{border-radius:13px}footer{gap:8px}header{gap:4px}.bar{margin:20px 0 16px}}
+</style>
+<main>
+<header><strong>黄金椰猪</strong><small>CAPY FLOW　/　MODEL STUDY　01</small></header>
+<div class="bar"><h1>水豚造型审阅</h1>
+<nav aria-label="观察角度">
+<button data-view="hero" aria-pressed="true">首页</button>
+<button data-view="front" aria-pressed="false">正面</button>
+<button data-view="profile" aria-pressed="false">侧面</button>
+<button data-view="rear" aria-pressed="false">背面</button>
+</nav></div>
+<section>
+<figure><a class="frame" href="../phase-02/13-mascot.png"><img id="ref" src="../phase-02/13-mascot.png" alt="已确认的水豚形象"></a><figcaption>定稿原图<span class="num">01 / REFERENCE</span></figcaption></figure>
+<figure><a class="frame" href="02-hero.png"><img id="form" src="02-hero.png" alt="无毛发的素模"></a><figcaption>素模<span class="num">02 / CLAY</span></figcaption></figure>
+<figure><a class="frame" href="03-hero.png"><img id="fur" src="03-hero.png" alt="Blender 毛绒渲染"></a><figcaption>毛绒渲染<span class="num">03 / CYCLES</span></figcaption></figure>
+</section>
+<p aria-live="polite" id="note"></p>
+<footer><a href="01-proportions.svg">查看造型草图 ↗</a><span>点击图片查看完整画面　·　毛绒图为 Blender 离线效果</span><a href="Capy-Flow.blend" download>下载 Blender 母版 ↓</a></footer>
+</main>
+<script>
+const views = {
+  hero: ['13-mascot',27.7,0,47.3,'首页视角　·　对照鼻尖的高度、前爪的落点和头梁下方的间隙。'],
+  front: ['13-mascot',76.2,52.6,0,'正面　·　对照鼻口宽度、闭眼线和两只耳朵。'],
+  profile: ['14-side-back',25.4,0,52.9,'侧面　·　观察额头到鼻尖的弧度，以及下巴与肩膀的衔接。'],
+  rear: ['14-side-back',69.5,47.1,0,'背面　·　观察头颈到背部、臀部的连续轮廓。']
+};
+function swap(id,path) {
+  const image = document.getElementById(id);
+  image.src = path;
+  image.parentElement.href = path;
+}
+function show(view) {
+  const [name,offset,left,right,note] = views[view];
+  document.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.dataset.view === view)));
+  const ref = document.getElementById('ref');
+  ref.style.cssText = '--offset:-'+offset+'%;--left:'+left+'%;--right:'+right+'%';
+  swap('ref','../phase-02/'+name+'.png');
+  swap('form','02-'+view+'.png');
+  swap('fur','03-'+view+'.png');
+  document.getElementById('note').textContent = note+'　模型中的随身听与水豚保持固定夹角，原画的各视图略有差异。';
+}
+document.querySelectorAll('button').forEach(b => b.onclick = () => show(b.dataset.view));
+show('hero');
+</script>
+</html>
