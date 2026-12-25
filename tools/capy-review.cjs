@@ -14,20 +14,20 @@ async function review() {
     await page.goto(pathToFileURL(path.join(root, 'index.html')).href);
     for (const width of [1300, 390]) {
       await page.setViewportSize({ width, height: 880 });
-      for (const view of ['hero', 'nose', 'paws', 'front', 'profile', 'rear']) {
-        const source = ['nose', 'paws'].includes(view) ? 'hero' : view;
+      for (const view of ['hero', 'nose', 'face', 'coat', 'paws', 'front', 'profile', 'rear']) {
+        const source = view === 'face' ? 'front' : ['nose', 'coat', 'paws'].includes(view) ? 'hero' : view;
         const angle = page.locator('[data-view="' + view + '"]');
         await angle.click();
         await page.evaluate(() => Promise.all([...document.images].map(img => img.decode())));
         assert.equal(await angle.getAttribute('aria-pressed'), 'true');
         assert.equal(await page.locator('#fur').getAttribute('src'), '03-' + source + '.png');
-        for (const prefix of ['02-', 'v2-']) {
+        for (const prefix of ['02-', 'v3-']) {
           await page.locator('#compare').click();
           await page.locator('#form').evaluate(img => img.decode());
           assert.equal(await page.locator('#form').getAttribute('src'), prefix + source + '.png');
           assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         }
-        const previews = { hero: '04-comparison', nose: '05-muzzle', paws: '06-paws' };
+        const previews = { hero: '04-comparison', nose: '05-muzzle', paws: '06-paws', face: '07-face', coat: '08-coat' };
         if (width === 1300 && previews[view]) {
           await page.mouse.move(0, 0);
           await page.locator('section').screenshot({ path: path.join(root, previews[view] + '.png') });
@@ -35,7 +35,7 @@ async function review() {
       }
     }
     assert.deepEqual(errors, []);
-    console.log('Verified 4 angles, 2 close-ups and both comparisons on desktop and mobile.');
+    console.log('Verified 4 angles, 4 close-ups and both comparisons on desktop and mobile.');
   } finally {
     await browser.close();
   }

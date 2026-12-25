@@ -17,7 +17,7 @@ scene.render.image_settings.file_format='PNG'
 scene.render.use_file_extension=True
 scene.view_settings.view_transform='AgX'
 scene.view_settings.look='AgX - Medium High Contrast'
-scene.view_settings.exposure=.415
+scene.view_settings.exposure=.346
 scene.render.threads_mode='FIXED'
 scene.render.threads=10
 scene.world=B.data.worlds.new('Studio • diffuse fill')
@@ -61,25 +61,27 @@ def grain(m,freq,strength,depth):
  bump.location=(-240,-340)
  l.new(tex.outputs['Fac'],bump.inputs['Height'])
  l.new(bump.outputs[0],n['Principled BSDF'].inputs['Normal'])
-caramel=mat('Caramel • undercoat',(.66,.334,.102),.84,0,.096)
+caramel=mat('Caramel • undercoat',(.66,.334,.102),.878,0,.04)
+caramel.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.17
 clay=mat('Porcelain • form inspection',(.625,.58,.51),.76)
-cocoa=mat('Paw embroidery',(.092,.039,.022),.83)
-coffee=mat('Nostril • velvet',(.028,.009,.003),.98)
+cocoa=mat('Paw embroidery',(.029,.009,.004),.94)
+coffee=mat('Nostril • velvet',(.018,.0048,.0016),.98)
 coffee.node_tree.nodes['Principled BSDF'].inputs['Specular IOR Level'].default_value=.085
 stitch=mat('Black embroidery',(.013,.007,.004),.72)
-leather=mat('Headband • leather',(.016,.012,.01),.51,0,.075)
+grain(stitch,38,.31,.007)
+leather=mat('Headband • leather',(.01,.007,.005),.589,0,.043)
 rubber=mat('Ear cushion • charcoal',(.014,.011,.01),.64)
 shell=mat('Graphite • satin',(.042,.035,.03),.347,.36)
 ebony=mat('Cable • soft black',(.009,.007,.006),.45)
-brass=mat('Champagne gold',(.966,.482,.042),.28,.82)
+brass=mat('Champagne gold',(.988,.438,.039),.385,.93)
 chrome=mat('Champagne silver',(.68,.57,.442),.26,.88)
-yellow=mat('Marigold • casing',(1,.56,.009),.301,.1)
+yellow=mat('Marigold • casing',(1,.559,.002),.288,.089)
 ochre=mat('Casing • groove',(.354,.113,.003),.45,.25)
 cream=mat('Ivory spool',(.92,.79,.586),.39)
-walnut=mat('Tape window',(.078,.056,.042),.26,.25)
+walnut=mat('Tape window',(.041,.026,.017),.29,.12)
 paper=mat('Warm infinity',(.78,.741,.67),.87)
 for m in (leather,rubber):grain(m,75,.45,.025)
-grain(caramel,243,.56,.016)
+grain(caramel,197,.43,.011)
 def surface(name,verts,faces,c,m=None):
  mesh=B.data.meshes.new(name)
  mesh.from_pydata(verts,[],faces)
@@ -185,10 +187,10 @@ body=seated('Torso',[
  (0,.133,3.688,.243,.324)],'z',.981)
 # Flatten the chin and carry the bridge forward to a short, broad nose plate.
 loft('Cranium + broad muzzle',[
- (0,-1.803,3.757,.027,.057),(0,-1.769,3.743,.186,.229),
- (0,-1.687,3.739,.378,.374),(0,-1.542,3.742,.518,.481),
- (0,-1.298,3.726,.656,.575),(0,-.967,3.721,.801,.676),
- (0,-.605,3.716,.911,.749),(0,-.187,3.735,.964,.758),
+ (0,-1.822,3.782,.027,.057),(0,-1.765,3.763,.197,.238),
+ (0,-1.685,3.754,.371,.373),(0,-1.542,3.749,.511,.473),
+ (0,-1.298,3.719,.661,.589),(0,-.967,3.724,.801,.676),
+ (0,-.605,3.743,.909,.727),(0,-.187,3.75,.966,.757),
  (0,.19,3.74,.978,.752),(0,.508,3.728,.907,.714),
  (0,.816,3.722,.761,.625),(0,1.013,3.715,.486,.41),
  (0,1.102,3.709,.04,.056)],'y',.776)
@@ -256,8 +258,8 @@ def face_depth(x,z):
  ok,p,_,_=body.ray_cast(Vector((x,-3,z)),Vector((0,1,0)))
  assert ok
  return p.y
-nose_z=3.965
-nose_x=.217
+nose_z=3.976
+nose_x=.204
 nose_depth=face_depth(nose_x,nose_z)
 def hollow(pos,rad,rot):
  cutter=ell('Recess tool',pos,rad,skin,None,rot)
@@ -269,7 +271,7 @@ def hollow(pos,rad,rot):
  B.ops.object.modifier_apply(modifier=m.name)
  B.data.objects.remove(cutter,do_unlink=True)
 for s in (-1,1):
- hollow((s*nose_x,nose_depth-.023,nose_z),(.097,.125,.064),(0,-s*.36,s*.14))
+ hollow((s*nose_x,nose_depth-.012,nose_z),(.092,.098,.061),(0,-s*.363,s*.139))
  hollow((s*.674,.054,4.505),(.14,.124,.163),(0,s*.535,0))
 body.data.remesh_voxel_size=.021
 B.ops.object.voxel_remesh()
@@ -284,14 +286,20 @@ def toe_folds(vertices):
  x=np.abs(dx)
  near=(dx>0)
  def gauss(v):return np.exp(-v*v)
- # Two lip pads meet at a recessed philtrum. Widen the groove into a dimple at
- # the bottom and taper it away just below the nostrils.
- front=np.clip((-b-1.455)/.222,0,1)
- v=(z-3.62)/.306
- taper=gauss(v*v)
- channel=gauss(a/(.047+.013*np.clip(-v,0,1)))
- pads=gauss((np.abs(a)-.122)/.116)
- b+=front*(taper*(.069*channel-.034*pads)+.057*gauss(a/.072)*gauss((z-3.409)/.065))
+ # The muzzle projects below the bridge in two soft pads. A recessed central
+ # channel widens into a short, downward fork at the lower lip.
+ front=np.clip((-b-1.255)/.356,0,1)
+ width=np.abs(a)
+ lower=gauss(((z-3.51)/.255)**2)
+ pillows=gauss((width-.167)/.167)
+ philtrum=gauss(a/(.041+.013*lower))
+ fork=gauss((z-3.381+.34*width)/.038)*gauss(width/.165)
+ taper=gauss(((z-3.64)/.319)**2)
+ b+=front*(taper*.055*philtrum+.034*fork-lower*(.047*pillows+.021))
+ z-=front*gauss((z-3.403)/.235)*(.033*pillows+.017)
+ # Leave the nostril cavity open and lift the bottom rim just enough to catch light.
+ rim=gauss((width-nose_x)/.112)*gauss((z-nose_z+.091)/.043)
+ b-=.018*front*rim
  wrist=z-2.31-.051*(~near)
  toe=z-1.133-.128*(~near)
  hand=gauss(wrist/.193)*gauss((y+1.276)/.158)*gauss((abs(x-.492-.514*wrist)-.061)/.028)
@@ -307,24 +315,58 @@ body.data.materials.clear()
 body.data.materials.append(caramel)
 for p in body.data.polygons:p.use_smooth=True
 for s in (-1,1):
- ell('Nostril lining',(s*nose_x,nose_depth+.067,nose_z-.006),(.073,.052,.044),details,coffee,(0,-s*.36,s*.125))
- # Seat the embroidered eyes on the curved cheek.
+ ell('Nostril lining',(s*nose_x,nose_depth+.099,nose_z-.006),(.044,.015,.028),details,coffee,(0,-s*.363,s*.139))
+ # Follow the cheek so that both eyes read as soft, heavy lids even from the front.
  eye=[]
- for i in range(6):
-  y=-.71+.366*i/5
-  z=4.126-.044*i/5-.006*sin(pi*i/5)
+ for i in range(37):
+  u=i/36
+  y=-.863+.453*u
+  z=4.173-.069*u-.009*sin(pi*u)
   found,v,_,_=body.ray_cast(Vector((s*2,y,z)),Vector((-s,0,0)))
   assert found
-  eye.append((v.x+s*.034,y,z))
- strand('Closed eye',eye,.032,stitch)
- for tip in (eye[0],eye[-1]):ell('Rounded stitch',tip,(.032,)*3,details,stitch,steps=16)
+  eye.append((v.x+s*.026,y,z))
+ lid=strand('Closed eye',eye,.035,stitch)
+ for i,pt in enumerate(lid.data.splines[0].bezier_points):
+  pt.radius=(.758+.306*sin(pi*i/36))*(1-.092*sin(i*pi/4)**8)
+ for tip in (eye[0],eye[-1]):ell('Rounded stitch',tip,(.0265,)*3,details,stitch,steps=16)
+# Follow the furrow to its lower end. Taper the embroidery into the hollow.
 seam=[]
-for z in np.linspace(3.893,3.395,19):
- hit,v,_,_=body.ray_cast(Vector((0,-3,z)),Vector((0,1,0)))
- assert hit
- seam.append((0,v.y-.008,z))
-strand('Muzzle stitch',seam,.011,cocoa)
-
+for z in np.linspace(3.915,3.353,29):
+ seam.append((0,face_depth(0,z)-.012,z))
+mouth=strand('Muzzle stitch',seam,.011,cocoa)
+for i,pt in enumerate(mouth.data.splines[0].bezier_points):
+ pt.radius=.42+.65*sin(pi*(i/28)**1.7)**.48
+# Brushed headphone caps and reel rims share a radial tangent field. The glTF
+# fallback keeps the base metal and roughness, without the Cycles-only scratches.
+def lathed(m,amount):
+ tree=m.node_tree
+ bs=tree.nodes['Principled BSDF']
+ bs.inputs['Anisotropic'].default_value=amount
+ tangent=tree.nodes.new('ShaderNodeTangent')
+ tangent.direction_type='RADIAL'
+ tangent.axis='Z'
+ tangent.location=(-435,163)
+ tree.links.new(tangent.outputs['Tangent'],bs.inputs['Tangent'])
+ wave=tree.nodes.new('ShaderNodeTexWave')
+ wave.wave_type='RINGS'
+ wave.rings_direction='Z'
+ wave.location=(-673,-146)
+ wave.inputs['Scale'].default_value=49.
+ wave.inputs['Distortion'].default_value=.73
+ scratch=tree.nodes.new('ShaderNodeBump')
+ scratch.location=(-319,-177)
+ scratch.inputs['Strength'].default_value=.17
+ scratch.inputs['Distance'].default_value=.0012
+ tree.links.new(wave.outputs['Fac'],scratch.inputs['Height'])
+ tree.links.new(scratch.outputs[0],bs.inputs['Normal'])
+lathed(brass,.88)
+nickel=mat('Spun aluminium',(.72,.601,.476),.32,.86)
+lathed(nickel,.72)
+tape=mat('Wound tape',(.098,.063,.046),.46,.13)
+graphite=mat('Spindle hub',(.039,.028,.019),.386,.29)
+grain(tape,207,.155,.005)
+yellow.node_tree.nodes['Principled BSDF'].inputs['Coat Weight'].default_value=.18
+yellow.node_tree.nodes['Principled BSDF'].inputs['Coat Roughness'].default_value=.275
 # Leather headband with a flattened oval cross section and metal sliders.
 band= strand('Padded arch',[(1.156*cos(t),.367,3.719+1.188*sin(t)) for t in np.linspace(.491,pi-.491,17)],.134,leather,phones)
 for s in (-1,1):
@@ -347,8 +389,13 @@ for s in (-1,1):
   disc('Bolt recess',(s*x,-.587,z),.059,.022,rubber)
   disc('Bolt',(s*x,-.605,z),.044,.02,chrome)
   box('Slot',(s*x,-.617,z),(.046,.008,.009),.002,ebony,rot=(0,s*.52,0))
- for r,y,m in [(.21,-.642,shell),(.188,-.653,cream),(.164,-.661,chrome),(.124,-.671,cream),(.101,-.68,ebony)]:
+ for r,y,m in [(.21,-.642,shell),(.188,-.653,cream),(.164,-.661,nickel),(.124,-.671,cream),(.101,-.68,graphite)]:
   disc('Reel',(s*.441,y,.629),r,.018,m)
+ # Recess the windings just behind the two reel faces.
+ disc('Tape pack',(s*.441,-.637,.629),.221,.006,tape,b=.002)
+ for i in range(9):
+  box('Tape marker',(s*(.208-i*.018),-.637,.631),(.005,.006,.265-.005*i),.002,tape,
+      rot=(0,.033*s,0))
  for t in np.arange(6)*pi/3:
   box('Tooth',(s*.441+.1*cos(t),-.695,.629+.1*sin(t)),(.033,.02,.03),.006,cream,rot=(0,-t,0))
  for z in (.228,1.12):disc('Rear bolt',(s*1.127,.569,z),.041,.025,shell)
@@ -406,9 +453,13 @@ def studio_light(name,loc,target,power,width,tint):
  studio.objects.link(o)
  o.location=loc
  aim(o,target)
-studio_light('01 • Fixed overhead',(0,0,9.8),(0,0,1.45),1352,4.94,(1,.911,.792))
-studio_light('02 • Front bounce',(0,-6,4.3),(0,0,2.9),437,5.4,(1,.98,.952))
-studio_light('03 • Ceiling rim',(0,2,7.4),(0,0,2.8),446,3.6,(1,.831,.612))
+studio_light('01 • Fixed overhead',(0,0,9.8),(0,0,1.45),1455,4.94,(1,.939,.859))
+studio_light('02 • Front bounce',(0,-6,4.3),(0,0,2.9),368,5.4,(1,.98,.952))
+studio_light('03 • Ceiling rim',(-2.46,2.67,6.25),(0,0,2.9),716,3.85,(1,.877,.688))
+studio_light('04 • High strip reflection',(5.9,2.8,5.72),(0,0,3.4),150,3.56,(1,.897,.716))
+strip=studio.objects['04 • High strip reflection'].data
+strip.shape='RECTANGLE'
+strip.size_y=.78
 cameras={}
 for label,a,h,center in [('Hero',41,.056,.287),('Front',1,.015,.15),('Profile',93,.016,0),('Rear',184,.016,-.24)]:
  c=B.data.cameras.new(label)
@@ -438,7 +489,7 @@ def smoothstep(u):
 def markings(p):
  a,b,z=p.T
  x=np.abs(a)
- snout=smoothstep((1.282-np.hypot(x/.506,(z-3.771)/.574))/.62)*smoothstep((-b-1.257)/.371)
+ snout=smoothstep((1.304-np.hypot(x/.488,(z-3.767)/.618))/.62)*smoothstep((-b-1.229)/.354)
  ear=smoothstep((1.31-np.hypot((x-.674)/.128,(z-4.505)/.155))/.747)*smoothstep((.205-b)/.083)*smoothstep((b+.052)/.086)
  x=a*cos(twist)+b*sin(twist)
  y=b*cos(twist)-a*sin(twist)
@@ -456,16 +507,19 @@ def markings(p):
 me=body.data
 P=np.empty((len(me.vertices),3),'f')
 me.vertices.foreach_get('co',P.ravel())
-honey=np.array([.795,.379,.113])
-brown=np.array([.151,.079,.05])
+honey=np.array([.832,.359,.077])
+brown=np.array([.129,.059,.034])
 def pigments(p):
- # Darken the fleece in the recessed groove so that its volume survives small renders.
+ # An inset, warm shadow runs down the split lip and fades out at each corner.
  x,y,z=p.T
  dye=markings(p)
  base=honey+(brown-honey)*dye[:,None]
- lip=smoothstep((-y-1.325)/.30)*smoothstep((z-3.22)/.17)*smoothstep((4.44-z)/.24)
- crease=np.exp(-(x/.049)**2)*smoothstep((3.994-z)/.12)*smoothstep((z-3.284)/.143)
- return base*(1-lip*(dye*.36+.31*crease))[:,None]
+ lip=smoothstep((-y-1.326)/.261)*smoothstep((z-3.109)/.226)*smoothstep((4.5-z)/.24)
+ gap=np.exp(-(x/.049)**2)*smoothstep((4.037-z)/.145)*smoothstep((z-3.206)/.135)
+ dimple=np.exp(-((z-3.354+.23*np.abs(x))/.06)**2-(x/.149)**2)
+ holes=np.exp(-((np.abs(x)-nose_x)/.118)**2-((z-nose_z-.242*(np.abs(x)-nose_x))/.077)**2)
+ shadow=np.clip(.336*dye+.404*gap+.38*dimple+.514*holes,0,.788)
+ return base*(1-lip*shadow)[:,None]
 coat=me.color_attributes.new(name='Coat',type='FLOAT_COLOR',domain='POINT')
 coat.data.foreach_set('color',np.c_[pigments(P),np.ones(len(P))].astype('f').ravel())
 me.color_attributes.active_color=coat
@@ -486,9 +540,13 @@ def wool(count):
  N=np.empty_like(P)
  me.vertices.foreach_get('normal',N.ravel())
  n=norm((N[which]*weights).sum(1))
- t=norm(np.cross(n,rng.standard_normal(n.shape))+1.24*np.cross(n,np.cross(n,[0,0,1.])))
- side=np.cross(n,t)
+ # Guide the outer coat away from the snout, down the cheek and along the back.
  x,y,z=p.T
+ outer=rng.random(count)<.12
+ cheek=smoothstep((z-2.93)/.31)*smoothstep((y+1.626)/.47)
+ direction=np.stack([np.sign(x)*.27*cheek,cheek,-1+.257*cheek],axis=1)
+ guide=direction-np.sum(direction*n,axis=1)[:,None]*n
+ t=norm(np.cross(n,rng.standard_normal(n.shape))+(.724+outer*.32+1.54*cheek)[:,None]*guide)
  # The pile follows the arm down to the wrist.
  dx=x*cos(twist)+y*sin(twist)
  dy=y*cos(twist)-x*sin(twist)
@@ -499,33 +557,76 @@ def wool(count):
  tangent=flow-(flow*n).sum(axis=1)[:,None]*n
  t=norm(t+1.25*arm_region[:,None]*tangent)
  side=np.cross(n,t)
- trim=np.where(((z>3.32)&(y<-1.523))|((z>3.99)&(z<4.2)&(y<-.26)&(y>-.782)),.46,1.)[:,None]
- trim[(np.abs(x)<.07)&(y<-1.55)&(z<3.94)]=.19
- trim*=1-.294*arm_region[:,None]
- size=trim*rng.uniform(.65,1.34,(count,1))
- curl=rng.uniform(-.013,.013,(count,1))
- length=size*rng.uniform(.088,.17,(count,1))
- high=size*rng.uniform(.012,.039,(count,1))
+ face=smoothstep((-y-1.369)/.322)*smoothstep((z-3.24)/.265)
+ eye_zone=smoothstep((.171-np.abs(z-4.12))/.12)*smoothstep((.406-np.abs(y+.633))/.105)
+ nostril=np.hypot((np.abs(x)-nose_x)/.111,(z-nose_z)/.083)
+ clear=smoothstep((1.133-nostril)/.626)*face
+ channel=smoothstep((.077-np.abs(x))/.05)*face*smoothstep((3.977-z)/.09)
+ trim=(1-.387*face)*(1-.774*eye_zone)*(1-.86*clear)*(1-.71*channel)
+ trim*=1-.29*arm_region
+ trim*=1-.52*smoothstep((z-4.31)/.25)
+ trim*=1-.161*markings(p)
+ # Reserve a short pile above the nostrils. Long fibres combed downward
+ # should not cross the rim and cast stray white lines inside the cavity.
+ brow=smoothstep((z-nose_z+.018)/.068)*smoothstep((nose_z+.222-z)/.129)
+ brow*=smoothstep((.189-np.abs(np.abs(x)-nose_x))/.088)*smoothstep((-y-1.401)/.192)
+ trim*=1-.639*brow
+ trim=trim[:,None]
+ # A dense, short fleece with a sparser layer of longer, curled catch hairs.
+ size=trim*rng.uniform(.77,1.24,(count,1))
+ guard=outer[:,None]
+ length=(1+.181*cheek[:,None])*size*np.where(guard,rng.uniform(.128,.212,(count,1)),rng.uniform(.05,.096,(count,1)))
+ high=size*np.where(guard,rng.uniform(.019,.039,(count,1)),rng.uniform(.007,.023,(count,1)))
+ curl=size*rng.uniform(-1,1,(count,1))*np.where(guard,.024,.012)
+ bend=size*rng.uniform(-.032,.032,(count,1))
  points=[]
  for u in np.linspace(0,1,6):
-  points.append(p+t*length*u+n*(high*(sin(u*pi*.77)+.19*u)-.005)+side*(curl*sin(2*pi*u)+.002*rng.standard_normal((count,1)))*size)
+  tangent=length*u
+  loft=high*(sin(u*pi*.88)+.16*u)-.004
+  wave=curl*sin(2*pi*u)+bend*u*u
+  points.append(p+t*tangent+n*loft+side*wave)
  data=B.data.hair_curves.new('Carded wool')
  data.add_curves([6]*count)
  data.attributes['position'].data.foreach_set('vector',np.stack(points,axis=1).astype('f').ravel())
- radius=rng.uniform(.00097,.00206,(count,1))*[.97,1,.95,.72,.52,.114]
+ radius=(1-clear[:,None]*.715)*rng.uniform(.00076,.0014,(count,1))*(1+.115*guard)*[.97,1,.95,.72,.52,.114]
  data.attributes.new('radius','FLOAT','POINT').data.foreach_set('value',radius.astype('f').ravel())
- color=pigments(p)*rng.lognormal(.106,.305,(count,1))
+ coat_color=pigments(p)
+ color=coat_color*rng.lognormal(.005,.217,(count,1))*np.where(guard,1.371,1.)
+ color+=guard*np.array([.085,.061,.032])
+ glint=np.where(outer,.076,.004)*(1-clear)*(.932-.715*markings(p))
+ data.attributes.new('Glint','FLOAT','CURVE').data.foreach_set('value',glint.astype('f'))
  data.attributes.new('Fibre','FLOAT_COLOR','CURVE').data.foreach_set('color',np.c_[color,np.ones(count)].astype('f').ravel())
  ob=B.data.objects.new('Natural wool • '+str(count),data)
  groom.objects.link(ob)
- m=mat('Wool • mixed fibres',(.66,.288,.083),.8,0,.106)
+ m=mat('Wool • mixed fibres',(.66,.288,.083),.73,0,.087)
  a=m.node_tree.nodes.new('ShaderNodeAttribute')
  a.attribute_name='Fibre'
  a.location=(-450,100)
  m.node_tree.links.new(a.outputs['Color'],m.node_tree.nodes['Principled BSDF'].inputs['Base Color'])
+ # Faint directional reflections pick up the overhead softbox on outer fibres.
+ tree=m.node_tree
+ bs=tree.nodes['Principled BSDF']
+ bs.inputs['Sheen Roughness'].default_value=.39
+ bs.inputs['Sheen Tint'].default_value=(1,.75,.323,1)
+ hair=tree.nodes.new('ShaderNodeBsdfHair')
+ hair.component='Reflection'
+ hair.inputs['Color'].default_value=(1,.784,.487,1)
+ hair.inputs['RoughnessU'].default_value=.29
+ hair.inputs['RoughnessV'].default_value=.43
+ hair.location=(0,-428)
+ factor=tree.nodes.new('ShaderNodeAttribute')
+ factor.attribute_name='Glint'
+ factor.location=(-322,-407)
+ result=tree.nodes.new('ShaderNodeMixShader')
+ result.location=(343,237)
+ tree.links.new(factor.outputs['Fac'],result.inputs[0])
+ tree.links.new(bs.outputs[0],result.inputs[1])
+ tree.links.new(hair.outputs[0],result.inputs[2])
+ tree.nodes['Material Output'].location=(578,229)
+ tree.links.new(result.outputs[0],tree.nodes['Material Output'].inputs['Surface'])
  data.materials.append(m)
  return ob
-fleece=wool(152000 if fast else 284000)
+fleece=wool(200000 if fast else 284000)
 # Short-range occlusion brings out the contact under chin and wrists in wool.
 def contact(m):
  tree=m.node_tree
@@ -606,8 +707,8 @@ if fast:
 else:
  save()
  if 'assets-only' not in args:
-  if 'secondary' not in args:render('Hero','03-',1200,20)
-  for label in ['Front','Profile','Rear']:render(label,'03-',760,12)
+  if 'secondary' not in args:render('Hero','03-',1300,22)
+  for label in ['Front','Profile','Rear']:render(label,'03-',810,12)
   groom.hide_render=True
   assignments=[]
   for collection in [skin,phones,deck]:
