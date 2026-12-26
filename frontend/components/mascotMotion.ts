@@ -32,18 +32,18 @@ function spring(speed:number,damping=.79){
 // touch and idle clips. The two original tapes instead follow media time.
 export function createMotion(random=Math.random){
   let clock=0,settledAt=-10,pausedAt=-10,startedAt=-10,switchedAt=-10
-  let action:Action|undefined,ambient:'ear'|'sniff'|'toe'|'peek'|undefined
+  let action:Action|undefined,ambient:'ear'|'sniff'|'toe'|'tilt'|undefined
   let onset=0,ambientStart=0,quiet=0,snooze=0,level=0,breathing=0
   let looking=0,height=0,lookedAt=-10,approach=-10,side=1,held=false
   let idleAt=5+random()*2,idleIndex=Math.floor(random()*4)
   let wasPlaying=false,track='',beat=0
-  const eyes=spring(10,.83),vertical=spring(9),tilt=spring(13),neck=spring(20,.8)
+  const pan=spring(10,.83),vertical=spring(9),tilt=spring(13),neck=spring(20,.8)
   const turn=spring(17),roll=spring(16,.75),nearEar=spring(37,.54),farEar=spring(31,.58)
   const cable=spring(14,.43),tip=spring(11,.54),cup=spring(36,.57)
   const leftPaw=spring(17),rightPaw=spring(14),rightFoot=spring(24,.64),leftFoot=spring(19,.71)
   const muzzle=spring(36),chin=spring(22,.72),chest=spring(13)
   let lastRoll=0
-  const lid=spring(42,.91),cheek=spring(21,.81),gaze=spring(32,.87),dip=spring(29,.9)
+  const cheek=spring(21,.81)
   function pose(dt:number,night:boolean,playing:boolean,source:string,seconds:number):Pose{
     clock+=dt
     if(wasPlaying&&!playing)pausedAt=clock
@@ -61,7 +61,7 @@ export function createMotion(random=Math.random){
     snooze+=(Number(sleepy)-snooze)*(1-Math.exp(-dt*(sleepy?1.15:4)))
     if(clock>=idleAt&&!action&&!held&&!playing&&snooze<.4&&clock-lookedAt>1.2){
       idleIndex=(idleIndex+1+Math.floor(random()*3))%4
-      ambient=(['ear','sniff','toe','peek'] as const)[idleIndex]
+      ambient=(['ear','sniff','toe','tilt'] as const)[idleIndex]
       ambientStart=clock;idleAt=clock+6+random()*7
     }
     const elapsed=clock-onset
@@ -85,7 +85,7 @@ export function createMotion(random=Math.random){
     const landingNod=pulse(settled,0,.32)-.44*pulse(settled,.30,.5)
     const welcome=pulse(clock-approach,.03,.8)
     const attention=(held?1:1-.86*ease((clock-lookedAt-1.28)/1.86))*(1-snooze)
-    const horizontal=eyes(looking*attention,dt)
+    const horizontal=pan(looking*attention,dt)
     const upDown=vertical(height*attention,dt)
     const reach=tilt(side,dt)
 
@@ -101,17 +101,8 @@ export function createMotion(random=Math.random){
     const ring=listen*emphasis*pulse(step%2,.13,.68)
     const tap=which==='toe'?pulse(t,.06,.41)+.45*pulse(t,.48,.49):0
     const change=clock-switchedAt
-    const blink=1-pulse(t,.67,.18)
-    // Eyes lead the heavier neck. Peek at the finger, hold, blink, breathe out.
-    // During a scratch the head tips into the hand and the same seam smiles.
-    const look=action ? which==='wake'?gesture(t,.23,.15,.73,.55)*blink
-      : which==='sniff'||which==='ear'?gesture(t,0,.115,.74,.46)*blink
-      : which==='toe'?gesture(t,.11,.2,.26,.53)*.75:0
-      : Math.max(.83*gesture(clock-approach,0,.15,.66,.49),.78*gesture(settled,.18,.17,.61,.46),
-        .87*gesture(clock-pausedAt,.07,.16,.53,.49),.92*gesture(change,.06,.2,.54,.52),
-        which==='peek'?gesture(t,.03,.32,.73,.67)*blink:0)
-    const smile=Math.max(lean,.84*shy,.77*paw,.68*adjust,.50*pickup,.32*ring)
-    const curious=which==='peek'?look:0
+    const warmth=Math.max(lean,.84*shy,.77*paw,.68*adjust,.50*pickup,.32*ring)
+    const curious=which==='tilt'?gesture(t,.03,.32,.73,.67):0
     const greeting=night?-pulse(change,0,.85):pulse(change,0,.73)
 
     // The quiet pause after exhalation varies slowly from breath to breath.
@@ -135,10 +126,7 @@ export function createMotion(random=Math.random){
     const nuzzle=lean*(1+.12*Math.sin(clock*5))
     const stretch=gesture(clock-startedAt,0,.13,.14,.50)
     return {
-      peek:Math.max(0,Math.min(1,lid(look*(1-snooze)*(1-smile),dt))),
-      smile:Math.max(0,Math.min(1,cheek(smile,dt))),
-      glance:gaze(clamp(looking*attention+(which==='sniff'?-.76:which==='ear' ? .67*side:0)-.54*curious),dt),
-      dip:dip(which==='toe' ? .9:which==='ear'?-.55:height*attention,dt),
+      blush:Math.max(0,Math.min(1,cheek(warmth,dt))),
       breath:chest(.34*stretch+sigh+.69*paw+.83*wake+.13*welcome+.17*snort-.19*gather-.08*settle,dt),
       pitch:neck(.089*nod+.108*snooze-.057*shy-.074*nuzzle-.084*wake+.047*upDown
         -.029*stretch-.019*greeting+.043*(which==='toe'?respond:0)

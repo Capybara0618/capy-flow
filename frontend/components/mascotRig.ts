@@ -5,7 +5,7 @@ export type Pose={
   breath:number; pitch:number; yaw:number; roll:number; sniff:number; ear:number
   left:number;right:number;toe:number;cup:number;wire:number;light:number
   farEar:number;farToe:number;tail:number;chin:number
-  peek:number;smile:number;glance:number;dip:number
+  blush:number
 }
 const size=1254
 const smooth=(a:number,b:number,x:number)=>{
@@ -94,7 +94,6 @@ uniform vec4 neck;
 uniform vec4 hands;
 uniform vec4 accents;
 uniform vec4 follow;
-uniform vec4 expression;
 varying vec2 uv;
 varying float luminance;
 mat2 spin(float a){
@@ -134,16 +133,8 @@ void main(){
   p.xy=mix(p.xy,hinge+spin(.245*accents.y)*(p.xy-hinge),face.y);
   hinge=vec2(509.,183.);
   p.xy=mix(p.xy,hinge+spin(-.21*follow.x)*(p.xy-hinge),face.z);
-  // Lift the stitched upper lid from its centre, keeping both corners
-  // attached. A contented squint curves the seam without exposing the eye.
-  vec2 lid=surface.xy-vec2(682.,245.);
-#ifdef SOFA
-  lid.y-=lid.x*.14;
-#endif
-  float arch=1.-smoothstep(7.,52.,abs(lid.x));
-  float brow=1.-smoothstep(7.,73.,abs(lid.y));
-  p.y-=brow*arch*(expression.x*25.+expression.y*14.);
-  p.y-=expression.y*6.*(1.-smoothstep(12.,88.,length(surface.xy-vec2(629.,315.))));
+  // Keep the original closed eye intact. Expression comes from posture,
+  // the muzzle, ears and warm cheeks, without changing the stitched seam.
   vec3 origin=vec3(638.,479.,19.);
   vec3 head=p-origin;
   head.yz=spin(-neck.y)*head.yz;
@@ -173,7 +164,7 @@ uniform sampler2D moon;
 uniform vec2 dimmer;
 #endif
 uniform float daylight;
-uniform vec4 expression;
+uniform float blush;
 varying vec2 uv;
 varying float luminance;
 void main(){
@@ -187,36 +178,9 @@ void main(){
 #else
   vec3 rgb=texture2D(plate,uv).rgb;
 #endif
-  // Shade the visible part of a small glossy, chestnut eye. Its highlight
-  // comes from above the snout while the iris tracks the point of interest.
-  // All distances are local to the lid, before head rotation and projection.
-  vec2 local=uv*1254.-vec2(682.,245.);
-#ifdef SOFA
-  local.y-=local.x*.14;
-#endif
-  if(expression.x>.01 && abs(local.x)<38. && abs(local.y)<52.){
-    float open=expression.x;
-    float x=local.x/26.;
-    float seam=5.+.04*local.x-2.6*x*x;
-    float gap=open*29.*sqrt(max(0.,1.-x*x));
-    float y=local.y-seam;
-    float rim=min(y,gap-y);
-    vec2 point=vec2(local.x,1.23*y-20.*open)-expression.zw*vec2(5.,3.5);
-    float r=length(point);
-    vec3 normal=vec3(point/30.,sqrt(max(0.,1.-r*r/900.)));
-    float glow=max(0.,dot(normal,normalize(vec3(-.5,-.6,.65))));
-    float shine=1.-smoothstep(2.4,5.1,length(point+vec2(8.,6.)));
-    float spark=1.-smoothstep(1.,2.6,length(point-vec2(6.,5.)));
-    vec3 amber=mix(vec3(.13,.077,.051),vec3(.44,.24,.10),smoothstep(10.,23.,r));
-    vec3 eye=amber*(.52+.48*smoothstep(-2.,17.,y))+.095*glow*glow
-      +vec3(1.,.96,.86)*(shine*.92+spark*.55);
-    eye*=mix(.58,1.,smoothstep(0.,5.,rim));
-    rgb*=1.-.25*open*smoothstep(-6.,2.,rim);
-    rgb=mix(rgb,eye,smoothstep(-1.5,1.6,rim)*smoothstep(0.,4.,gap));
-  }
-  if(expression.y>.01){
-    vec2 cheek=(local-vec2(-20.,66.))/vec2(76.,49.);
-    rgb*=mix(vec3(1.),vec3(1.04,.84,.80),expression.y*(1.-smoothstep(0.,1.25,dot(cheek,cheek))));
+  if(blush>.01){
+    vec2 cheek=(uv*1254.-vec2(662.,311.))/vec2(76.,49.);
+    rgb*=mix(vec3(1.),vec3(1.04,.84,.80),blush*(1.-smoothstep(0.,1.25,dot(cheek,cheek))));
   }
   // The original #paper SVG matte in sRGB, evaluated while sampling the fur.
   // No intermediate CSS filter pass over a live canvas, even on high-DPI phones.
@@ -265,7 +229,7 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal,sofa=
   const neck=gl.getUniformLocation(program,'neck'),hands=gl.getUniformLocation(program,'hands')
   const accents=gl.getUniformLocation(program,'accents')
   const follow=gl.getUniformLocation(program,'follow'),daylight=gl.getUniformLocation(program,'daylight')
-  const expression=gl.getUniformLocation(program,'expression')
+  const blush=gl.getUniformLocation(program,'blush')
   const texture=gl.createTexture()
   const moon=sofa?gl.getUniformLocation(program,'moon'):null
   const dimmer=sofa?gl.getUniformLocation(program,'dimmer'):null
@@ -313,7 +277,7 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal,sofa=
       gl.uniform4f(hands,p.left*room,p.right*room,p.toe*room,p.wire*room)
       gl.uniform4f(accents,p.sniff,p.ear,p.cup,p.light)
       gl.uniform4f(follow,p.farEar,p.farToe,p.tail,p.chin)
-      gl.uniform4f(expression,p.peek,p.smile,p.glance,p.dip)
+      gl.uniform1f(blush,p.blush)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
       gl.drawElements(gl.TRIANGLES,faces.length,gl.UNSIGNED_SHORT,0)
     },

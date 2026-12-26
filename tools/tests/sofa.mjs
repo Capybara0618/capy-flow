@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict'
 import {finger} from './touch.mjs'
+import {closedEye} from './closed-eye.mjs'
 import {browser,button,engine,setup,finish,fits,shot,sharp} from './browser.mjs'
 
 const c=await setup(1366,880,true)
@@ -57,14 +58,15 @@ try{
     a=>a.effect.getComputedTiming().iterations!==Infinity).map(a=>a.finished)))
   const deck=await clip(.61,.602,.10,.114)
   const fixed=await pixels(deck)
-  const eye=await clip(.503,.195,.055,.094)
-  const closed=await pixels(eye)
+  const nose=await clip(.378,.215,.058,.111)
+  const rest=await pixels(nose)
   const b=await scene.boundingBox()
   await p.mouse.click(b.x+b.width*.404,b.y+b.height*.285)
   await p.mouse.move(b.x+16,b.y+b.height+15)
   await p.waitForTimeout(250)
   if(gl){
-    assert.ok(!closed.equals(await pixels(eye)),'轻触需要表情')
+    await closedEye(p,true)
+    assert.ok(!rest.equals(await pixels(nose)),'轻触鼻尖时应该嗅一下')
     const after=await pixels(deck)
     assert.equal(after.filter((n,i)=>n!==fixed[i]).length,0,'随身听机身不能跟着动')
   }

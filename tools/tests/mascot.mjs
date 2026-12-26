@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import {closedEye} from './closed-eye.mjs'
 import {browser,engine,finish,fits,setup,shot,sharp} from './browser.mjs'
 
 const context=await setup(1440,840)
@@ -70,6 +71,9 @@ try{
     await p.waitForTimeout(920)
     assert.notDeepEqual(await p.screenshot({clip}),before,'胸腹应有呼吸')
     assert.ok(await frames()>1)
+    await touch(764,153,'ear')
+    await p.waitForTimeout(225)
+    await closedEye(p)
   }
   await p.mouse.move(...await point(605,232))
   await p.mouse.down()
