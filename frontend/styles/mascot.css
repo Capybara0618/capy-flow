@@ -4,14 +4,12 @@
   height:100%;width:auto;aspect-ratio:1;pointer-events:none;
 }
 .mascot-skin {
-  filter:url(#paper);
   /* Keep half-pixel canvas edges out of the day matte on fractional layouts. */
   clip-path:inset(.45% 1%);
 }
-.mascot-skin[hidden] {display:none}
-.stage:has(.mascot-skin:not([hidden])) #hero {opacity:0}
+.mascot-skin[hidden],.stage[data-landing] .mascot-skin {display:none}
+.stage:not([data-landing]):has(.mascot-skin:not([hidden])) #hero {opacity:0}
 [data-theme=night] .mascot-skin {
-  filter:none;
   mask-image:linear-gradient(to right,transparent,black 9% 91%,transparent),
              linear-gradient(to bottom,transparent,black 1.5% 98%,transparent);
   mask-composite:intersect;
@@ -36,8 +34,9 @@
   [data-playing=true] .mascot-scene[data-awake=true] .mascot-notes {display:inline}
   [data-playing=true] .mascot-scene[data-awake=true] .mascot-hub {animation:capy-reel 3.7s linear infinite}
   .mascot-hub {transform-origin:0 0}
-  .mascot-notes path {fill:var(--fg);animation:capy-note 3.72s ease-out infinite;opacity:0}
-  .mascot-notes path+path {fill:var(--gold);animation-delay:.61s}
+  .mascot-notes path {fill:var(--fg);animation:capy-note 4.95s ease-out infinite;opacity:0}
+  .mascot-notes path+path {fill:var(--gold);animation:capy-high-note 6.8s .59s ease-out infinite}
+  .mascot-scene[data-action] .mascot-notes {opacity:.34;transition:opacity .24s}
   .mascot-scene[data-action] :is(.mascot-glint,.mascot-heart) {animation:capy-greeting 1.25s ease-out both}
   .mascot-scene[data-action] .mascot-wisp {animation:capy-breath .37s ease-out 2 both}
 }
@@ -47,6 +46,12 @@
   8% {opacity:1;transform:translate(983px,207px) rotate(-9deg) scale(.94)}
   24% {opacity:.96;transform:translate(961px,144px) rotate(-14deg) scale(1.17)}
   43%,100% {opacity:0;transform:translate(992px,73px) rotate(9deg) scale(.78)}
+}
+@keyframes capy-high-note {
+  0% {opacity:0;transform:translate(959px,238px) rotate(-8deg) scale(.4)}
+  5% {opacity:.95;transform:translate(973px,211px) rotate(12deg) scale(.81)}
+  16% {opacity:.97;transform:translate(1002px,138px) rotate(-6deg) scale(1.02)}
+  28%,100% {opacity:0;transform:translate(966px,76px) rotate(-15deg) scale(.64)}
 }
 @keyframes capy-greeting {
   0% {opacity:0;transform:scale(.54)}

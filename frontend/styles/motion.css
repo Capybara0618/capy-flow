@@ -4,7 +4,7 @@ html:has(.reader-nav) {scroll-padding-top:calc(var(--mast) + 10px)}
 header:has(.reader-nav) {position:sticky;top:-14px;z-index:7}
 header:has(.reader-nav)::before {
   content:"";position:absolute;inset:0 min(0px,(100% - 100vw)/2 + 9px);pointer-events:none;z-index:-1;
-  opacity:0;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);
+  opacity:0;background:var(--bg);background:color-mix(in srgb,var(--bg) 96%,transparent);
   border-bottom:1px solid var(--line);
 }
 header[data-scrolled]:has(.reader-nav)::before {opacity:1}
@@ -16,18 +16,27 @@ body:has(.reading) .journey {display:none}
 .reader-nav a::after {height:4px;bottom:1px;background:var(--gold);transform:scaleX(0)}
 .reader-nav a:is([aria-current],:hover,:focus-visible)::after {transform:scaleX(1)}
 @media(min-width:761px){
-  .home .stage {width:min(100%,max(84%,(100svh - 235px) * 2.66));margin-inline:auto}
+  .home .stage {width:min(100%,max(84%,(100svh - 235px) * 2.66));margin:-27px auto 0}
 }
+@media(min-width:761px) and (max-width:1060px){.home .stage {margin-top:-14px}}
 @media(max-width:760px){
   :root {--mast:62px}
   header:has(.reader-nav) {top:-8px}
   .home .hello {margin-top:13px}
 }
-.page-ribbon {position:fixed;inset:0 0 auto;height:3px;z-index:10;pointer-events:none;overflow:hidden}
-.page-ribbon[data-loading] i {display:block;width:100%;height:100%;background:var(--gold)}
+.page-ribbon {position:fixed;inset:0 0 auto;height:3px;z-index:10;pointer-events:none;overflow:visible}
+.page-ribbon span:not(:empty) {
+  display:flex;align-items:center;gap:10px;position:absolute;top:calc(var(--mast) + 16px);left:50%;transform:translateX(-50%);
+  border-radius:24px;padding:7px 16px;background:var(--fg);color:var(--bg);box-shadow:0 4px 14px #24160020;
+  font:500 14px/1.6 ReaderRounded,"Microsoft YaHei",sans-serif;white-space:nowrap;
+}
+.page-ribbon span:not(:empty)::before {content:"";width:9px;height:9px;background:var(--gold);border-radius:50%}
+.page-ribbon[data-loading] i {display:block;transform-origin:left;width:100%;height:100%;background:var(--gold)}
 @media (prefers-reduced-motion:no-preference) {
   /* Moving from a title into a section leaves navigation, reading position and audio intact. */
   .page-ribbon[data-loading] i {animation:cue-route 1.1s ease-in-out infinite}
+  .page-ribbon span:not(:empty) {animation:paper-rise .2s var(--ease-paper)}
+  .page-ribbon span:not(:empty)::before {animation:trail 1s ease-out infinite}
   [data-arrival] :is(.archive-lead,.post-lead,.cf-heading,.crumbs,.listen-heading h1),
   [data-arrival]>.words,[data-arrival].about h1 {animation:paper-rise 390ms var(--ease-paper) backwards}
   [data-arrival] :is(.post-feature,.listen-scene,.year-list,.story-wrap h1,.cf-layout,.portrait),
@@ -75,6 +84,7 @@ body:has(.reading) .journey {display:none}
   [data-entered] .front-story {animation:paper-rise .46s var(--delay,0ms) var(--ease-paper) backwards}
   .front-story:nth-child(3) {--delay:65ms}
   .front-story:nth-child(4) {--delay:130ms}
+  .mail-stage .post-paper,.mail-pocket,.front-cover,.vinyl {will-change:transform}
   .mail-stage .post-paper {
     translate:0 calc((1 - var(--turn,1)) * 48%);
     rotate:calc((1 - var(--turn,1)) * 12deg);
@@ -82,7 +92,10 @@ body:has(.reading) .journey {display:none}
   .mail-pocket {transform:translateY(calc(105% * var(--turn,1) * var(--turn,1)))}
   .mail-stage:is(:focus-within,:active) .post-paper,.mail-invite:has(.mail-choices :focus) .post-paper {translate:none;rotate:none}
   .mail-stage:is(:focus-within,:active) .mail-pocket,.mail-invite:has(.mail-choices :focus) .mail-pocket {transform:translateY(105%)}
-  .front-photo>span {translate:0 calc((1 - var(--turn,1)) * 42px);clip-path:inset(0 calc((1 - var(--turn,1)) * 16%) 0 0 round 14px)}
+  .front-photo>span {
+    transform:translate3d(0,calc((1 - var(--turn,1)) * 42px),0) scale(calc(.955 + .045 * var(--turn,1)));
+    transform-origin:bottom left;
+  }
   .front-photo img {transition:scale .65s var(--ease-paper)}
   .front-photo:is(:hover,:focus-visible) img {scale:1.055}
   .front-cover {rotate:calc((1 - var(--turn,1)) * -7deg);transition:translate .45s var(--ease-paper)}
@@ -99,7 +112,7 @@ body:has(.reading) .journey {display:none}
   ::view-transition-new(root) {animation:sunrise .57s cubic-bezier(.57,.02,.23,1) both}
 }
 @keyframes sunrise {from {clip-path:circle(0 at var(--sun-x) var(--sun-y))}to {clip-path:circle(var(--sun-size) at var(--sun-x) var(--sun-y))}}
-@keyframes cue-route {from {transform:translateX(-100%)}to {transform:translateX(100%)}}
+@keyframes cue-route {from {transform:scaleX(.01)}to {transform:scaleX(1);opacity:.2}}
 @keyframes word-slide {from {transform:translateX(var(--from-x,-7%));opacity:.45}}
 @keyframes paper-rise {from {translate:0 20px;opacity:.08}}
 @keyframes pet-hello {from {translate:0 10%;rotate:-4deg;opacity:.4}65% {translate:0 -3%;rotate:2deg}}

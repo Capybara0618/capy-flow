@@ -15,6 +15,27 @@ function pulse(t:number,start:number,length:number){
   const x=(t-start)/length
   return x<0||x>1?0:Math.sin(x*Math.PI)**2
 }
+function ease(x:number){
+  const u=Math.max(0,Math.min(1,x))
+  return u*u*(3-2*u)
+}
+function gesture(t:number,delay:number,inTime:number,hold:number,outTime:number){
+  return ease((t-delay)/inTime)*(1-ease((t-delay-inTime-hold)/outTime))
+}
+// Closed-form damped springs keep momentum when another touch interrupts a pose.
+// A lost frame never makes the ear or lead unstable, even at variable frame rates.
+function spring(speed:number,damping=.79){
+  const a=speed*damping,w=speed*Math.sqrt(1-damping*damping)
+  let value=0,velocity=0
+  return (target:number,dt:number)=>{
+    const d=value-target,b=(velocity+a*d)/w
+    const decay=Math.exp(-a*dt),c=Math.cos(w*dt),s=Math.sin(w*dt)
+    const next=decay*(d*c+b*s)
+    velocity=decay*w*(b*c-d*s)-a*next
+    value=target+next
+    return value
+  }
+}
 function area(x:number,y:number){
   if(y>745)return 5
   if(y>475)return 4
@@ -30,12 +51,22 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
   const status=shell.querySelector<HTMLElement>('[role=status]')!
   const root=document.documentElement
   const reduce=matchMedia('(prefers-reduced-motion: reduce)')
-  let rig:ReturnType<typeof mountRig>|undefined
-  let running=false,visible=false,dead=false
+  let rig:Awaited<ReturnType<typeof mountRig>>|undefined
+  let loading:AbortController|undefined
+  let running=false,visible=false,dead=false,lostContext=false
+  let landing=stage.hasAttribute('data-landing'),settledAt=-10
   let previous=0,clock=0,frame=0,queued=0,loaded=''
   let action:Action|undefined
   let onset=0,quiet=0,snooze=0,beat=0,level=0
-  let looking=0,yaw=0,tilt=0,side=1
+  let looking=0,height=0,lookedAt=-10,approach=-10,side=1
+  let lastScroll=-1000,scrollY0=window.scrollY,slowUntil=0
+  let phrase=3.85,direction=1,second=.75,breathing=0
+  const eyes=spring(10,.83),vertical=spring(9),tilt=spring(13),neck=spring(20,.8)
+  const turn=spring(17),roll=spring(16,.75),nearEar=spring(37,.54),farEar=spring(31,.58)
+  const cable=spring(14,.43),tip=spring(11,.54),cup=spring(36,.57)
+  const leftPaw=spring(17),rightPaw=spring(14),rightFoot=spring(24,.64),leftFoot=spring(19,.71)
+  const muzzle=spring(36),chin=spring(22,.72),chest=spring(13)
+  let lastRoll=0
   let lastNose=-10,noseCount=0,selected=-1
   let idleAt=8+Math.random()*3,idleIndex=Math.floor(Math.random()*3)
   let ambient:Action|undefined,ambientStart=0
@@ -56,6 +87,7 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
     quiet=0;ambient=undefined;idleAt=clock+8+Math.random()*9
     action=what;onset=clock
     shell.dataset.action=what
+    shell.dispatchEvent(new CustomEvent('capy:react',{bubbles:true,detail:what}))
     status.textContent=announcements[what]
     const feedback=shell.querySelector<SVGElement>('.mascot-feedback')!
     feedback.querySelectorAll('.mascot-heart,.mascot-glint,.mascot-wisp').forEach(el=>{
@@ -67,9 +99,9 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
     },1380)
   }
   const release=()=>{
-    if(press?.held){onset=clock-.42;window.clearTimeout(clear)
-      clear=window.setTimeout(()=>{delete shell.dataset.action;status.textContent=''},820)}
-    clearTimeout(timer);press=undefined;looking=0
+    if(press?.held){onset=Math.max(onset,clock-.43);window.clearTimeout(clear)
+      clear=window.setTimeout(()=>{delete shell.dataset.action;status.textContent=''},940)}
+    clearTimeout(timer);press=undefined;looking=0;height=0
   }
   const move=(e:PointerEvent)=>{
     if(!e.isPrimary)return
@@ -81,9 +113,14 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
         return
       }
     }
-    if(e.pointerType==='mouse'||press?.held){
-      const {x}=position(e)
-      looking=clamp((x-597)/304)
+    if((e.pointerType==='mouse'||press?.held)&&running){
+      const {x,y}=position(e)
+      const strength=1-ease((Math.hypot(x-611,(y-376)*.78)-378)/362)
+      if(!strength){looking=0;height=0;return}
+      if(clock-lookedAt>3.5)approach=clock
+      lookedAt=clock
+      looking=clamp((x-597)/345)*strength
+      height=clamp((y-344)/451)*strength
       if(press?.held)side=looking||.1
     }
   }
@@ -119,83 +156,157 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
     selected=e.key==='Home'?-1:((selected<0&&e.key==='ArrowUp'?0:selected)+(e.key==='ArrowUp'?-1:1)+regions.length)%regions.length
     status.textContent=selected<0?'随机回应':regions[selected]+'，按回车或空格轻触'
   }
-  const leave=()=>{if(!press)looking=0}
+  const leave=()=>{if(!press){looking=0;height=0}}
   function pose(dt:number):Pose{
     clock+=dt
     const playing=root.dataset.playing==='true'
-    level+=(Number(playing)-level)*(1-Math.exp(-dt*7))
-    if(playing)beat+=dt
-    quiet=playing||press?0:quiet+dt
-    snooze+=(Number(quiet>(root.dataset.theme==='night'?33:55))-snooze)*(1-Math.exp(-dt*(quiet?1.2:4)))
+    level+=(Number(playing)-level)*(1-Math.exp(-dt*(playing?4:7)))
+    // Variations in phrase length, direction and emphasis prevent a metronomic loop.
+    if(playing||level>.01)beat+=dt
+    else beat=0
+    if(beat>=phrase){
+      beat-=phrase
+      phrase=3.5+1.7*Math.random()
+      direction=Math.random()<.68?-direction:direction
+      second=Math.random()<.20?0:.46+Math.random()*.43
+    }
+    quiet=playing||press||clock-lookedAt<.6?0:quiet+dt
+    snooze+=(Number(quiet>(root.dataset.theme==='night'?33:55))-snooze)*(1-Math.exp(-dt*(quiet?1.15:4)))
     if(clock>=idleAt&&!action&&!press&&!playing&&snooze<.4){
       idleIndex=(idleIndex+1+Math.floor(Math.random()*2))%3
       ambient=(['ear','sniff','toe'] as const)[idleIndex]
-      ambientStart=clock;idleAt=clock+8+Math.random()*12
+      ambientStart=clock;idleAt=clock+7+Math.random()*10
     }
-    const elapsed=press?.held ? .42 : clock-onset
-    if(elapsed>1.38)action=undefined
-    if(clock-ambientStart>1.27)ambient=undefined
+    const elapsed=press?.held ? Math.min(.43,clock-onset) : clock-onset
+    if(elapsed>1.58)action=undefined
+    if(clock-ambientStart>1.5)ambient=undefined
     const which=action||ambient,t=action?elapsed:clock-ambientStart
-    const respond=which?pulse(t,0,1.02):0
-    const twice=pulse(t,.01,.31)+.7*pulse(t,.35,.37)
-    const snort=which==='sniff'?twice:0
-    const wake=which==='wake'?respond:0
-    const ear=which==='ear'||which==='wake'?twice-.42*pulse(t,.22,.22):0
+    const respond=which?gesture(t,0,.21,.16,.72):0
+    const gather=which?pulse(t,0,.17):0
+    const settle=which?pulse(t,.82,.64):0
+    const snort=which==='sniff'?pulse(t,.02,.26)+.64*pulse(t,.37,.35):0
+    const wake=which==='wake'?gesture(t,.13,.44,.14,.72):0
+    const flick=which==='ear'||which==='wake'
     const paw=which==='paw'?respond:0
     const shy=which==='shy'?respond:0
     const adjust=which==='cup'?respond:0
     const lean=which==='lean'?respond:0
-    const phase=beat%3.72
-    const listen=level*(1-respond)
-    const nod=listen*(pulse(phase,.05,.59)+.83*pulse(phase,.74,.63)-.35*pulse(phase,1.65,1.53))
-    const wobble=listen*pulse(phase,1.42,2.09)
-    const ring=listen*(pulse(phase,.17,.25)+pulse(phase,.87,.24))+adjust
-    // The paws follow the rib cage. The exhale is longer than the inhale.
-    const cycle=(clock%4.85)/4.85
-    const inhale=(1-Math.cos(Math.PI*(cycle<.41?cycle/.41:1+(cycle-.41)/.59)))/2
-    yaw+=(looking-yaw)*(1-Math.exp(-dt*3.7))
-    tilt+=(side-tilt)*(1-Math.exp(-dt*8))
+    const settled=clock-settledAt
+    const landingNod=pulse(settled,0,.32)-.44*pulse(settled,.30,.5)
+    const welcome=pulse(clock-approach,.03,.8)
+    const attention=(press?.held?1:1-.79*ease((clock-lookedAt-1.28)/1.86))*(1-snooze)
+    const horizontal=eyes(looking*attention,dt)
+    const upDown=vertical(height*attention,dt)
+    const reach=tilt(side,dt)
+
+    const listen=level*(1-.93*respond)
+    const period=beat/phrase
+    const nod=listen*(-.16*pulse(period,0,.071)+pulse(period,.048,.15)
+      +second*pulse(period,.25,.176)-.31*pulse(period,.49,.39))
+    const sway=listen*direction*(pulse(period,.31,.64)-.27*pulse(period,.02,.32))
+    const ring=listen*(pulse(period,.121,.092)+second*pulse(period,.31,.12))
+    const tap=which==='toe'?pulse(t,.06,.41)+.45*pulse(t,.48,.49):0
+
+    // The quiet pause after exhalation varies slowly from breath to breath.
+    breathing=(breathing+dt*(1-.21*snooze+.055*level)/(4.48+.27*Math.sin(.46*clock)+.16*Math.sin(.91*clock)))%1
+    const inhale=gesture(breathing,0,.385,.024,.526)
+    const sigh=inhale*(1-.32*snooze)+.09*Math.sin(breathing*2*Math.PI)
+    const angle=roll(-.028*nod+.048*sway+.059*lean*reach+.048*adjust
+      +.024*(flick?respond*side:0)+.022*horizontal+.013*landingNod+.006*sigh,dt)
+    const angularVelocity=dt>0?clamp((angle-lastRoll)/(dt*.34)):0
+    lastRoll=angle
+    // The short lead at the cup responds before the suspended loop. The fixed
+    // jack has no weight on either spring, so the plug never skates along the case.
+    const tension=cable(.72*nod+.67*adjust-.8*angularVelocity+.31*lean*reach+.46*landingNod,dt)
+    const flip=(start:number)=>pulse(t,start,.21)-.41*pulse(t,start+.16,.17)+.44*pulse(t,start+.36,.24)
+    const nearDelay=side>0?0:.105
+    const farDelay=side>0 ? .115 : 0
+    const rightTwitch=(flick?flip(nearDelay):0)+.6*pulse(settled,.18,.25)
+      +.29*ring+.21*welcome+.31*adjust-.18*angularVelocity
+    const leftTwitch=(flick?flip(farDelay):0)+.47*pulse(settled,.31,.3)
+      +.2*nod+.19*pulse(clock-approach,.25,.38)+.13*angularVelocity
+    const nuzzle=lean*(1+.12*Math.sin(clock*5))
     return {
-      breath:inhale*(1-.36*snooze)+paw*.75+wake*.8,
-      pitch:.069*nod+.092*snooze-.038*shy-.052*lean-.046*wake,
-      roll:-.024*nod+.039*wobble+.052*lean*tilt+.041*adjust+.021*ear*side,
-      yaw:.046*yaw+.038*lean*tilt-.027*snort+.067*shy+.026*wobble,
-      left:.12*inhale+1.05*paw+.46*wake-.18*snooze,
-      right:.13*inhale+.83*paw+.74*adjust+.53*wake-.2*snooze,
-      toe:(which==='toe'?twice:0)+.35*nod,
-      sniff:snort,ear,cup:ring*Math.sin(clock*39),light:ring,
-      wire:listen*(pulse(phase,.29,.68)+pulse(phase,1.03,.74))+.72*adjust
+      breath:chest(sigh+.69*paw+.83*wake+.13*welcome+.17*snort-.19*gather-.08*settle,dt),
+      pitch:neck(.078*nod+.091*snooze-.047*shy-.053*nuzzle-.067*wake+.031*upDown
+        -.021*welcome+.022*landingNod+.011*gather-.008*settle+.009*Math.sin(6.28*breathing),dt),
+      roll:angle,
+      yaw:turn(.058*horizontal+.045*nuzzle*reach-.035*snort+.062*shy+.027*sway
+        -.009*welcome+.009*Math.sin(4.3*breathing)*sigh,dt),
+      left:leftPaw(.15*sigh+1.02*paw+.54*wake-.18*snooze-.13*gather+.13*nod,dt),
+      right:rightPaw(.15*sigh+.86*paw+.63*wake-.2*snooze-.09*gather+.08*sway
+        +(which==='cup' ? .99*gesture(t,.12,.24,.11,.65):0),dt),
+      toe:rightFoot(tap+.37*nod+.14*landingNod,dt),
+      farToe:leftFoot((which==='toe' ? .65*pulse(t,.23,.49):0)+.30*listen*pulse(period,.20,.26),dt),
+      sniff:muzzle(snort+.18*welcome-.14*shy,dt),
+      chin:chin(.42*snort+.8*wake+.5*nuzzle+.28*sigh+.37*nod,dt),
+      ear:nearEar(rightTwitch,dt),farEar:farEar(leftTwitch,dt),
+      cup:cup((ring+adjust)*Math.sin(clock*31)+.25*angularVelocity,dt),light:ring+.54*adjust,
+      wire:tension,tail:tip(tension*.89-.20*angularVelocity,dt)
     }
   }
   function loop(now:number){
     if(!running||!rig)return
-    const delta=(now-previous)/1000
-    if(delta>=(action||ambient||root.dataset.playing==='true'||Math.abs(yaw-looking)>.02?1/32:1/20)){
-      previous=now
-      rig.frame(pose(Math.min(delta,.09)))
+    // During a fast swipe keep the last composed frame. Do not keep uploading
+    // textures or compete with scroll and page compositing for GPU time.
+    if(now>=slowUntil){
+      const delta=(now-previous)/1000
+      const alert=action||ambient||root.dataset.playing==='true'||clock-lookedAt<1.5||clock-settledAt<1.2
+      if(delta>=(alert ? .0157 : .032)){
+        previous=now
+        rig.frame(pose(Math.min(delta,.065)))
+      }
     }
     frame=requestAnimationFrame(loop)
+  }
+  function scroll(){
+    if(!running)return
+    const now=performance.now(),moved=Math.abs(window.scrollY-scrollY0)
+    if(moved>28||moved>Math.max(4,(now-lastScroll)*.60))slowUntil=now+107
+    lastScroll=now;scrollY0=window.scrollY
+    looking=0;height=0
+  }
+  function prepare(){
+    const job=loading=new AbortController()
+    mountRig(canvas,job.signal).catch(()=>null).then(result=>{
+      if(dead||job.signal.aborted){result?.dispose();return}
+      rig=result;loading=undefined
+      schedule()
+    })
   }
   function refresh(){
     if(dead)return
     const img=stage.querySelector<HTMLImageElement>('#hero')
-    const show=visible&&!document.hidden&&!reduce.matches
-    shell.dataset.awake=String(show)
+    const arriving=stage.hasAttribute('data-landing')
+    const show=visible&&!document.hidden&&!reduce.matches&&!arriving
     const ready=img?.complete&&img.naturalWidth>0
-    if(!show||!ready){
+    if(!show||!ready||lostContext){
       cancelAnimationFrame(frame);running=false
-      canvas.hidden=true
-      if(!show){release();action=undefined;ambient=undefined;quiet=0;looking=0}
+      shell.dataset.awake='false';canvas.hidden=true
+      if(arriving)landing=true
+      if(!visible||document.hidden||reduce.matches){
+        release();action=undefined;ambient=undefined;quiet=0;looking=0
+        if(!arriving)landing=false
+      }
       return
     }
+    if(rig===undefined){
+      if(!loading)prepare()
+      return
+    }
+    shell.dataset.awake='true'
+    if(!rig)return
     try{
-      if(rig===undefined)rig=mountRig(canvas)
-      if(!rig)return
-      const key=img.currentSrc
-      if(loaded!==key){rig.load(img);loaded=key}
+      if(landing){
+        if(!action&&!press&&window.scrollY<12)settledAt=clock
+        landing=false
+      }
+      if(loaded!==img.currentSrc){rig.load(img);loaded=img.currentSrc}
       rig.frame(pose(0))
       canvas.hidden=false
-      if(!running){running=true;previous=performance.now();frame=requestAnimationFrame(loop)}
+      if(!running){
+        running=true;previous=performance.now();scrollY0=window.scrollY;frame=requestAnimationFrame(loop)
+      }
     }catch{
       cancelAnimationFrame(frame);running=false
       canvas.hidden=true;rig?.dispose();rig=null
@@ -204,21 +315,25 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
   function schedule(){cancelAnimationFrame(queued);queued=requestAnimationFrame(refresh)}
   function lost(e:Event){
     e.preventDefault()
+    loading?.abort();loading=undefined;lostContext=true
     canvas.hidden=true;loaded='';running=false;rig=undefined;cancelAnimationFrame(frame)
   }
   const view=new IntersectionObserver(([e])=>{visible=e.isIntersecting;refresh()})
   view.observe(stage)
   const resize=new ResizeObserver(schedule)
   resize.observe(shell)
-  const sources=new MutationObserver(schedule)
-  sources.observe(stage,{subtree:true,attributes:true,attributeFilter:['src','id'],childList:true})
+  const sources=new MutationObserver(records=>{
+    if(records.some(item=>item.target===stage||item.target instanceof HTMLImageElement))schedule()
+  })
+  sources.observe(stage,{subtree:true,attributes:true,attributeFilter:['src','id','data-landing']})
   const events=new AbortController()
   const opts={signal:events.signal}
   button.addEventListener('pointerdown',down,opts)
   button.addEventListener('pointerup',up,opts)
   button.addEventListener('pointercancel',release,opts)
-  button.addEventListener('pointermove',move,opts)
-  button.addEventListener('pointerleave',leave,opts)
+  stage.addEventListener('pointermove',move,{...opts,passive:true})
+  stage.addEventListener('pointerleave',leave,opts)
+  window.addEventListener('scroll',scroll,{...opts,passive:true})
   button.addEventListener('keydown',keys,opts)
   button.addEventListener('click',click,opts)
   // A resize can replace the image without changing the theme. Load does not bubble.
@@ -227,9 +342,9 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
   document.addEventListener('visibilitychange',refresh,opts)
   reduce.addEventListener('change',refresh,opts)
   canvas.addEventListener('webglcontextlost',lost,opts)
-  canvas.addEventListener('webglcontextrestored',schedule,opts)
+  canvas.addEventListener('webglcontextrestored',()=>{lostContext=false;schedule()},opts)
   return ()=>{
-    dead=true;running=false;events.abort()
+    dead=true;running=false;events.abort();loading?.abort()
     view.disconnect();resize.disconnect();sources.disconnect()
     cancelAnimationFrame(frame);cancelAnimationFrame(queued)
     clearTimeout(timer);clearTimeout(clear);rig?.dispose()

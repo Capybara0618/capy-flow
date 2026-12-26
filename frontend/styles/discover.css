@@ -13,6 +13,9 @@
   position:relative;width:calc(100% - 2 * var(--pad));margin:10px auto 0;
   font-family:ReaderRounded,"Resource Han Rounded CN","PingFang SC","Microsoft YaHei",sans-serif;
 }
+.front-retry {display:flex;align-items:center;justify-content:space-between;gap:18px;border-top:1px solid var(--line);padding:10px 0;color:var(--sub)}
+.front-retry button {white-space:nowrap;min-width:54px;text-decoration:underline var(--gold) 3px;text-underline-offset:5px;color:var(--fg)}
+.front-retry button:disabled {opacity:.55;cursor:progress}
 .discover h2,.discover h3 {margin:0;line-height:1.28;letter-spacing:-.03em}
 .discover h2 {font-size:clamp(28px,3.35vw,46px)}
 .discover small,.discover time {color:var(--sub);font-size:clamp(14px,1.1vw,16px)}

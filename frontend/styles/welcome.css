@@ -1,0 +1,106 @@
+/* Preloaded art owns the first frame. All moving layers settle in the same
+   coordinates as the resting hero, with no margin or page height changes. */
+.capy-start,.capy-landing-mark,.capy-quip[hidden] {display:none}
+.capy-quip {
+  position:absolute;z-index:4;top:14%;right:62%;
+  font:600 clamp(15px,1.4vw,21px)/1.55 ReaderRounded,"Microsoft YaHei",sans-serif;
+  color:var(--fg);background:var(--popup);border:1.6px solid var(--fg);
+  border-radius:1.35em 1.45em .96em 1.35em;padding:.52em 1.05em;
+  box-shadow:0 .19em 0 var(--gold);white-space:nowrap;rotate:-4deg;
+  transform-origin:95% 95%;pointer-events:none;
+}
+.capy-quip::after {
+  content:"";position:absolute;right:1.2em;bottom:-.4em;width:.7em;height:.7em;
+  background:var(--popup);border-right:1.6px solid var(--fg);border-bottom:1.6px solid var(--fg);
+  transform:skewX(25deg) rotate(45deg);
+}
+@media(max-width:760px) {
+  .stage:has(.capy-quip:not([hidden])) {overflow-x:clip;overflow-y:visible}
+  .stage:has(.capy-quip:not([hidden]))+.hello {opacity:0}
+  .capy-quip {
+    inset:calc(100% + 19px) auto auto 50%;translate:-50% 0;rotate:-1.4deg;
+    font-size:clamp(15px,4.5vw,18px);transform-origin:50% 0;
+  }
+  .capy-quip::after {top:-.43em;bottom:auto;right:50%;transform:rotate(225deg)}
+}
+@media(prefers-reduced-motion:no-preference){
+  .capy-quip {animation:capy-say 3.1s both}
+  [data-welcome] .home {overflow:clip;overflow-clip-margin:36px}
+  [data-welcome] .stage[data-landing] {
+    animation:capy-drop .94s both;
+    transform-origin:50% 94%;
+  }
+  [data-welcome] .stage[data-landing] .lit {opacity:0}
+  [data-welcome] .capy-start {
+    display:block;position:absolute;height:100%;aspect-ratio:1;left:50%;translate:-50% 0;
+    filter:url(#paper);background:var(--first-frame) center/contain no-repeat;pointer-events:none;
+  }
+  [data-welcome][data-theme=night] .capy-start {
+    filter:none;
+    mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent),linear-gradient(transparent,#000 2% 98%,transparent);
+    mask-composite:intersect;
+  }
+  [data-welcome] .split::before,[data-welcome] .split::after {
+    animation:letter-hop .91s both;transform-origin:65% 80%;--tilt:-2deg;
+  }
+  [data-welcome] .split::after {--tilt:2deg;transform-origin:32% 80%;animation-delay:25ms}
+  [data-welcome] .words {animation:title-fall .94s both}
+  [data-welcome] .pool {animation:capy-shadow .86s both}
+  [data-welcome] .hello,[data-welcome] .listen-home {
+    animation:desk-settle .53s .34s var(--ease-paper) backwards;
+  }
+  [data-welcome] .listen-home {animation-delay:.41s}
+  [data-welcome] .capy-landing-mark {
+    display:block;position:absolute;inset:0;pointer-events:none;
+    width:auto;height:100%;aspect-ratio:1;margin:auto;
+  }
+  .capy-landing-mark i {
+    position:absolute;top:86%;right:76%;width:6%;height:1.25%;border-radius:10px;
+    background:var(--gold);animation:impact .35s .4s both;
+    --dy:-4px;--dx:-22px;--angle:12deg;
+  }
+  .capy-landing-mark i:nth-child(even) {width:3.5%;top:82%;--dy:-20px;--angle:42deg}
+  .capy-landing-mark i:nth-child(n+3) {right:auto;left:78%;--dx:22px;--angle:-12deg}
+  .capy-landing-mark i:nth-child(4) {--angle:-42deg}
+}
+@media(max-width:760px) {
+  .capy-start {top:1.2%}
+  [data-welcome] .home {overflow-clip-margin:5px}
+  [data-welcome] .stage {--drop-distance:max(-32vw,-154px);--lean:-1.5deg}
+}
+@keyframes capy-drop {
+  0% {transform:translate3d(0,var(--drop-distance,-78%),0) rotate(var(--lean,-1deg));opacity:.05;animation-timing-function:cubic-bezier(.37,.01,.81,.64)}
+  44% {transform:translate3d(0,1.4%,0) rotate(.3deg);opacity:1;animation-timing-function:cubic-bezier(.16,.78,.34,1)}
+  60% {transform:translate3d(0,-4%,0) rotate(-.65deg);animation-timing-function:ease-in}
+  76% {transform:translate3d(0,.52%,0) rotate(.26deg);animation-timing-function:ease-out}
+  87% {transform:translate3d(0,-.64%,0) rotate(-.12deg)}
+  100% {transform:none}
+}
+@keyframes letter-hop {
+  0% {transform:translateY(-16%) rotate(var(--tilt))}
+  44% {transform:translateY(-14%) rotate(var(--tilt));animation-timing-function:ease-in}
+  53% {transform:translateY(10%) rotate(calc(var(--tilt) * -.58));animation-timing-function:ease-out}
+  68% {transform:translateY(-1%);animation-timing-function:ease-in}
+  82% {transform:translateY(1.2%) rotate(calc(var(--tilt) * -.19))}
+  100% {transform:none}
+}
+@keyframes title-fall {
+  0% {transform:translateY(max(-37vw,-178px)) rotate(-1.5deg);opacity:.07;animation-timing-function:cubic-bezier(.37,.01,.81,.64)}
+  44% {transform:translateY(2%);opacity:1;animation-timing-function:ease-out}
+  60% {transform:translateY(-17%) rotate(.7deg);animation-timing-function:ease-in}
+  76% {transform:translateY(1.5%) rotate(-.4deg)}
+  100% {transform:none}
+}
+@keyframes capy-shadow {0%,30% {opacity:0;scale:.5}48% {opacity:1;scale:1.14}65% {scale:.96}100% {opacity:1}}
+@keyframes impact {
+  0% {transform:scale(.05);opacity:0}
+  26% {transform:translate(calc(var(--dx) * .4),calc(var(--dy) * .4)) rotate(var(--angle));opacity:1}
+  100% {transform:translate(var(--dx),var(--dy)) rotate(var(--angle)) scale(.55);opacity:0}
+}
+@keyframes desk-settle {from {opacity:.35;transform:translateY(10px)}}
+@keyframes capy-say {
+  0% {opacity:0;transform:translateY(6px) scale(.82)}
+  6% {opacity:1;transform:scale(1.035)}
+  10%,90% {opacity:1;transform:none}
+  100% {opacity:0;transform:translateY(-4px)}
+}

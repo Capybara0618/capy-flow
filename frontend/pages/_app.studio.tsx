@@ -18,6 +18,7 @@ import '../styles/listen.css'
 import '../styles/discover.css'
 import '../styles/mascot.css'
 import '../styles/motion.css'
+import '../styles/welcome.css'
 
 export default function App({Component, pageProps, router}: AppProps) {
   const admin = router.pathname.startsWith('/studio')

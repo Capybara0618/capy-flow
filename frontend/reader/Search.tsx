@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import {categories, storyPath, type SearchItem} from './model'
 import {Icon, Modal} from './ui'
 import {toggle} from '../theme'
@@ -83,9 +83,9 @@ export default function Search({close}:{close:()=>void}) {
 
   const trimmed = query.trim()
   const term = fold(trimmed)
-  const articles = items || []
-  const hits = term ? articles.map(x=>match(x,term)).filter(x=>x.score>0).sort((a,b)=>b.score-a.score) : []
-  const more=term ? other.filter(x=>fold(x.kind+' '+x.title+' '+x.detail).includes(term)) : []
+  const articles = useMemo(()=>items || [],[items])
+  const hits = useMemo(()=>term ? articles.map(x=>match(x,term)).filter(x=>x.score>0).sort((a,b)=>b.score-a.score) : [],[articles,term])
+  const more=useMemo(()=>term ? other.filter(x=>fold(x.kind+' '+x.title+' '+x.detail).includes(term)) : [],[other,term])
   const commands = [
     {name:'水豚邮局',icon:'file',alias:'寄信 明信片 回信',path:'/post/',enabled:true},
     {name:'实验室',icon:'file',alias:'作品 互动',path:'/lab/',enabled:true},

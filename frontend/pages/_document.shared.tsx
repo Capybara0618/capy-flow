@@ -18,6 +18,12 @@ const init = `
     art.fetchPriority='high'
     art.href=${JSON.stringify(images)}[theme][matchMedia(${JSON.stringify(compact)}).matches?0:1]
     document.head.appendChild(art)
+    ${process.env.CAPY_STUDIO==='1'?`
+    var nav=performance.getEntriesByType('navigation')[0]
+    if(!location.hash && (!nav || nav.type!=='back_forward') && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      document.documentElement.style.setProperty('--first-frame','url("'+art.href+'")')
+      document.documentElement.dataset.welcome='true'
+    }`:''}
   })()
 `
 

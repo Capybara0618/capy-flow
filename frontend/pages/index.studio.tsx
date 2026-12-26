@@ -1,6 +1,8 @@
 import type {GetServerSideProps} from 'next'
 import Link from 'next/link'
 import dynamic from 'next/dynamic'
+import {useRouter} from 'next/router'
+import {Welcome} from '../components/Welcome'
 import {useState} from 'react'
 import Home from '../components/Home'
 import {getPublic} from '../reader/server'
@@ -14,27 +16,29 @@ import {initial} from '../post/api'
 
 const Mascot=dynamic(()=>import('../components/Mascot'),{ssr:false})
 
-type Props = {stories:Summary[]; pinned:string|null; moment:Moment|null; record:Track|null}
+type Props = {stories:Summary[]; pinned:string|null; moment:Moment|null; record:Track|null; incomplete:boolean}
 
 export const getServerSideProps: GetServerSideProps<Props> = async ({res}) => {
+  // A slow optional feed must not hold the welcome screen for the full
+  // article timeout. Keep completed sections and expose an in-place retry.
   const [list, picks, moments, tracks] = await Promise.all([
-    getPublic<Summary[]>('articles',res).catch(()=>null),
-    getPublic<Summary[]>('pick',res).catch(()=>null),
-    getPublic<Moment[]>('moments',res).catch(()=>null),
-    getPublic<Track[]>('tracks',res).catch(()=>null)
+    getPublic<Summary[]>('articles',res,1800).catch(()=>null),
+    getPublic<Summary[]>('pick',res,1800).catch(()=>null),
+    getPublic<Moment[]>('moments',res,1800).catch(()=>null),
+    getPublic<Track[]>('tracks',res,1800).catch(()=>null)
   ])
   const pinned=picks?.[0]?.slug ?? null
   const articles=list || []
   const stories=[...articles.filter(a=>a.slug===pinned),...articles.filter(a=>a.slug!==pinned)].slice(0,3)
   const moment=moments?.find(item=>item.home)??null
   const record=tracks?.find(t=>t.id===moment?.songId)??tracks?.find(t=>playable(t.id))??null
-  return {props: {stories,pinned,moment,record}}
+  return {props: {stories,pinned,moment,record,incomplete:!list||!picks||!moments||!tracks}}
 }
 
 function Invitation() {
   const [card,change]=useState({...initial,sender:'黄金椰猪'})
   return <section className="front-mail" data-scene="">
-    <div className="front-heading"><h2>正在做</h2><Link href="/lab/">去实验室</Link></div>
+    <div className="front-heading"><h2>正在做</h2><Link prefetch={false} href="/lab/">去实验室</Link></div>
     <div className="mail-invite">
       <div className="mail-caption">
         <small>互动作品　/　01</small>
@@ -47,7 +51,7 @@ function Invitation() {
       </div>
       <div className="mail-choices">
         <Poses card={card} change={change}/>
-        <Link className="post-solid" href={'/post/?pose='+encodeURIComponent(card.pose)}>写明信片<span aria-hidden="true"> →</span></Link>
+        <Link prefetch={false} className="post-solid" href={'/post/?pose='+encodeURIComponent(card.pose)}>写明信片<span aria-hidden="true"> →</span></Link>
       </div>
     </div>
   </section>
@@ -69,10 +73,10 @@ function Record({track,paired}:{track:Track;paired:boolean}) {
     <h2>{paired?'那天在听':'听一首歌'}</h2>
     {playable(id)?
       <button className="front-album" aria-label={action+'《'+track.title+'》'} onClick={()=>id===p.current?p.toggle():p.start(id)}>{sleeve}</button>:
-      <Link className="front-album" aria-label={'查看《'+track.title+'》听歌随记'} href={'/listen/?track='+encodeURIComponent(id)}>{sleeve}</Link>}
+      <Link prefetch={false} className="front-album" aria-label={'查看《'+track.title+'》听歌随记'} href={'/listen/?track='+encodeURIComponent(id)}>{sleeve}</Link>}
     <div className="front-song"><h3>{track.title}</h3><small>{track.artist}</small></div>
     {track.note&&<p>{track.note}</p>}
-    <Link className="front-link" href="/listen/">去听歌房</Link>
+    <Link prefetch={false} className="front-link" href="/listen/">去听歌房</Link>
   </section>
 }
 
@@ -85,7 +89,7 @@ function Goodnight() {
       <span className="snore" aria-hidden="true">z</span>
     </button>
     <p aria-live="polite" key={'nap-'+taps}>{responses[taps%responses.length]}</p>
-    <Link className="front-link" href="/me/">认识黄金椰猪</Link>
+    <Link prefetch={false} className="front-link" href="/me/">认识黄金椰猪</Link>
     <button className="front-link" onClick={()=>{
       document.querySelector<HTMLElement>('header .brand')?.focus({preventScroll:true})
       window.scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
@@ -93,8 +97,23 @@ function Goodnight() {
   </div>
 }
 
-export default function StudioHome({stories,pinned,moment,record}: Props) {
-  return <Home mascot={<Mascot/>}>
+function RetryFeeds(){
+  const router=useRouter()
+  const [busy,setBusy]=useState(false)
+  async function retry(){
+    setBusy(true)
+    try {await router.replace(router.asPath,undefined,{scroll:false})}
+    catch { /* Keep the last usable sections and the retry button. */ }
+    finally {setBusy(false)}
+  }
+  return <div className="front-retry">
+    <span role="status">{busy?'正在重新加载…':'部分内容没加载出来，你可以先听歌或写明信片。'}</span>
+    <button type="button" onClick={retry} disabled={busy}>重试</button>
+  </div>
+}
+
+export default function StudioHome({stories,pinned,moment,record,incomplete}: Props) {
+  return <Home mascot={<><Welcome/><Mascot/></>}>
     <HomeDeck/>
     <div className="discover">
       <button className="down-cue" aria-label="往下逛" onClick={()=>{
@@ -102,9 +121,10 @@ export default function StudioHome({stories,pinned,moment,record}: Props) {
         target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
         target?.querySelector('a')?.focus({preventScroll:true})
       }}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 9 7 7 7-7"/></svg></button>
+      {incomplete&&<RetryFeeds/>}
       {stories.length>0 && <section className="front-stories" data-scene="">
-        <div className="front-heading"><h2>文章选读</h2><Link href="/writing/">全部写作</Link></div>
-        {stories.map((story,i)=><Link href={storyPath(story.slug)} className="front-story" key={story.slug}>
+        <div className="front-heading"><h2>文章选读</h2><Link prefetch={false} href="/writing/">全部写作</Link></div>
+        {stories.map((story,i)=><Link prefetch={false} href={storyPath(story.slug)} className="front-story" key={story.slug}>
           <span className="front-number" aria-hidden="true">0{i+1}</span>
           <strong>{story.slug===pinned&&<span className="sr">置顶文章 </span>}<span>{story.title}</span></strong>
           <small>{categories[story.category]}</small><span className="front-arrow" aria-hidden="true">↗</span>
@@ -113,9 +133,9 @@ export default function StudioHome({stories,pinned,moment,record}: Props) {
       <Invitation/>
       {(moment||record)&&<div className="front-pair">
         {moment&&<section className="front-moment" data-scene="">
-          <div className="front-heading"><h2>最近的碎片</h2><Link href="/moments/">全部碎片</Link></div>
-          <Link href={momentPath(moment.id)} className="front-photo">
-            {moment.media.length>0&&<span><img src={mediaPath(moment.media[0])} loading="lazy" alt="这条碎片的配图"/></span>}
+          <div className="front-heading"><h2>最近的碎片</h2><Link prefetch={false} href="/moments/">全部碎片</Link></div>
+          <Link prefetch={false} href={momentPath(moment.id)} className="front-photo">
+            {moment.media.length>0&&<span><img src={mediaPath(moment.media[0])} loading="lazy" decoding="async" alt="这条碎片的配图"/></span>}
             <div><p>{moment.body}</p><time dateTime={moment.publishedAt}>{chinaTime(moment.publishedAt).slice(0,10).replaceAll('-','.')}</time></div>
           </Link>
         </section>}

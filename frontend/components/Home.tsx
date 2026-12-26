@@ -37,7 +37,7 @@ export default function Home({children, mascot}: {children?: ReactNode; mascot?:
     <main className="home">
       <PageMeta path="/" description="我是黄金椰猪，欢迎来到男豚领域。这里是我的个人网站椰猪之家，Capy Flow." />
       <h1 className="words"><span className="sr">Capy Flow.</span></h1>
-      <div className="stage">
+      <div className="stage" data-landing={mascot ? "ready" : undefined}>
         <Hero21 />
         {mascot ?? <Pat/>}
       </div>

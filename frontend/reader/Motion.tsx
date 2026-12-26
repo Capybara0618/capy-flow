@@ -36,16 +36,43 @@ export function Motion({page}:{page:string}) {
   const previous=useRef(page)
   useEffect(()=>{
     const bar=ribbon.current!
-    const start=(url:string,{shallow}:{shallow:boolean})=>{
-      if(!shallow && new URL(url,location.href).pathname!==location.pathname)bar.dataset.loading='true'
+    const note=bar.querySelector('span')!
+    let pending:string|undefined,delay=0,detail=0
+    const clear=()=>{
+      window.clearTimeout(delay)
+      window.clearTimeout(detail)
+      pending=undefined
+      delete bar.dataset.loading
+      note.textContent=''
+      document.querySelector('main')?.removeAttribute('aria-busy')
     }
-    const stop=()=>{delete bar.dataset.loading}
+    const start=(url:string,{shallow}:{shallow:boolean})=>{
+      const path=new URL(url,location.href).pathname
+      if(shallow || path===location.pathname)return
+      clear()
+      pending=url
+      // No flash on fast transitions. Keep the current view interactive while
+      // Next resolves the destination, without simulating a completion ratio.
+      delay=window.setTimeout(()=>{
+        bar.dataset.loading='true'
+        document.querySelector('main')?.setAttribute('aria-busy','true')
+      },140)
+      detail=window.setTimeout(()=>{
+        const name=path.startsWith('/writing/') ? (path==='/writing/'?'写作':'文章')
+          : path.startsWith('/moments/')?'碎片':path.startsWith('/listen/')?'听歌房'
+          : path.startsWith('/post/')?'水豚邮局':path.startsWith('/lab/')?'实验室':path==='/'?'首页':'页面'
+        note.textContent='正在打开'+name+'…'
+      },680)
+    }
+    const stop=(url:string)=>{if(url===pending)clear()}
+    const error=(_:unknown,url:string)=>stop(url)
     events.on('routeChangeStart',start)
-    events.on('routeChangeError',stop)
+    events.on('routeChangeError',error)
     events.on('routeChangeComplete',stop)
     return ()=>{
+      clear()
       events.off('routeChangeStart',start)
-      events.off('routeChangeError',stop)
+      events.off('routeChangeError',error)
       events.off('routeChangeComplete',stop)
     }
   },[events])
@@ -54,57 +81,66 @@ export function Motion({page}:{page:string}) {
     const main=document.querySelector('main')
     if(!main||!head)return
     const reduced=matchMedia(calm)
-    const scenes=[...main.querySelectorAll<HTMLElement>('[data-scene]')]
     const stage=main.querySelector<HTMLElement>('.stage')
     const line=head.querySelector<HTMLElement>('.journey')
-    const values=new Map<HTMLElement,string>()
     if(previous.current!==page&&!reduced.matches)main.dataset.arrival='true'
     previous.current=page
-    let frame=0
-    const draw=()=>{
-      frame=0
-      const h=innerHeight, y=scrollY
-      const end=document.documentElement.scrollHeight-h
-      const progress=limit(y/Math.max(1,end))
-      const positions=scenes.map(el=>{
-        if(reduced.matches)return 1
+    let frame=0,dirty=true,h=0,end=0,drift=-1
+    let scenes:{el:HTMLElement;start:number;finish:number;last:number}[]=[]
+    function measure(){
+      h=innerHeight
+      end=document.documentElement.scrollHeight-h
+      const y=scrollY
+      scenes=[...main!.querySelectorAll<HTMLElement>('[data-scene]')].map(el=>{
         const rect=el.getBoundingClientRect()
-        // Start the card only when its pocket comes into view. End at the
-        // last available scroll position even on a short page or tall screen.
         const scene=el.dataset.scene
         const begin=scene==='envelope' ? .63 : scene==='sleeve' ? .82 : .97
         const span=scene==='envelope' ? .44 : scene==='sleeve' ? .48 : .32+.38*Math.min(1,rect.height/h)
         const start=rect.top+y-h*begin
-        const finish=Math.min(end,start+h*span)
-        return y>=finish ? 1 : limit((y-start)/(finish-start))
+        return {el,start,finish:Math.min(end,start+h*span),last:-1}
       })
+      dirty=false
+    }
+    const draw=()=>{
+      frame=0
+      // Only read layout on resize/content changes. Scrolling uses document
+      // coordinates and writes only to layers whose positions really changed.
+      if(dirty)measure()
+      const y=scrollY
       head.toggleAttribute('data-scrolled',y>12)
-      if(line)line.style.transform='scaleX('+progress+')'
-      if(stage)stage.style.setProperty('--drift',String(reduced.matches?0:limit(y/(h*.55))))
-      scenes.forEach((el,i)=>{
-        const value=positions[i].toFixed(3)
-        if(values.get(el)===value)return
-        el.style.setProperty('--turn',value)
-        el.toggleAttribute('data-entered',positions[i]>.06)
-        values.set(el,value)
-      })
+      if(line)line.style.transform='scaleX('+limit(y/Math.max(1,end))+')'
+      const offset=reduced.matches?0:limit(y/(h*.55))
+      if(stage&&offset!==drift){
+        stage.style.setProperty('--drift',String(offset))
+        drift=offset
+      }
+      for(const scene of scenes){
+        const ratio=reduced.matches||y>=scene.finish?1:limit((y-scene.start)/(scene.finish-scene.start))
+        if(ratio===scene.last)continue
+        scene.el.style.setProperty('--turn',ratio.toFixed(3))
+        scene.el.toggleAttribute('data-entered',ratio>.06)
+        scene.last=ratio
+      }
     }
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw)}
-    const resize=new ResizeObserver(schedule)
+    const invalidate=()=>{dirty=true;schedule()}
+    const resize=new ResizeObserver(invalidate)
     resize.observe(main)
     resize.observe(document.body)
     draw()
     reduced.addEventListener('change',schedule)
     window.addEventListener('scroll',schedule,{passive:true})
-    window.addEventListener('resize',schedule)
+    window.addEventListener('resize',invalidate)
     return ()=>{
       cancelAnimationFrame(frame)
       resize.disconnect()
-      window.removeEventListener('resize',schedule)
+      window.removeEventListener('resize',invalidate)
       window.removeEventListener('scroll',schedule)
       reduced.removeEventListener('change',schedule)
       delete main.dataset.arrival
     }
   },[page])
-  return <div className="page-ribbon" ref={ribbon} aria-hidden="true"><i/></div>
+  return <div className="page-ribbon" ref={ribbon}>
+    <i aria-hidden="true"/><span role="status"/>
+  </div>
 }
