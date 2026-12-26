@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import {finger} from './touch.mjs'
-import {closedEye} from './closed-eye.mjs'
+import {closedEye,closedDuringNuzzle} from './closed-eye.mjs'
 import {browser,button,engine,setup,finish,fits,shot,sharp} from './browser.mjs'
 
 const c=await setup(1366,880,true)
@@ -74,10 +74,12 @@ try{
   await p.mouse.click(b.x+b.width*.619,b.y+b.height*.356)
   assert.equal((await p.evaluate(()=>window.touches)).at(-1),'cup')
   const warm=await face()
+  if(gl)await closedDuringNuzzle(p,true)
   await light.click()
   await wait()
   await p.waitForTimeout(370)
   const cold=await face()
+  if(gl)await closedDuringNuzzle(p,true)
   assert.ok(warm.channels[0].mean>cold.channels[0].mean+24,'灯光与水豚没有一起切换')
   console.log('PASS',engine,'鼻尖、耳机及固定播放器，双色光照',gl?'动态表面':'静态回退')
   for(const sky of ['rain','dusk','sun','room']){

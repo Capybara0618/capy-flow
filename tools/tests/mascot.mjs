@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import {closedEye} from './closed-eye.mjs'
+import {closedEye,closedDuringNuzzle} from './closed-eye.mjs'
 import {browser,engine,finish,fits,setup,shot,sharp} from './browser.mjs'
 
 const context=await setup(1440,840)
@@ -74,6 +74,7 @@ try{
     await touch(764,153,'ear')
     await p.waitForTimeout(225)
     await closedEye(p)
+    await closedDuringNuzzle(p)
   }
   await p.mouse.move(...await point(605,232))
   await p.mouse.down()
@@ -130,6 +131,7 @@ try{
     await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+46,{steps:3});await p.mouse.up()
     assert.equal(await scene.getAttribute('data-action'),before,'拖动不应补发点击')
     assert.deepEqual(await p.evaluate(()=>window.reactions),['sniff','shy','paw'])
+    if(width===390&&gl)await closedDuringNuzzle(p)
     if(width===320)await shot(p,'mascot-night')
   }
   console.log('PASS',engine,'夜间、窄屏、鼻尖连续触碰、竖划取消')
