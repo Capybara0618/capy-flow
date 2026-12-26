@@ -51,10 +51,10 @@ export function Delivery({card,edit,again}:{card:Card;edit:()=>void;again:()=>vo
   const inbox=ticket?location.origin+'/post/inbox/#'+ticket.receipt:''
   return <section className="post-send">
     <div>
-      <Postcard card={card} actions/>
+      <Postcard card={card} actions stamped={!!ticket}/>
       <small>存图在这台设备上完成，图片不带回信入口。</small>
     </div>
-    <div className="post-panel">
+    <div className={'post-panel'+(ticket?' post-receipt':'')} aria-busy={busy}>
       {ticket?<><h2>收好取信凭条</h2>
         <p>只把拆信链接发给朋友。凭条可以查看回信和撤回原信，请自己保管。</p>
         <Copy label="拆信链接" url={open}/>

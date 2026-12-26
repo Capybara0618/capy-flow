@@ -20,7 +20,7 @@ export function Compose({card,change,close,done,reply=false}:{
   }
   return <Modal name="post-compose" label={reply?'写回信':'写明信片'} close={close}>
     <div className="post-row"><h2>{reply?'写回信':'写明信片'}</h2><Close onClick={close}/></div>
-    <Postcard card={card}/>
+    <Postcard card={card} change={change}/>
     <Poses card={card} change={change}/>
     <form onSubmit={event=>{
       event.preventDefault()
@@ -38,6 +38,7 @@ export function Compose({card,change,close,done,reply=false}:{
       </div>
       <label>祝福语 <small>{count} / 36</small>
         <textarea aria-label="祝福语" rows={3} required value={card.message} maxLength={72} onChange={e=>field('message',e.target.value)}/>
+        <span aria-hidden="true" className="post-ink"><span style={{transform:'scaleX('+Math.min(1,count/36)+')'}}/></span>
       </label>
       {error&&<p role="alert">{error}</p>}
       <div className="post-row">

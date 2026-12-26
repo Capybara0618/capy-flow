@@ -22,6 +22,8 @@ export const loadTimeline:GetServerSideProps<Props>=async({res,params})=>{
 function Entry({entry,chosen,track,liked,toggle}:{entry:Moment;chosen:boolean;track?:Track;liked:boolean;toggle:()=>void}) {
   const [more,expand]=useState(chosen)
   const [show,setShow]=useState(chosen)
+  const [visited,visit]=useState(chosen)
+  const [reaction,react]=useState<'add'|'remove'|''>('')
   const [menu,setMenu]=useState(false)
   const [notice,setNotice]=useState('')
   const [link,setLink]=useState('')
@@ -35,9 +37,12 @@ function Entry({entry,chosen,track,liked,toggle}:{entry:Moment;chosen:boolean;tr
     setBusy(true);setNotice('');setMenu(false)
     try{
       const result=await social<{likes:number}>('/api/public/moments/'+entry.id+'/like',{liked:!liked})
-      setLikes(result.likes);toggle()
+      setLikes(result.likes);react(liked?'remove':'add');toggle()
     }catch(e){setNotice(failure(e))}
     finally{setBusy(false)}
+  }
+  function discuss(active:boolean){
+    visit(true);setShow(active);setMenu(false)
   }
   async function share(){
     const url=new URL(path,location.origin).href
@@ -49,29 +54,38 @@ function Entry({entry,chosen,track,liked,toggle}:{entry:Moment;chosen:boolean;tr
     <Avatar name="黄金椰猪" author/>
     <div>
       <strong>黄金椰猪</strong>{chosen && <span className="cf-stamp">分享的碎片</span>}
-      {text.length>0&&<p>{more||text.length<=180?entry.body:text.slice(0,180).join('')+'…'}</p>}
+      {text.length>0&&<p>{text.slice(0,180).join('')}{text.length>180&&(more?
+        <span className="cf-continuation">{text.slice(180).join('')}</span>:'…')}</p>}
       {text.length>180 && <button className="cf-muted" aria-expanded={more} onClick={()=>expand(!more)}>{more?'收起':'展开全文'}</button>}
       <Photos ids={entry.media}/>
       {track&&<a className="cf-track" href={'/listen/?track='+encodeURIComponent(track.id)}>
         <b aria-hidden="true">♫</b><span>{track.title} · {track.artist}</span></a>}
       <div className="cf-row cf-actions">
         <a href={path} aria-label={'分享位置 '+chinaTime(entry.publishedAt)}><time dateTime={entry.publishedAt}>{chinaTime(entry.publishedAt).slice(-5)}</time></a>
-        <button aria-label={liked?'取消赞':'点赞'} aria-pressed={liked} disabled={busy} onClick={like}>
-          <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.7 13C-2 7 5.6-.5 12 6 18.4-.5 26 7 20.3 13Z"/></svg>{likes}
+        <button className="cf-like" aria-label={liked?'取消赞':'点赞'} aria-pressed={liked}
+          aria-description={likes+' 个赞'} aria-busy={busy} data-reaction={reaction} disabled={busy} onClick={like}>
+          <span className="cf-heart" aria-hidden="true">
+            <svg className="glyph" viewBox="0 0 24 24"><path d="M12 21 3.7 13C-2 7 5.6-.5 12 6 18.4-.5 26 7 20.3 13Z"/></svg>
+            {reaction==='add'&&<i className="cf-burst">{Array.from({length:8},(_,i)=>
+              <span key={i} style={{transform:'rotate('+i*45+'deg)'}}/>)}</i>}
+          </span>
+          <span key={likes}>{likes}</span>
         </button>
-        <button aria-label="评论" aria-expanded={show} onClick={()=>setShow(!show)}>
+        <button className="cf-discuss" aria-label="评论" aria-expanded={show} aria-controls={'discussion-'+entry.id} onClick={()=>discuss(!show)}>
           <svg className="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a4 4 0 0 1 4 4v6a4 4 0 0 1-4 4H9l-5 4v-5a4 4 0 0 1-2-3V8a4 4 0 0 1 4-4Z"/></svg>{comments}
         </button>
         <button aria-label="更多碎片操作" aria-expanded={menu} onClick={()=>setMenu(!menu)}>•••</button>
       </div>
       {menu&&<div className="cf-row cf-actions-menu">
         <button onClick={like} disabled={busy}>{liked?'取消赞':'赞'}</button>
-        <button onClick={()=>{setShow(true);setMenu(false)}}>评论</button>
+        <button onClick={()=>discuss(true)}>评论</button>
         <button onClick={share}>复制链接</button><a href={path}>分享位置</a>
       </div>}
       <p role="status">{notice}</p>
       {link&&<input aria-label="分享链接" readOnly value={link} onFocus={e=>e.target.select()}/>}
-      {show&&<Comments subject={entry.id} prompt="聊聊这条碎片吧。" count={setComments}/>}
+      <div id={'discussion-'+entry.id} className={'cf-drawer'+(show?' expanded':'')} inert={!show}>
+        <div>{visited&&<Comments subject={entry.id} prompt="聊聊这条碎片吧。" count={setComments}/>}</div>
+      </div>
     </div>
   </article>
 }
@@ -101,7 +115,8 @@ export default function Timeline({entries,tracks,focus,unavailable}:Props){
   function jump(value:string){
     setMonth(value)
     const el=value?document.getElementById('cf-month-'+value):top.current
-    el?.focus({preventScroll:true});el?.scrollIntoView()
+    el?.focus({preventScroll:true})
+    el?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'})
   }
   return <main className="cf-flow">
     <Meta title="碎片" description="黄金椰猪的照片、日常和偶尔听到的歌。"/>

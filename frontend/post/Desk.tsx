@@ -31,7 +31,7 @@ export default function Desk({lab=false}:{lab?:boolean}) {
           {lab?<><small>互动作品　/　01</small><h2><Link href="/post/" onClick={()=>{handoff=card}}>水豚邮局</Link></h2></>:<h2>挑一只水豚送信</h2>}
           <p>把今天想说的话，写成一张明信片。</p>
         </div>
-        <Postcard card={card}/>
+        <Postcard card={card} change={change}/>
         <div>
           <Poses card={card} change={change}/>
           <div className="post-actions">

@@ -1,4 +1,4 @@
-import {useEffect,useState} from 'react'
+import {useEffect,useRef,useState} from 'react'
 import {Meta,Modal} from '../reader/ui'
 import {Compose} from './Compose'
 import {Postcard} from './Postcard'
@@ -35,7 +35,19 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
   const [preview,view]=useState(false)
   const [reported,flag]=useState(false)
   const [sent,done]=useState(false)
+  const [folded,fold]=useState(false)
+  const [returning,store]=useState(false)
+  const skip=useRef<(()=>void)|null>(null)
   const card=letter?.card
+  function turnPaper() {
+    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    return new Promise<void>(resolve=>{
+      const finish=()=>{clearTimeout(timer);skip.current=null;resolve()}
+      const timer=setTimeout(finish,510)
+      skip.current=finish
+    })
+  }
+  useEffect(()=>()=>skip.current?.(),[])
   useEffect(()=>{
     if (!letter||expired) return
     const check=()=>{if(Date.parse(letter.expires)<=Date.now())hide(true)}
@@ -69,9 +81,10 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
     try {
       const key=token
       if (action==='read') {
-        const data=await post<Letter>(inbox?'inbox':'open',{key})
+        const [data]=await Promise.all([post<Letter>(inbox?'inbox':'open',{key}),!letter&&turnPaper()])
         show(data)
-        if(data.card&&!inbox)change({recipient:data.card.sender,sender:data.card.recipient,message:'',pose:'喝椰汁'})
+        if(data.card&&!inbox&&!folded)change({recipient:data.card.sender,sender:data.card.recipient,message:'',pose:'喝椰汁'})
+        fold(false)
       } else if(action==='reply') {
         await post('reply',{key,card:reply})
         view(false); done(true); tell('回信已放进对方的取信凭条。')
@@ -85,25 +98,34 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
     } catch(e) {
       if(gone(e)) hide(true)
       else tell(reason(e))
-    } finally {wait(false)}
+    } finally {skip.current?.();wait(false)}
+  }
+  async function closeLetter() {
+    store(true)
+    await turnPaper()
+    show(null);fold(true);store(false);tell('')
+    document.querySelector('.post-reader')?.scrollIntoView({block:'nearest'})
   }
   if(expired) return <section className="post-empty"><h1>这封信已失效或被撤回</h1><a href="/post/">自己写一张 →</a></section>
-  if(!letter)return <section className="post-empty">
+  if(!letter)return <section className={'post-empty'+(busy?' post-opening':folded?' post-refolded':'')}>
     <button className="post-envelope" onClick={()=>act('read')} aria-label={inbox?'查看凭条':'打开信封'} disabled={busy}>
-      <span/><i/><b>水豚邮局</b>
+      <span/><i/><em aria-hidden="true"/><b>水豚邮局</b>
+      <span className="post-flap" aria-hidden="true"/>
+      <strong className="post-seal" aria-hidden="true">豚</strong>
     </button>
     <h1>{inbox?'取信凭条':'有一封信给你'}<i/></h1>
-    <button className="post-solid" disabled={busy} onClick={()=>act('read')}>{inbox?'查看回信':'拆开看看'}</button>
+    {busy?<button className="post-solid" onClick={()=>skip.current?.()}>跳过动效</button>:
+      <button className="post-solid" onClick={()=>act('read')}>{inbox?'查看回信':'拆开看看'}</button>}
     <p role="status">{busy?'正在拆信…':status}</p>
   </section>
   return <>
     <div className="post-lead"><h1>{preview?'预览回信':inbox?'取信凭条':'水豚邮局'}<i/></h1></div>
-    <div className="post-send">
+    <div className={'post-send'+(returning?' post-folding':'')+(sent?' post-replied':'')}>
       {card?<div>
-        <Postcard card={preview?reply:card} actions={!preview}/>
+        <Postcard key={preview?'reply':'original'} card={preview?reply:card} actions={!preview}/>
         <p className="post-letter">{(preview?reply:card).message}</p>
       </div>:<div className="post-wait"><div className="maker"/><h2>还没有回信</h2></div>}
-      <div className="post-panel">
+      <div className="post-panel" inert={returning}>
         {preview?<><h2>寄回这张卡片？</h2><p>对方可以用凭条领取。每封信只能回一次，回信不会延长保留时间。</p>
           <div className="post-actions">
             <button className="post-solid" disabled={busy} onClick={()=>act('reply')}>确认回信</button>
@@ -117,6 +139,7 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
               <button disabled={busy} onClick={()=>ask('withdraw')}>撤回链接</button></>:
               !letter.replied&&!sent?<button className="post-solid" disabled={busy} onClick={()=>ask('reply')}>回一封</button>:<a href="/post/">自己写一张 →</a>}
             {card&&!reported&&<button className="post-link" disabled={busy} onClick={()=>ask('report')}>举报</button>}
+            <button className="post-link" disabled={busy} onClick={closeLetter}>收起信件</button>
           </div>
         </>}
         <small>有效至 {until(letter.expires)}</small>

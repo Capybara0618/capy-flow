@@ -1,6 +1,6 @@
-import {useEffect,useRef,useState} from 'react'
+import {useEffect,useRef,useState,type PointerEvent} from 'react'
 import roles from '../assets/reading/roles-day.webp'
-import {poses,save,type Card} from './api'
+import {greetings,poses,save,type Card} from './api'
 
 const cuts=[0,447,899,1289,1747,2172]
 const load=(src:string)=>{
@@ -62,8 +62,23 @@ function draw(canvas:HTMLCanvasElement,card:Card,[sheet,stamp]:HTMLImageElement[
   g.textAlign='left'
 }
 
-export function Postcard({card,actions=false}:{card:Card;actions?:boolean}) {
+function Postmark(){
+  return <svg className="post-mark" viewBox="0 0 171 92" aria-hidden="true">
+    <g fill="none" stroke="currentColor" strokeWidth="2.2">
+      <circle cx="123" cy="46" r="42"/><circle cx="123" cy="46" r="37" strokeDasharray="2 2"/>
+      <path d="M90 34h66M90 56h66M109 24h28M113 66h20"/>
+      {[31,40,49,58].map(y=><path key={y} d={'M1 '+y+'q10-6 20 0t20 0 20 0 17 0'}/>)}
+    </g>
+    <text x="123" y="50" textAnchor="middle" fontSize="12" fontWeight="700" fill="currentColor">水豚邮局</text>
+  </svg>
+}
+
+export function Postcard({card,actions=false,change,stamped=false}:{
+  card:Card;actions?:boolean;change?:(value:Card)=>void;stamped?:boolean
+}) {
   const ref=useRef<HTMLCanvasElement>(null)
+  const last=useRef<Card|null>(null)
+  const drag=useRef<{id:number;x:number;y:number}|null>(null)
   const [file,setFile]=useState<File|null>(null)
   const [failed,setFailed]=useState(false)
   const [notice,setNotice]=useState('')
@@ -76,6 +91,24 @@ export function Postcard({card,actions=false}:{card:Card;actions?:boolean}) {
       if (!active||!ref.current) return
       const canvas=ref.current
       draw(canvas,card,images)
+      const previous=last.current
+      last.current=card
+      if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const offset=poses.indexOf(card.pose)-poses.indexOf(previous.pose)
+        if(offset) {
+          const direction=Math.abs(offset)===poses.length-1?-Math.sign(offset):Math.sign(offset)
+          const paper=canvas.parentElement!
+          paper.getAnimations().forEach(a=>a.cancel())
+          paper.animate([
+            {transform:'translate('+direction*29+'%,-8%) rotate('+direction*11+'deg) scale(.91)',opacity:.32},
+            {transform:'translate('+direction*-2+'%,1.5%) rotate('+(-3-direction*1.5)+'deg)',offset:.75,opacity:1},
+            {transform:'rotate(-3deg)'}
+          ],{duration:410,easing:'cubic-bezier(.17,.7,.24,1)'})
+        } else if(card.message!==previous.message&&greetings.includes(card.message)) {
+          canvas.animate([{clipPath:'inset(0 53% 0 0)'},{clipPath:'inset(0 0 0 0)'}],
+            {duration:390,easing:'cubic-bezier(.16,.78,.28,1)'})
+        }
+      }
       if (actions) canvas.toBlob(blob=>{
         if (active && blob) setFile(new File([blob],'水豚明信片.png',{type:'image/png'}))
         else if(active) setNotice('无法导出图片，请使用系统截图')
@@ -83,10 +116,52 @@ export function Postcard({card,actions=false}:{card:Card;actions?:boolean}) {
     }).catch(()=>{art=undefined;if(active)setFailed(true)})
     return ()=>{active=false}
   },[card,actions])
+  function cycle(step:number) {
+    change?.({...card,pose:poses[(poses.indexOf(card.pose)+step+poses.length)%poses.length]})
+  }
+  function hover(e:PointerEvent<HTMLDivElement>) {
+    if(!change||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    const el=e.currentTarget
+    const r=el.getBoundingClientRect()
+    if(drag.current?.id===e.pointerId){
+      const dx=Math.max(-.32,Math.min(.32,(e.clientX-drag.current.x)/r.width))
+      el.style.setProperty('--pull',dx*78+'%')
+      el.style.setProperty('--tilt',dx*17+'deg')
+    } else if(e.pointerType==='mouse'){
+      el.style.setProperty('--yaw',((e.clientX-r.left)/r.width-.5)*15+'deg')
+      el.style.setProperty('--pitch',(.5-(e.clientY-r.top)/r.height)*13+'deg')
+    }
+  }
+  function reset(el:HTMLDivElement) {
+    drag.current=null
+    for(const name of ['--pull','--tilt','--yaw','--pitch'])el.style.removeProperty(name)
+  }
   const label='给 '+card.recipient+' 的明信片，'+card.pose+'的水豚。'+card.message+' —— '+card.sender
   return <>
-    <div className="post-desk">
-      {failed?<p>{label}</p>:<canvas ref={ref} width="1440" height="810" role="img" aria-label={label}/>}
+    <div className={'post-desk'+(change?' post-play':'')}
+      onPointerDown={e=>{
+        if(!change||!e.isPrimary||e.button!==0)return
+        e.currentTarget.setPointerCapture(e.pointerId)
+        drag.current={id:e.pointerId,x:e.clientX,y:e.clientY}
+      }}
+      onPointerMove={hover} onPointerCancel={e=>reset(e.currentTarget)}
+      onPointerLeave={e=>{if(!drag.current)reset(e.currentTarget)}}
+      onPointerUp={e=>{
+        const start=drag.current
+        if(!start||e.pointerId!==start.id)return
+        reset(e.currentTarget)
+        const dx=e.clientX-start.x,dy=e.clientY-start.y
+        if(Math.abs(dx)>Math.max(32,Math.abs(dy)*1.2))cycle(dx<0?1:-1)
+        else if(Math.hypot(dx,dy)<9)cycle(1)
+      }}>
+      {failed?<p>{label}</p>:<div className="post-paper">
+        <canvas ref={ref} width="1440" height="810" role="img" aria-label={label}/>
+        {stamped&&<Postmark/>}
+      </div>}
+      {change&&<button type="button" className="post-cycle" aria-label="切换明信片造型"
+        onClick={e=>{if(e.detail===0)cycle(1)}} onKeyDown={e=>{
+          if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();cycle(e.key==='ArrowLeft'?-1:1)}
+        }}/>}
     </div>
     {actions&&<div className="post-export">
       {failed?<small>图片暂时无法加载，文字仍可阅读</small>:<button disabled={!file} onClick={()=>file&&save(file,file.name)}>保存图片</button>}
