@@ -1,4 +1,4 @@
-import {useEffect, useRef, useState} from 'react'
+import {useEffect, useMemo, useRef, useState} from 'react'
 import {useRouter} from 'next/router'
 import type {GetServerSideProps} from 'next'
 import Link from 'next/link'
@@ -26,7 +26,15 @@ const roomKey='capy.listening.room.v1'
 const savedKey='capy.listening.favourites.v1'
 const asList=<T,>(items:(T|undefined)[])=>items.filter((x):x is T=>x!==undefined)
 const firstScene={sky:'room' as Sky,light:true,tape:'',tab:'recent' as Tab}
-const unique=(values:string[])=>Array.from(new Set(values.filter(Boolean)))
+function groupTracks(items:Track[],by:'album'|'artist'){
+  const groups=new Map<string,Track[]>()
+  for(const item of items)if(item[by]){
+    const key=item[by]
+    if(!groups.has(key))groups.set(key,[])
+    groups.get(key)!.push(item)
+  }
+  return Array.from(groups)
+}
 
 function Outside({song}:{song:Track}) {
   return song.url?<a className="listen-outside" href={song.url} target="_blank" rel="noopener noreferrer">
@@ -35,6 +43,8 @@ function Outside({song}:{song:Track}) {
 export default function Room({collection,reviews,unavailable}:Props) {
   const router=useRouter()
   const p=usePlayer()
+  const engaged=p.playing||p.pending
+  const state=p.error?'播放失败':p.pending?'正在缓冲':p.playing?'正在播放':p.active?'已暂停':'今日推荐'
   const [catalog,update]=useState(collection)
   const {tracks,tapes}=catalog
   const [session,setSession]=useState('')
@@ -50,11 +60,20 @@ export default function Room({collection,reviews,unavailable}:Props) {
   const [copied,report]=useState('')
   const timeout=useRef<number|undefined>(undefined)
   const tape=tapes.find(t=>t.id===scene.tape)
-  const pick=(id:string)=>tracks.find(t=>t.id===id)
+  const indexed=useMemo(()=>new Map(tracks.map(t=>[t.id,t])),[tracks])
+  const groups=useMemo(()=>tab==='album'||tab==='artist'?groupTracks(tracks,tab):[],[tracks,tab])
+  const pick=(id:string)=>indexed.get(id)
   const playing=pick(p.current)
   const featured=pick('sun')
   const list=tape?asList(tape.items.map(pick)):tracks
   const note=pick(selected)
+  useEffect(()=>{
+    const watch=new IntersectionObserver(entries=>{
+      for(const entry of entries)entry.target.toggleAttribute('data-away',!entry.isIntersecting)
+    })
+    document.querySelectorAll('.listen-scene,.listen-disc').forEach(el=>watch.observe(el))
+    return ()=>watch.disconnect()
+  },[featured])
   function toggleStar(id:string){
     const next=stars.includes(id)?stars.filter(i=>i!==id):[id,...stars]
     save(next)
@@ -124,12 +143,12 @@ export default function Room({collection,reviews,unavailable}:Props) {
       </button>
       <button className="listen-star" aria-label={'收藏 '+t.title} aria-pressed={stars.includes(t.id)}
         onClick={()=>toggleStar(t.id)}>{stars.includes(t.id)?'♥':'♡'}</button>
-      {playable(t.id)?<button className="listen-text" aria-label={(p.playing && p.current===t.id?'暂停 ':'播放 ')+t.title}
+      {playable(t.id)?<button className="listen-text" aria-label={(engaged && p.current===t.id?'暂停 ':'播放 ')+t.title}
         onClick={()=>{
           if(!playable(t.id))return
-          if(p.playing && p.current===t.id)p.toggle()
+          if(engaged && p.current===t.id)p.toggle()
           else p.start(t.id,local)
-        }}>{p.playing && p.current===t.id?'暂停':'播放'}</button>:<Outside song={t}/>}
+        }}>{engaged && p.current===t.id?'暂停':'播放'}</button>:<Outside song={t}/>}
     </div>)
   }
   function tapeButtons(){
@@ -144,8 +163,8 @@ export default function Room({collection,reviews,unavailable}:Props) {
   function shelf(){
     switch(tab) {
       case 'recent':return rows(tracks)
-      case 'album': case 'artist':return unique(tracks.map(t=>t[tab])).map(value=>
-        <section key={value}><h3>{value}</h3>{rows(tracks.filter(t=>t[tab]===value))}</section>)
+      case 'album': case 'artist':return groups.map(([value,items])=>
+        <section key={value}><h3>{value}</h3>{rows(items)}</section>)
       case 'review':return reviews.length?reviews.map(r=>
         <Link className="listen-row" href={storyPath(r.slug)} key={r.slug}>{r.title} ↗</Link>):<p>还没有发表乐评。</p>
       case 'stars':{
@@ -184,7 +203,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
     <section className="listen-inline listen-current" aria-label="房间随身听">
       <button className="listen-track" onClick={()=>details(p.current)}>
         <span className="listen-cover" aria-hidden="true" data-cover={p.current}/>
-        <span><small>{p.playing?'正在播放':p.active?'已暂停':'今日推荐'} · Capy Flow</small>
+        <span><small>{state} · Capy Flow</small>
           <strong>{playing?.title||'原声随身听'}</strong></span>
       </button>
       <p>{playing?.note}</p>
@@ -229,7 +248,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
         <div className="listen-buttons">
           {playable(note.id)?<button className="listen-main-button" onClick={()=>{
             if(playable(note.id)){if(p.current===note.id)p.toggle();else p.start(note.id);close()}
-          }}>{p.current===note.id && p.playing?'暂停':'站内播放'}</button>:<Outside song={note}/>}
+          }}>{p.current===note.id && engaged?'暂停':'站内播放'}</button>:<Outside song={note}/>}
           <button aria-pressed={stars.includes(note.id)} onClick={()=>toggleStar(note.id)}>
             {stars.includes(note.id)?'取消收藏':'收藏这首'}</button>
           {playable(note.id) && note.id!==p.current && <button onClick={()=>{

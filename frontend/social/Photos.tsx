@@ -1,11 +1,13 @@
-import {useEffect,useRef,useState,type PointerEvent} from 'react'
+import {memo,useEffect,useRef,useState,type CSSProperties,type PointerEvent} from 'react'
 import {Modal,Close} from '../reader/ui'
 import {mediaPath} from './model'
 
-export default function Photos({ids}:{ids:string[]}) {
+export default memo(function Photos({ids}:{ids:string[]}) {
   const [index,open]=useState<number|null>(null)
   const [direction,point]=useState(0)
   const [missing,fail]=useState(false)
+  const [loading,load]=useState(false)
+  const [size,fit]=useState<CSSProperties>()
   const stage=useRef<HTMLDivElement>(null)
   const source=useRef<HTMLDivElement>(null)
   const start=useRef<{x:number;y:number;id:number}|null>(null)
@@ -13,7 +15,11 @@ export default function Photos({ids}:{ids:string[]}) {
   const still=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
   function choose(i:number,shift=0){
     if(closing.current)return
-    fail(false);point(shift);open(i)
+    // Reuse the thumbnail's intrinsic dimensions so the dialog never collapses between slides.
+    const image=source.current?.children[i]?.querySelector('img')
+    const ratio=image?.naturalHeight ? image.naturalWidth/image.naturalHeight : 0
+    fit(ratio&&image?{width:'min(96vw,'+image.naturalWidth+'px,'+78*ratio+'dvh)',aspectRatio:ratio}:undefined)
+    load(true);fail(false);point(shift);open(i)
   }
   function move(step:number){
     if(index!==null&&ids.length>1)choose((index+ids.length+step)%ids.length,step)
@@ -64,12 +70,13 @@ export default function Photos({ids}:{ids:string[]}) {
   return <>
     <div ref={source} className={'cf-photos'+(ids.length===1?' single':'')}>
       {ids.map((id,i)=><button type="button" key={id} aria-label={'查看第 '+(i+1)+' 张照片'} onClick={()=>choose(i)}>
-        <img loading="lazy" src={mediaPath(id)} alt={'碎片配图 '+(i+1)}/>
+        <img loading="lazy" decoding="async" src={mediaPath(id)} alt={'碎片配图 '+(i+1)}/>
       </button>)}
     </div>
     {index!==null && <Modal name="cf-photo" label="浏览照片" close={close}>
       <Close onClick={close}/>
       <div className={'cf-photo-stage'+(ids.length>1?' album':'')} ref={stage} key={ids[index]}
+        aria-busy={loading} style={missing?undefined:size}
         onPointerDown={e=>{
           if(!e.isPrimary||e.button!==0||ids.length<2){reset();return}
           start.current={x:e.clientX,y:e.clientY,id:e.pointerId}
@@ -77,8 +84,9 @@ export default function Photos({ids}:{ids:string[]}) {
         }}
         onPointerMove={drag} onPointerUp={release} onPointerCancel={reset} onLostPointerCapture={reset}>
         {missing?<p role="status">这张照片暂时无法加载。</p>:
-          <img src={mediaPath(ids[index])} alt={'碎片配图 '+(index+1)} draggable={false}
-            className={direction>0?'cf-next':direction<0?'cf-prev':'cf-zoom'} onError={()=>fail(true)}/>}
+          <img src={mediaPath(ids[index])} alt={'碎片配图 '+(index+1)} draggable={false} decoding="async"
+            className={loading?'cf-loading':direction>0?'cf-next':direction<0?'cf-prev':'cf-zoom'}
+            onLoad={()=>load(false)} onError={()=>{load(false);fail(true)}}/>}
       </div>
       {ids.length>1&&<div className="cf-row">
         <button onClick={()=>move(-1)}>上一张</button>
@@ -89,4 +97,4 @@ export default function Photos({ids}:{ids:string[]}) {
       </div>}
     </Modal>}
   </>
-}
+})

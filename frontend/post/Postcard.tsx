@@ -5,12 +5,20 @@ import {greetings,poses,save,type Card} from './api'
 const cuts=[0,447,899,1289,1747,2172]
 const load=(src:string)=>{
   const image=new Image()
+  image.decoding='async'
   image.src=src
   return image.decode().then(()=>image)
 }
 let art:Promise<HTMLImageElement[]>|undefined
+export function paperArt(){
+  return art??=Promise.all([load(roles.src),load('/icon.svg')]).catch(error=>{
+    art=undefined
+    throw error
+  })
+}
 function draw(canvas:HTMLCanvasElement,card:Card,[sheet,stamp]:HTMLImageElement[]) {
   const g=canvas.getContext('2d')!
+  g.setTransform(canvas.width/1440,0,0,canvas.height/810,0,0)
   g.fillStyle='#fdf8f2'
   g.fillRect(0,0,1440,810)
   const index=Math.max(0,poses.indexOf(card.pose))
@@ -77,20 +85,43 @@ export function Postcard({card,actions=false,change,stamped=false}:{
   card:Card;actions?:boolean;change?:(value:Card)=>void;stamped?:boolean
 }) {
   const ref=useRef<HTMLCanvasElement>(null)
+  const desk=useRef<HTMLDivElement>(null)
+  const [near,setNear]=useState(actions)
+  const [painted,setPainted]=useState(false)
+  const moveFrame=useRef(0)
   const last=useRef<Card|null>(null)
   const drag=useRef<{id:number;x:number;y:number}|null>(null)
   const [file,setFile]=useState<File|null>(null)
   const [failed,setFailed]=useState(false)
   const [notice,setNotice]=useState('')
   useEffect(()=>{
+    // Don't decode the large character sheet or allocate a canvas below the fold.
+    const el=desk.current
+    if(!el||near)return
+    if(!('IntersectionObserver' in window)){setNear(true);return}
+    const observer=new IntersectionObserver(([entry])=>{
+      if(entry.isIntersecting)setNear(true)
+    },{rootMargin:'240px 0px'})
+    observer.observe(el)
+    return ()=>observer.disconnect()
+  },[near])
+  useEffect(()=>()=>cancelAnimationFrame(moveFrame.current),[])
+  useEffect(()=>{
+    if(!near)return
     let active=true
+    let frame=0
     setFile(null)
     setFailed(false)
-    art??=Promise.all([load(roles.src),load('/icon.svg')])
-    art.then(images=>{
+    paperArt().then(images=>{
+      if(!active)return
+      frame=requestAnimationFrame(()=>paint(images))
+    }).catch(()=>{if(active)setFailed(true)})
+    function paint(images:HTMLImageElement[]){
       if (!active||!ref.current) return
       const canvas=ref.current
-      draw(canvas,card,images)
+      try {draw(canvas,card,images)}
+      catch {setFailed(true);return}
+      setPainted(true)
       const previous=last.current
       last.current=card
       if(previous&&!matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -103,42 +134,47 @@ export function Postcard({card,actions=false,change,stamped=false}:{
             {transform:'translate('+direction*29+'%,-8%) rotate('+direction*11+'deg) scale(.91)',opacity:.32},
             {transform:'translate('+direction*-2+'%,1.5%) rotate('+(-3-direction*1.5)+'deg)',offset:.75,opacity:1},
             {transform:'rotate(-3deg)'}
-          ],{duration:410,easing:'cubic-bezier(.17,.7,.24,1)'})
+          ],{duration:310,easing:'cubic-bezier(.17,.7,.24,1)'})
         } else if(card.message!==previous.message&&greetings.includes(card.message)) {
           canvas.animate([{clipPath:'inset(0 53% 0 0)'},{clipPath:'inset(0 0 0 0)'}],
-            {duration:390,easing:'cubic-bezier(.16,.78,.28,1)'})
+            {duration:270,easing:'cubic-bezier(.16,.78,.28,1)'})
         }
       }
       if (actions) canvas.toBlob(blob=>{
         if (active && blob) setFile(new File([blob],'水豚明信片.png',{type:'image/png'}))
         else if(active) setNotice('无法导出图片，请使用系统截图')
       })
-    }).catch(()=>{art=undefined;if(active)setFailed(true)})
-    return ()=>{active=false}
-  },[card,actions])
+    }
+    return ()=>{active=false;cancelAnimationFrame(frame)}
+  },[card,actions,near])
   function cycle(step:number) {
     change?.({...card,pose:poses[(poses.indexOf(card.pose)+step+poses.length)%poses.length]})
   }
   function hover(e:PointerEvent<HTMLDivElement>) {
-    if(!change||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    if(!change)return
     const el=e.currentTarget
-    const r=el.getBoundingClientRect()
-    if(drag.current?.id===e.pointerId){
-      const dx=Math.max(-.32,Math.min(.32,(e.clientX-drag.current.x)/r.width))
-      el.style.setProperty('--pull',dx*78+'%')
-      el.style.setProperty('--tilt',dx*17+'deg')
-    } else if(e.pointerType==='mouse'){
-      el.style.setProperty('--yaw',((e.clientX-r.left)/r.width-.5)*15+'deg')
-      el.style.setProperty('--pitch',(.5-(e.clientY-r.top)/r.height)*13+'deg')
-    }
+    cancelAnimationFrame(moveFrame.current)
+    moveFrame.current=requestAnimationFrame(()=>{
+      if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+      const r=el.getBoundingClientRect()
+      if(drag.current?.id===e.pointerId){
+        const dx=Math.max(-.32,Math.min(.32,(e.clientX-drag.current.x)/r.width))
+        el.style.setProperty('--pull',dx*78+'%')
+        el.style.setProperty('--tilt',dx*17+'deg')
+      } else if(e.pointerType==='mouse'){
+        el.style.setProperty('--yaw',((e.clientX-r.left)/r.width-.5)*15+'deg')
+        el.style.setProperty('--pitch',(.5-(e.clientY-r.top)/r.height)*13+'deg')
+      }
+    })
   }
   function reset(el:HTMLDivElement) {
+    cancelAnimationFrame(moveFrame.current)
     drag.current=null
     for(const name of ['--pull','--tilt','--yaw','--pitch'])el.style.removeProperty(name)
   }
   const label='给 '+card.recipient+' 的明信片，'+card.pose+'的水豚。'+card.message+' —— '+card.sender
   return <>
-    <div className={'post-desk'+(change?' post-play':'')}
+    <div className={'post-desk'+(change?' post-play':'')} ref={desk}
       onPointerDown={e=>{
         if(!change||!e.isPrimary||e.button!==0)return
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -154,8 +190,9 @@ export function Postcard({card,actions=false,change,stamped=false}:{
         if(Math.abs(dx)>Math.max(32,Math.abs(dy)*1.2))cycle(dx<0?1:-1)
         else if(Math.hypot(dx,dy)<9)cycle(1)
       }}>
-      {failed?<p>{label}</p>:<div className="post-paper">
-        <canvas ref={ref} width="1440" height="810" role="img" aria-label={label}/>
+      {failed?<p>{label}</p>:<div className="post-paper" aria-busy={!painted}>
+        {!painted&&<div className="post-print" aria-hidden="true"><span>水 豚 邮 局</span></div>}
+        {near&&<canvas ref={ref} width={actions?1440:960} height={actions?810:540} role="img" aria-label={label}/>}
         {stamped&&<Postmark/>}
       </div>}
       {change&&<button type="button" className="post-cycle" aria-label="切换明信片造型"

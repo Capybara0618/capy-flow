@@ -9,9 +9,12 @@ export function Poses({card,change}:{card:Card;change:(card:Card)=>void}) {
   </div>
 }
 
-export function Compose({card,change,close,done,reply=false}:{
+export function Compose({card:initial,change:sync,close:dismiss,done,reply=false}:{
   card:Card;change:(card:Card)=>void;close:()=>void;done:()=>void;reply?:boolean
 }) {
+  // Keep each keystroke in the editor. The card under the dialog can stay still.
+  const [card,change]=useState(initial)
+  const close=()=>{sync(card);dismiss()}
   const [error,setError]=useState('')
   const count=Array.from(card.message).length
   const field=(name:'recipient'|'sender'|'message',value:string)=>{
@@ -27,7 +30,7 @@ export function Compose({card,change,close,done,reply=false}:{
       if (!card.message.trim()||!card.sender.trim()||!card.recipient.trim()) return setError('请填好昵称、祝福和署名')
       if (Array.from(card.sender.trim()).length>6||Array.from(card.recipient.trim()).length>6) return setError('昵称和署名各限 6 字')
       if(count>36||card.message.split('\n').length>3) return setError('祝福最多 36 字、3 行')
-      change({...card,recipient:card.recipient.trim(),sender:card.sender.trim(),message:card.message.trim()})
+      sync({...card,recipient:card.recipient.trim(),sender:card.sender.trim(),message:card.message.trim()})
       done()
     }}>
       <div className="post-names">

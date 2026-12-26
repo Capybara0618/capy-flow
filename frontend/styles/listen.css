@@ -116,6 +116,7 @@
 #listen-manager [type=checkbox] {width:18px;height:18px;accent-color:var(--ring);flex-shrink:0}
 #listen-manager [role=status] {color:var(--ring);font-weight:700}
 .listen-controls {position:relative;width:230px;flex-shrink:0}
+.listen-controls .listen-notice {position:absolute;top:100%;left:0;right:0;line-height:1.25;font-size:12px;text-align:center;color:var(--ring)}
 .listen-keys,.listen-rail {display:flex;justify-content:space-between;align-items:center;gap:5px}
 .listen-keys button {width:44px;min-height:44px;display:grid;place-items:center;border-radius:50%}
 .listen-keys button:hover {background:#88796d24}
@@ -187,7 +188,7 @@
 .listen-wave svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:3.1}
 .listen-wave svg path+path {display:none}
 .listen-home[data-active=true] .listen-wave svg:first-child {opacity:.48}
-.listen-wave .listen-elapsed {clip-path:inset(0 calc(100% - var(--heard,0%)) 0 0)}
+.listen-wave .listen-elapsed {clip-path:inset(0 100% 0 0)}
 .listen-wave input {opacity:0;cursor:pointer;touch-action:pan-y}
 .listen-wave input:disabled {cursor:default}
 .listen-wave:has(:focus-visible) {outline:2px solid var(--ring);outline-offset:3px;border-radius:10px}
@@ -303,8 +304,8 @@
   .listen-mini .listen-keys .listen-play {width:38px;min-height:38px}
   .listen-mini .listen-gain {position:relative;right:0}
   .listen-mini .listen-rail {top:auto;bottom:0;left:17px;right:17px}
-  body:has(.listen-mini) {padding-bottom:calc(153px + env(safe-area-inset-bottom))}
-  html:has(.listen-mini) {scroll-padding-bottom:150px}
+  body:has(.listen-mini,.listen-compact) {padding-bottom:calc(153px + env(safe-area-inset-bottom))}
+  html:has(.listen-mini,.listen-compact) {scroll-padding-bottom:150px}
 }
 @media(max-width:390px){.listen-mini-title small {display:none}}
 @media(max-width:950px){
@@ -358,6 +359,8 @@
   .listen-tapes button,.listen-skies button,.listen-keys button,.listen-tabs button {transition:translate .28s var(--ease-paper),scale .22s var(--ease-paper)}
   .listen-tapes button:is(:hover,:focus-visible),.listen-skies button:is(:hover,:focus-visible) {translate:0 -4px}
   .listen-keys button:active,.listen-tapes button:active,.listen-tabs button:active {scale:.91}
+  .listen-scene[data-away] .listen-air::before,.listen-scene[data-away] .ls-pet::after,
+  .listen-disc[data-away] i {animation-play-state:paused}
 }
 @keyframes pane-rain {to {background-position:-33px 238px,-53px 192px}}
 @keyframes sky-glint {from {opacity:.25}to {opacity:1}}

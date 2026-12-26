@@ -21,20 +21,30 @@ const clamp=(v:number)=>Math.min(1,Math.max(0,v))
 const format=(t:number)=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0')
 type Props={
   audio:RefObject<HTMLAudioElement|null>, current:string, active:boolean, playing:boolean, error:boolean,
-  duration:number, position:number, seek:(n:number)=>void
+  duration:number, inline:boolean, clock:RefObject<HTMLTimeElement|null>, seek:(n:number)=>void
 }
 type Flight={start:number,down:boolean,x:number,y:number,size:number,small:boolean}
 
-export function Wave({audio,current,active,playing,error,duration,position,seek}:Props) {
+export function Wave({audio,current,active,playing,error,duration,inline,clock,seek}:Props) {
   const track=useRef<HTMLDivElement>(null)
   const dot=useRef<HTMLSpanElement>(null)
   const tooltip=useRef<HTMLOutputElement>(null)
+  const field=useRef<HTMLInputElement>(null)
   const last=useRef({active,current})
   const flight=useRef<Flight|null>(null)
   useLayoutEffect(()=>{
     const bar=track.current!, ball=dot.current!, media=audio.current!
     if(!media)return
     const deck=bar.closest<HTMLElement>('.listen-home')!
+    const elapsed=bar.querySelector<SVGElement>('.listen-elapsed')!
+    const slider=field.current!
+    if(!inline){
+      flight.current=null
+      last.current={active,current}
+      deck.dataset.dot=active?'wave':'heading'
+      ball.hidden=true
+      return
+    }
     const calm=matchMedia('(prefers-reduced-motion: reduce)')
     const narrow=matchMedia('(max-width:760px)')
     function launch(down:boolean) {
@@ -66,8 +76,8 @@ export function Wave({audio,current,active,playing,error,duration,position,seek}
       const visible=active||!!flight.current
       const state=flight.current?(f!.down?'landing':'returning'):active?'wave':'heading'
       if(deck.dataset.dot!==state)deck.dataset.dot=state
-      ball.hidden=!visible
-      bar.style.setProperty('--heard',active?ratio*100+'%':'0%')
+      if(ball.hidden===visible)ball.hidden=!visible
+      elapsed.style.clipPath='inset(0 '+(active?(1-ratio)*100:100).toFixed(3)+'% 0 0)'
       if(!visible)return
       let x=4+(width-8)*ratio, y=0, size=terminal
       if(f){
@@ -82,8 +92,9 @@ export function Wave({audio,current,active,playing,error,duration,position,seek}
       ball.style.transform='translate3d('+(x-8)+'px,'+(y-8)+'px,0) scale('+size/16+')'
     }
     function run(now=performance.now()){
+      if(document.hidden)return
       paint(now)
-      if(!document.hidden&&(flight.current||(playing&&!calm.matches)))frame=requestAnimationFrame(run)
+      if(flight.current||(playing&&!calm.matches))frame=requestAnimationFrame(run)
     }
     function interrupt(){
       cancelAnimationFrame(frame)
@@ -98,29 +109,38 @@ export function Wave({audio,current,active,playing,error,duration,position,seek}
     const scroll=()=>{if(flight.current)interrupt()}
     // At the end the audio element also seeks back to zero. That reset must
     // not cancel the flight from the far end of the bar to the title.
-    const scrub=()=>{if(active)interrupt()}
-    const refresh=()=>{if(!flight.current&&(!playing||calm.matches))paint(performance.now())}
+    const refresh=()=>{
+      if(document.hidden)return
+      const value=active?media.currentTime:0
+      const label=format(value)+' / '+format(duration)
+      slider.value=String(value)
+      if(slider.getAttribute('aria-valuetext')!==label)slider.setAttribute('aria-valuetext',label)
+      if(clock.current&&clock.current.textContent!==label)clock.current.textContent=label
+      if(!flight.current&&(!playing||calm.matches))paint(performance.now())
+    }
+    const scrub=()=>{if(active){if(flight.current)interrupt();refresh()}}
+    const wake=()=>{interrupt();refresh()}
     window.addEventListener('scroll',scroll,{passive:true})
     window.addEventListener('resize',interrupt)
-    document.addEventListener('visibilitychange',interrupt)
+    document.addEventListener('visibilitychange',wake)
     calm.addEventListener('change',interrupt)
     media.addEventListener('seeking',scrub)
     media.addEventListener('timeupdate',refresh)
     bar.addEventListener('pointerdown',interrupt)
     run()
+    refresh()
     return ()=>{
       cancelAnimationFrame(frame)
       observer.disconnect()
       window.removeEventListener('scroll',scroll)
       window.removeEventListener('resize',interrupt)
-      document.removeEventListener('visibilitychange',interrupt)
+      document.removeEventListener('visibilitychange',wake)
       calm.removeEventListener('change',interrupt)
       media.removeEventListener('seeking',scrub)
       media.removeEventListener('timeupdate',refresh)
       bar.removeEventListener('pointerdown',interrupt)
     }
-  },[active,playing,current,audio,error])
-  const value=active?position:0
+  },[active,playing,current,audio,error,duration,clock,inline])
   return <div className="listen-wave" ref={track}
     onPointerMove={e=>{
       if(!active||!duration)return
@@ -130,13 +150,13 @@ export function Wave({audio,current,active,playing,error,duration,position,seek}
       e.currentTarget.style.setProperty('--hover',at*100+'%')
     }}>
     <Bars/><Bars elapsed/>
-    <input type="range" aria-label="首屏播放进度" min="0" max={duration||1} step=".01" disabled={!active||!duration}
+    <input ref={field} type="range" aria-label="首屏播放进度" min="0" max={duration||1} step=".01" disabled={!active||!duration}
       onKeyDown={e=>{
         if(!['End','Home','ArrowRight','ArrowLeft'].includes(e.key))return
         e.preventDefault()
-        seek(e.key==='End'?duration:e.key==='Home'?0:value+(e.key==='ArrowRight'?1:-1))
+        seek(e.key==='End'?duration:e.key==='Home'?0:(audio.current?.currentTime||0)+(e.key==='ArrowRight'?1:-1))
       }}
-      value={value} aria-valuetext={format(value)+' / '+format(duration)} onChange={e=>seek(+e.currentTarget.value)}/>
+      defaultValue="0" onChange={e=>seek(+e.currentTarget.value)}/>
     <output aria-hidden="true" ref={tooltip}/>
     <span ref={dot} className="listen-flight" aria-hidden="true" hidden/>
   </div>

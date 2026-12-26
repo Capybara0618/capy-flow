@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState,type FormEvent} from 'react'
+import {memo,useCallback,useEffect,useRef,useState,type FormEvent} from 'react'
 import {chinaTime,failure,social,type Comment} from './model'
 
 type Props={subject:string;prompt?:string;count?:(n:number)=>void}
@@ -26,6 +26,22 @@ function threads(items:Comment[]) {
   return result
 }
 
+const Notes=memo(function Notes({comments,highlight,answer}:{
+  comments:Comment[];highlight:string;answer:(comment:Comment)=>void
+}){
+  return threads(comments).map(({entry:c,to})=>
+    <div className={'cf-note'+(to?' reply':'')+(highlight===c.id?' cf-new':'')} key={c.id}>
+      <Avatar name={c.nickname} author={c.author}/>
+      <div>
+        <strong>{c.nickname}</strong>{c.author&&<b className="cf-stamp">作者</b>}
+        <p>{to&&<span className="cf-muted">回复 {to}　</span>}{c.body}</p>
+        <div className="cf-row"><time dateTime={c.createdAt}>{chinaTime(c.createdAt)}</time>
+          <button aria-label={'回复 '+c.nickname} onClick={()=>answer(c)}>回复</button>
+        </div>
+      </div>
+    </div>)
+})
+
 export default function Comments({subject,prompt='读到这里，你有什么想说的？',count}:Props) {
   const [comments,setComments]=useState<Comment[]>()
   const [retry,refresh]=useState(0)
@@ -40,7 +56,15 @@ export default function Comments({subject,prompt='读到这里，你有什么想
   const [highlight,light]=useState('')
   const sent=useRef<{known:Set<string>;body:string;nickname:string;parent?:string}|null>(null)
   const input=useRef<HTMLTextAreaElement>(null)
+  const answer=useCallback((comment:Comment)=>{
+    setReply(comment);setNotice('');input.current?.focus()
+  },[])
   const url='/api/public/comments/'+encodeURIComponent(subject)
+  useEffect(()=>{
+    let alive=true
+    social<{authenticated:boolean}>('/api/session').then(s=>{if(alive)setAuthor(s.authenticated)}).catch(()=>{})
+    return ()=>{alive=false}
+  },[url])
   useEffect(()=>{
     let alive=true
     setUnavailable(false)
@@ -56,7 +80,6 @@ export default function Comments({subject,prompt='读到这里，你有什么想
         }
       }
     }).catch(()=>{if(alive)setUnavailable(true)})
-    social<{authenticated:boolean}>('/api/session').then(s=>{if(alive)setAuthor(s.authenticated)}).catch(()=>{})
     return ()=>{alive=false}
   },[url,retry,count])
   async function submit(event:FormEvent<HTMLFormElement>) {
@@ -71,7 +94,7 @@ export default function Comments({subject,prompt='读到这里，你有什么想
       if(saved.state==='public')sent.current={known:new Set(comments?.map(c=>c.id)),
         body:body.trim(),nickname:author?'黄金椰猪':name.trim(),parent:reply?.id}
       setNotice(saved.state==='pending'?'已收到，等待作者审核。':'评论已发表。')
-      refresh(n=>n+1)
+      if(saved.state==='public')refresh(n=>n+1)
     } catch(e){mark('error');setNotice(failure(e))}
     finally{setBusy(false)}
   }
@@ -97,19 +120,7 @@ export default function Comments({subject,prompt='读到这里，你有什么想
       <p className="cf-confirm" role="status">{notice}</p>
     </form>
     {unavailable?<p>暂时无法加载评论。<button onClick={()=>refresh(n=>n+1)}>重新加载</button></p>
-      :!comments?<p role="status">正在加载评论…</p>
-      :threads(comments).map(({entry:c,to})=>
-        <div className={'cf-note'+(to?' reply':'')+(highlight===c.id?' cf-new':'')} key={c.id}>
-          <Avatar name={c.nickname} author={c.author}/>
-          <div>
-            <strong>{c.nickname}</strong>{c.author&&<b className="cf-stamp">作者</b>}
-            <p>{to&&<span className="cf-muted">回复 {to}　</span>}{c.body}</p>
-            <div className="cf-row"><time dateTime={c.createdAt}>{chinaTime(c.createdAt)}</time>
-              <button aria-label={'回复 '+c.nickname} onClick={()=>{
-                setReply(c);setNotice('');input.current?.focus()
-              }}>回复</button>
-            </div>
-          </div>
-        </div>)}
+      :!comments?<div className="cf-wait-note" role="status"><span className="sr">正在加载评论…</span></div>
+      :<Notes comments={comments} highlight={highlight} answer={answer}/>}
   </section>
 }

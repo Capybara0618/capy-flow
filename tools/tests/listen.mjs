@@ -170,10 +170,58 @@ try {
   })
   await p.locator('.listen-round').click()
   await p.locator('.listen-home[data-dot=wave]').waitFor()
+  await p.evaluate(()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'instant'}))
+  await p.locator('.listen-mini').waitFor()
+  await p.evaluate(()=>{
+    const wave=document.querySelector('.listen-wave')
+    window.waveWrites=0
+    window.waveWatch=new MutationObserver(entries=>{window.waveWrites+=entries.length})
+    window.waveWatch.observe(wave,{attributes:true,characterData:true,subtree:true})
+  })
+  const offscreen=await media()
+  await p.waitForFunction(t=>document.querySelector('audio').currentTime>t+.5,offscreen.pos)
+  assert.equal(await p.evaluate(()=>{window.waveWatch.disconnect();return window.waveWrites}),0,'离屏时不应更新波形')
+  await p.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}))
+  await p.locator('.listen-mini').waitFor({state:'hidden'})
+  await p.locator('.listen-flight').waitFor()
   await p.getByRole('slider',{name:'首屏播放进度'}).press('End')
   await p.locator('.listen-home[data-dot=heading]').waitFor()
   assert.match(await p.locator('.listen-home').getAttribute('data-timeline'),/landing.*wave.*returning/)
   console.log('PASS',engine,'首页实体键、波形进度、黄点飞行及归位、减少动态、迷你吸附和导航收纳')
+  // Keep an actual audio request pending, then fail it and verify a real retry.
+  await p.goto('/')
+  let release
+  const gate=new Promise(resolve=>{release=resolve})
+  const failed='**/audio/*.mp3'
+  await p.locator('.listen-hardware').waitFor()
+  if(engine==='webkit'){
+    // Win WebKit uses its own media loader, bypassing Playwright routing.
+    // Direct just this first source request to a missing file on the QA server.
+    // The browser emits the real media error and the retry uses the real song.
+    await p.evaluate(()=>{
+      const el=document.querySelector('audio')
+      const src=Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype,'src')
+      Object.defineProperty(el,'src',{configurable:true,get:src.get,set(){
+        delete this.src
+        src.set.call(this,'/audio/qa-unavailable.mp3')
+      }})
+    })
+  }else await p.route(failed,async route=>{
+    await gate
+    await route.fulfill({status:503,body:'QA unavailable'})
+  })
+  await p.locator('.listen-round').click()
+  try {
+    if(engine!=='webkit')await p.locator('.listen-caption [role=status]').filter({hasText:'正在缓冲'}).waitFor()
+    assert.equal(await p.locator('.listen-flight:visible').count(),0)
+  } finally {release()}
+  await p.locator('.listen-round[aria-label="重试播放"]').waitFor()
+  await p.unroute(failed)
+  await p.locator('.listen-round').click()
+  await p.waitForFunction(()=>document.documentElement.dataset.playing==='true')
+  await p.locator('.listen-round').click()
+  assert.ok((await media()).paused)
+  console.log('PASS',engine,'离屏零波形写入、真实音频等待、服务不可用与重试恢复')
   await finish()
 } finally {
   if(browser.isConnected()){

@@ -161,7 +161,24 @@
 }
 [data-result=pending] .cf-confirm::before {content:'…'}
 [data-result=error] .cf-confirm::before {content:'!';background:#ffd1c2;color:#922900}
-.cf-photo-stage {display:grid;place-items:center;touch-action:pan-y pinch-zoom;user-select:none}
+.cf-photo-stage {position:relative;display:grid;place-items:center;touch-action:pan-y pinch-zoom;user-select:none;margin:auto}
+#cf-photo .cf-photo-stage[style] img {width:100%;height:100%}
+.cf-photo-stage[aria-busy=true] {background:var(--code)}
+.cf-photo-stage[aria-busy=true]:not([style]) {width:min(86vw,520px);height:min(50dvh,320px)}
+.cf-photo-stage[aria-busy=true]::before {
+  content:'';position:absolute;width:34px;height:26px;left:calc(50% - 17px);top:calc(50% - 13px);
+  border:2px solid var(--line);border-radius:6px;
+  background:radial-gradient(circle at 74% 29%,var(--gold) 3px,transparent 3.5px),
+    linear-gradient(43deg,var(--line) 38%,transparent 38.5%);
+}
+.cf-photo-stage .cf-loading {opacity:0}
+.cf-wait-note {
+  margin:12px 0;height:68px;opacity:.65;
+  background:radial-gradient(circle at 19px 22px,var(--line) 18px,transparent 18.5px),
+    linear-gradient(var(--line),var(--line)) 50px 8px / 22% 8px no-repeat,
+    linear-gradient(var(--line),var(--line)) 50px 30px / 68% 8px no-repeat,
+    linear-gradient(var(--line),var(--line)) 50px 48px / 47% 8px no-repeat;
+}
 .cf-photo-stage p {padding:72px 30px}
 .cf-photo-stage.album img {cursor:grab}
 .cf-photo-stage.moving img {cursor:grabbing}
@@ -189,7 +206,8 @@
   .cf-burst span:nth-child(odd)::before {width:4px;height:5px;background:currentColor;animation-delay:.09s}
   .cf-like[data-reaction=add]>span:last-child,.cf-discuss[aria-expanded=true] .glyph {animation:cf-countup .31s ease-out}
   .cf-like[data-reaction=remove]>span:last-child {animation:cf-countup .25s ease-out}
-  .cf-drawer {transition:grid-template-rows .3s cubic-bezier(.2,.74,.2,1),visibility 0s .3s}
+  .cf-drawer {transition:grid-template-rows .2s cubic-bezier(.2,.74,.2,1),visibility 0s .2s}
+  .cf-wait-note,.cf-photo-stage[aria-busy=true]::before {animation:cf-wait-pulse .82s .15s ease-in-out 4 alternate backwards}
   .cf-drawer.expanded {transition-delay:0s}
   .cf-drawer.expanded .cf-box,.cf-confirm:not(:empty),.cf-answer {animation:cf-arrive .28s ease-out both}
   .cf-actions-menu {animation:cf-tray .24s cubic-bezier(.1,.79,.31,1) both;transform-origin:right top}
@@ -205,9 +223,9 @@
   .cf-photos button:active img {transform:scale(.97)}
   .cf-photo-stage {transform:translateX(var(--cf-drag,0px));transition:transform .32s cubic-bezier(.26,.88,.19,1.14)}
   .cf-photo-stage.moving {transition:none}
-  #cf-photo .cf-next {animation:cf-slide .31s cubic-bezier(.2,.79,.3,1) both}
-  #cf-photo .cf-prev {--direction:-1;animation:cf-slide .31s cubic-bezier(.2,.79,.3,1) both}
-  #cf-photo .cf-zoom {animation:cf-zoom .31s cubic-bezier(.17,.82,.21,1) both}
+  #cf-photo .cf-next {animation:cf-slide .21s cubic-bezier(.2,.79,.3,1) both}
+  #cf-photo .cf-prev {--direction:-1;animation:cf-slide .21s cubic-bezier(.2,.79,.3,1) both}
+  #cf-photo .cf-zoom {animation:cf-zoom .23s cubic-bezier(.17,.82,.21,1) both}
   .cf-layout nav button {transition:color .22s,border-color .22s,padding .22s}
   .cf-layout nav button[aria-pressed=true] {padding-left:19px}
 }
@@ -226,3 +244,4 @@
 @keyframes cf-wait {from{background-position:200% 0}to{background-position:0 0}}
 @keyframes cf-slide {from{transform:translateX(calc(33% * var(--direction,1))) scale(.94);opacity:.32}}
 @keyframes cf-zoom {from{transform:scale(.77);opacity:.48}}
+@keyframes cf-wait-pulse {from{opacity:.33}to{opacity:.75}}

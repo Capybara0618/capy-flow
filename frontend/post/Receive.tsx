@@ -1,17 +1,17 @@
 import {useEffect,useRef,useState} from 'react'
 import {Meta,Modal} from '../reader/ui'
 import {Compose} from './Compose'
-import {Postcard} from './Postcard'
+import {paperArt,Postcard} from './Postcard'
 import {gone,initial,post,reason,until,type Card,type Letter} from './api'
 
 export default function Receive({inbox=false}:{inbox?:boolean}) {
-  const [token,setToken]=useState('')
+  const [token,setToken]=useState<string|null>(null)
   useEffect(()=>{
     const read=()=>setToken(location.hash.slice(1))
     read()
     window.addEventListener('hashchange',read)
     window.addEventListener('pageshow',read)
-    const clear=()=>setToken('')
+    const clear=()=>setToken(null)
     window.addEventListener('pagehide',clear)
     return ()=>{
       window.removeEventListener('hashchange',read)
@@ -25,7 +25,7 @@ export default function Receive({inbox=false}:{inbox?:boolean}) {
   </main>
 }
 
-function Read({token,inbox}:{token:string;inbox:boolean}) {
+function Read({token,inbox}:{token:string|null;inbox:boolean}) {
   const [letter,show]=useState<Letter|null>(null)
   const [status,tell]=useState('')
   const [busy,wait]=useState(false)
@@ -39,11 +39,13 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
   const [returning,store]=useState(false)
   const skip=useRef<(()=>void)|null>(null)
   const card=letter?.card
-  function turnPaper() {
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+  const [turning,setTurning]=useState(false)
+  function turnPaper(duration:number) {
+    if(document.hidden||matchMedia('(prefers-reduced-motion: reduce)').matches)return
+    setTurning(true)
     return new Promise<void>(resolve=>{
-      const finish=()=>{clearTimeout(timer);skip.current=null;resolve()}
-      const timer=setTimeout(finish,510)
+      const finish=()=>{clearTimeout(timer);skip.current=null;setTurning(false);resolve()}
+      const timer=setTimeout(finish,duration)
       skip.current=finish
     })
   }
@@ -76,12 +78,14 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
   },[letter,expired,token,busy,inbox])
 
   async function act(action:'read'|'withdraw'|'report'|'reply') {
-    if (busy) return
+    if (busy||token===null) return
     wait(true); tell(''); ask(null)
     try {
       const key=token
       if (action==='read') {
-        const [data]=await Promise.all([post<Letter>(inbox?'inbox':'open',{key}),!letter&&turnPaper()])
+        // Decode only the public artwork while the private request and flap turn are in flight.
+        void paperArt().catch(()=>{})
+        const [data]=await Promise.all([post<Letter>(inbox?'inbox':'open',{key}),!letter&&turnPaper(280)])
         show(data)
         if(data.card&&!inbox&&!folded)change({recipient:data.card.sender,sender:data.card.recipient,message:'',pose:'喝椰汁'})
         fold(false)
@@ -102,21 +106,21 @@ function Read({token,inbox}:{token:string;inbox:boolean}) {
   }
   async function closeLetter() {
     store(true)
-    await turnPaper()
+    await turnPaper(160)
     show(null);fold(true);store(false);tell('')
     document.querySelector('.post-reader')?.scrollIntoView({block:'nearest'})
   }
   if(expired) return <section className="post-empty"><h1>这封信已失效或被撤回</h1><a href="/post/">自己写一张 →</a></section>
   if(!letter)return <section className={'post-empty'+(busy?' post-opening':folded?' post-refolded':'')}>
-    <button className="post-envelope" onClick={()=>act('read')} aria-label={inbox?'查看凭条':'打开信封'} disabled={busy}>
+    <button className="post-envelope" onClick={()=>act('read')} aria-label={inbox?'查看凭条':'打开信封'} disabled={busy||token===null}>
       <span/><i/><em aria-hidden="true"/><b>水豚邮局</b>
       <span className="post-flap" aria-hidden="true"/>
       <strong className="post-seal" aria-hidden="true">豚</strong>
     </button>
     <h1>{inbox?'取信凭条':'有一封信给你'}<i/></h1>
-    {busy?<button className="post-solid" onClick={()=>skip.current?.()}>跳过动效</button>:
-      <button className="post-solid" onClick={()=>act('read')}>{inbox?'查看回信':'拆开看看'}</button>}
-    <p role="status">{busy?'正在拆信…':status}</p>
+    {busy?<button className="post-solid" disabled={!turning} onClick={()=>skip.current?.()}>{turning?'跳过动效':'正在拆信…'}</button>:
+      <button className="post-solid" disabled={token===null} onClick={()=>act('read')}>{inbox?'查看回信':'拆开看看'}</button>}
+    <p role="status">{status}</p>
   </section>
   return <>
     <div className="post-lead"><h1>{preview?'预览回信':inbox?'取信凭条':'水豚邮局'}<i/></h1></div>
