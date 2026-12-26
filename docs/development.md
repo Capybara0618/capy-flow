@@ -73,12 +73,17 @@ node tools/tests/mascot.mjs
 node tools/tests/welcome.mjs
 node tools/tests/motion.mjs
 node tools/tests/post-motion.mjs
-node --test tools/tests/runtime.mjs
+node tools/tests/character.mjs
+node tools/tests/sofa.mjs
+node tools/tests/lifecycle.mjs
+node tools/tests/sheets.mjs
+node tools/tests/pocket.mjs
+node --test tools/tests/runtime.mjs tools/tests/mascot-motion.mjs
 python deploy/full/smoke.py --qa
 python tools/run.py --qa --stop
 ```
 
-上述页面测试可加 `--webkit`。有 WebGL 的环境额外执行 `node tools/tests/mascot.mjs --require-gl` 确认动态画布上屏。全栈冷启动、限速和隔离规模测试见 [V0.6 验收](v06.md)。验证定时任务时，先在测试服务运行期间执行 `python tools/tests/restart.py prepare`，停止测试服务并重新启动，再运行 `python tools/tests/restart.py verify`。独立的 `python tools/tests/backup_restore.py` 会在临时目录验证停机复制与恢复，使用接口端口 3361 和数据库端口 55434。
+上述页面测试可加 `--webkit`。水豚、面板和口袋随身听的复测要点见 [V0.7 验收](v07.md)。有 WebGL 的环境可给 mascot、sofa、lifecycle 加 `--require-gl` 确认动态画布上屏。全栈冷启动、限速和隔离规模测试见 [V0.6 验收](v06.md)。验证定时任务时，先在测试服务运行期间执行 `python tools/tests/restart.py prepare`，停止测试服务并重新启动，再运行 `python tools/tests/restart.py verify`。独立的 `python tools/tests/backup_restore.py` 会在临时目录验证停机复制与恢复，使用接口端口 3361 和数据库端口 55434。
 
 邮局在自动化测试库模拟邮件失败，在演示库关闭邮件。作者和测试环境的数据不可混用。写作、[邮局](post.md)、[碎片与评论](social.md)和[听歌房](listen.md)各有独立的访问边界。
 

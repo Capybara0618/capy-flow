@@ -16,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 FRONTEND = ROOT / "frontend"
 BACKEND = ROOT / "backend"
+STUDIO_JAR = BACKEND / "target" / "studio-0.7.0.jar"
 CACHE = ROOT / ".cache" / "studio"
 TOOLS = CACHE / "tools"
 WIN = os.name == "nt"
@@ -154,7 +155,7 @@ class Local:
                 pass
         if self.mode != "api" and not (FRONTEND / ".next-studio" / "BUILD_ID").is_file():
             raise RuntimeError("请先运行 python tools/build.py 构建工作台")
-        if self.mode != "web" and not (BACKEND / "target" / "studio-0.6.0.jar").is_file():
+        if self.mode != "web" and not STUDIO_JAR.is_file():
             raise RuntimeError("请先运行 python tools/build.py 构建文章服务")
         self.log.mkdir(parents=True, exist_ok=True)
         secure(self.home)
@@ -175,8 +176,7 @@ class Local:
                     env.update(CAPY_QA="1")
                     env = {k: v for k, v in env.items()
                            if not k.startswith("CAPY_GITHUB_") and k != "CAPY_OWNER_HASH"}
-                jar = BACKEND / "target" / "studio-0.6.0.jar"
-                self.start("api", [self.java, "-Xmx384m", "-Djava.awt.headless=true", "-jar", jar],
+                self.start("api", [self.java, "-Xmx384m", "-Djava.awt.headless=true", "-jar", STUDIO_JAR],
                            self.home, env, self.backend + "/api/session")
             if self.mode != "api":
                 env = {k: v for k, v in os.environ.items()

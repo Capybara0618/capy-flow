@@ -8,7 +8,7 @@
 
 ## 快速运行
 
-### V0.6 全栈演示
+### V0.7 全栈演示
 
 按[开发指南](docs/development.md)准备 Node.js 24、pnpm 11.25.0、Java 21、Maven、Python 和 PostgreSQL 17。在仓库根目录构建并启动隔离演示环境。
 
@@ -18,6 +18,8 @@ python tools/tests/demo.py --qa
 ```
 
 打开[首页](http://127.0.0.1:3370/)试试随身听，再逛逛[写作](http://127.0.0.1:3370/writing/)、[实验室](http://127.0.0.1:3370/lab/)、[碎片](http://127.0.0.1:3370/moments/)和[听歌房](http://127.0.0.1:3370/listen/)。按 Ctrl 或 Command 加 K 可搜索文章、碎片和歌曲。演示库首次启动会加入三篇文章和一条碎片，邮件和 GitHub 授权关闭。
+
+试试 [V0.7 的水豚与口袋随身听](docs/v07.md)。在首页或沙发上按住水豚，左右来回轻抚。手机上放首歌，往下滑，点底部小水豚打开随身听。横划唱片切歌，下拉顶端的短柄收起。
 
 打开[演示工作台](http://127.0.0.1:3370/studio/)，用本机 `.cache/studio/demo/作者登录码.txt` 登录。按 Ctrl+C 或运行 `python tools/tests/demo.py --qa --stop` 停止。演示数据保存在缓存中，长期写作请使用[独立作者环境](docs/development.md)。
 
@@ -38,7 +40,7 @@ pnpm --dir frontend start
 | 版本 | 可以体验什么 | 如何运行 |
 | --- | --- | --- |
 | V0.1 静态站 | 首页、昼夜主题、个人介绍、自定义 404 | 上面的三条命令即可。静态文件由 Nginx 提供 |
-| V0.6 全栈版 | V0.2 写作与后台、[V0.3 邮局](docs/post.md)、[V0.4 碎片与评论](docs/social.md)、[V0.5 播放器](docs/listen.md)、[V0.6 听读体验与可靠性](docs/v06.md) | [本机启动](docs/development.md) 或 [Docker Compose](deploy/full/README.md) |
+| V0.7 全栈版 | V0.2 写作与后台、[V0.3 邮局](docs/post.md)、[V0.4 碎片与评论](docs/social.md)、[V0.5 播放器](docs/listen.md)、[V0.6 听读体验与可靠性](docs/v06.md)、[V0.7 水豚与移动交互](docs/v07.md) | [本机启动](docs/development.md) 或 [Docker Compose](deploy/full/README.md) |
 
 两个版本共用首页、头像、主题和导航组件。静态构建没有登录、文章和后台路由。全栈版保留独立的本机演示、作者和测试数据库。[静态发布步骤](deploy/README.md)不会切换全栈服务。
 
