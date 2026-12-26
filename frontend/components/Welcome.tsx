@@ -11,6 +11,7 @@ const lines={
   wake:['我没睡，在想事。','嗯？已经明天了？'],
   day:['云好像一团椰蓉。','发呆也可以一起。','想好啦。再坐会儿。'],
   night:['月亮也戴耳机吗？','今天就慢一点吧。','困了就明天再来。'],
+  bookmark:['书签还在这儿。','上次那一页，帮你留着呢。'],
   music:['等这首听完再走。','这段我会。哒，哒哒。']
 }
 
@@ -27,7 +28,6 @@ function useLanding(anchor:React.RefObject<HTMLSpanElement|null>) {
       events.abort()
       delete stage.dataset.landing
       delete root.dataset.welcome
-      root.style.removeProperty('--first-frame')
     }
     const drop=stage.getAnimations().find(a=>(a as CSSAnimation).animationName==='capy-drop')
     if(!drop||reduced.matches||document.hidden||scrollY>0){settle();return}
@@ -89,7 +89,7 @@ export function Welcome(){
         if(sessionStorage.getItem('capy.thought'))return
         sessionStorage.setItem('capy.thought','1')
       }catch{return}
-      speak(root.dataset.playing==='true'?'music':root.dataset.theme==='night'?'night':'day',true)
+      speak(document.querySelector('.front-story .read-again')?'bookmark':root.dataset.playing==='true'?'music':root.dataset.theme==='night'?'night':'day',true)
     },14500)
     return ()=>{events.abort();clearTimeout(idle);clearTimeout(hide)}
   },[])

@@ -56,6 +56,7 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
   let running=false,visible=false,dead=false,lostContext=false
   let landing=stage.hasAttribute('data-landing'),settledAt=-10
   let previous=0,clock=0,frame=0,queued=0,loaded=''
+  let sampled=0,slowFrames=0,economyUntil=0,wasPlaying=false,pausedAt=-10
   let action:Action|undefined
   let onset=0,quiet=0,snooze=0,beat=0,level=0
   let looking=0,height=0,lookedAt=-10,approach=-10,side=1
@@ -160,6 +161,8 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
   function pose(dt:number):Pose{
     clock+=dt
     const playing=root.dataset.playing==='true'
+    if(wasPlaying&&!playing)pausedAt=clock
+    wasPlaying=playing
     level+=(Number(playing)-level)*(1-Math.exp(-dt*(playing?4:7)))
     // Variations in phrase length, direction and emphasis prevent a metronomic loop.
     if(playing||level>.01)beat+=dt
@@ -222,7 +225,7 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
     const nearDelay=side>0?0:.105
     const farDelay=side>0 ? .115 : 0
     const rightTwitch=(flick?flip(nearDelay):0)+.6*pulse(settled,.18,.25)
-      +.29*ring+.21*welcome+.31*adjust-.18*angularVelocity
+      +.38*pulse(clock-pausedAt,.18,.26)+.29*ring+.21*welcome+.31*adjust-.18*angularVelocity
     const leftTwitch=(flick?flip(farDelay):0)+.47*pulse(settled,.31,.3)
       +.2*nod+.19*pulse(clock-approach,.25,.38)+.13*angularVelocity
     const nuzzle=lean*(1+.12*Math.sin(clock*5))
@@ -249,10 +252,18 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
     if(!running||!rig)return
     // During a fast swipe keep the last composed frame. Do not keep uploading
     // textures or compete with scroll and page compositing for GPU time.
+    // Use actual frame delivery, not a device or browser blacklist. Keep
+    // hysteresis so a single missed frame cannot switch the cadence.
+    if(sampled&&now>=slowUntil){
+      slowFrames=Math.max(0,Math.min(10,slowFrames+(now-sampled>30?2:-1)))
+      if(slowFrames>=8)economyUntil=now+5000
+    }
+    sampled=now
     if(now>=slowUntil){
       const delta=(now-previous)/1000
       const alert=action||ambient||root.dataset.playing==='true'||clock-lookedAt<1.5||clock-settledAt<1.2
-      if(delta>=(alert ? .0157 : .032)){
+      const economy=now<economyUntil
+      if(delta>=(alert&&!economy ? .0157 : economy&&!alert ? .048 : .032)){
         previous=now
         rig.frame(pose(Math.min(delta,.065)))
       }
@@ -281,7 +292,7 @@ function animate(shell:HTMLDivElement,canvas:HTMLCanvasElement){
     const show=visible&&!document.hidden&&!reduce.matches&&!arriving
     const ready=img?.complete&&img.naturalWidth>0
     if(!show||!ready||lostContext){
-      cancelAnimationFrame(frame);running=false
+      cancelAnimationFrame(frame);running=false;sampled=0
       shell.dataset.awake='false';canvas.hidden=true
       if(arriving)landing=true
       if(!visible||document.hidden||reduce.matches){

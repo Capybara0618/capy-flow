@@ -2,6 +2,7 @@ import {useEffect, useState} from 'react'
 import type {GetServerSideProps} from 'next'
 import {getPublic} from '../../reader/server'
 import {asFilter, categories, listing, storyPath, type Filter, type Summary} from '../../reader/model'
+import {useBookmarks} from '../../reader/Bookmarks'
 import {remember, restore, source} from '../../reader/return'
 import {Icon, Meta, Title} from '../../reader/ui'
 
@@ -12,6 +13,8 @@ export const getServerSideProps:GetServerSideProps = async ({res})=>{
 }
 
 export default function Writing({entries,unavailable}: {entries:Summary[],unavailable:boolean}) {
+  const marks=useBookmarks(entries)
+  const progress=new Map(marks.map(m=>[m.slug,m.percent]))
   const [filter, setFilter] = useState<Filter>('all')
   const [back, setBack] = useState('')
   useEffect(()=>{
@@ -61,7 +64,11 @@ export default function Writing({entries,unavailable}: {entries:Summary[],unavai
         {rows.filter(e=>e.date.startsWith(year)).map(e=>
           <a className="story-row" id={'row-'+e.slug} key={e.slug} href={storyPath(e.slug)+source(filter,e.slug)}
             onClick={()=>remember(filter,e.slug)}>
-            <span className="headline"><Title text={e.title}/></span>
+            <span className="headline">
+              <Title text={e.title}/>
+              {progress.has(e.slug)&&<em className="read-again">已读 {progress.get(e.slug)}%</em>}
+              {e.excerpt&&<span className="archive-summary">{e.excerpt}</span>}
+            </span>
             <span className="when">
               <time dateTime={e.date}>{e.date.slice(5).replace('-','.')}</time>
               {filter==='all' && <span>{categories[e.category]}</span>}

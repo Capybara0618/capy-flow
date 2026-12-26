@@ -1,45 +1,57 @@
 import { current, commit, type Theme } from '../theme'
-import { useEffect, useLayoutEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {images, compact} from '../sources'
 
 export default function Hero21() {
-  const [target, setTarget] = useState<Theme>()
-  const [shown, setShown] = useState<Theme>()
-  const [error, setError] = useState<Theme>()
-  const [small, setSmall] = useState(false)
-  const [attempts, setAttempts] = useState({day:0,night:0})
-  useEffect(() => {
-    // Pick the same URL as the preload. WebKit can fetch a detached picture's
-    // fallback before React attaches the source, downloading both sizes.
-    const media = window.matchMedia(compact)
-    const resize = () => setSmall(media.matches)
+  const plate=useRef<HTMLImageElement>(null)
+  const [target,setTarget]=useState<Theme>()
+  const [small,setSmall]=useState(false)
+  const [error,setError]=useState(false)
+  const [retry,again]=useState(0)
+  useLayoutEffect(()=>{
+    const media=matchMedia(compact)
+    const resize=()=>{setSmall(media.matches)}
     resize()
-    media.addEventListener('change',resize)
     setTarget(current())
-    const change = (e: Event) => {
+    function change(e:Event) {
       e.preventDefault()
-      const next = (e as CustomEvent<Theme>).detail
-      setError(undefined)
-      setTarget(pending => pending === next ? current() : next)
+      const next=(e as CustomEvent<Theme>).detail
+      setTarget(pending=>pending===next?current():next)
     }
+    media.addEventListener('change',resize)
     window.addEventListener('capy:theme-intent',change)
-    return () => {
-      window.removeEventListener('capy:theme-intent',change)
+    return ()=>{
       media.removeEventListener('change',resize)
+      window.removeEventListener('capy:theme-intent',change)
     }
-  }, [])
-  // Change the palette after React swaps the visible image, before the next paint.
-  useLayoutEffect(() => {
-    if (shown) commit(shown)
-  }, [shown])
-  useEffect(() => {
-    const button = document.querySelector("#theme")
-    if (shown && target !== shown && !error) button?.setAttribute("aria-busy","true")
-    return () => button?.removeAttribute("aria-busy")
-  }, [shown, target, error])
-
-  const layers = shown ? [shown] : []
-  if (target && target !== shown && error !== target) layers.push(target)
+  },[])
+  useEffect(()=>{
+    if(!target)return
+    const img=plate.current!
+    const button=document.querySelector('#theme')
+    const src=images[target][small?0:1]
+    const same=img.getAttribute('src')?.split('?')[0]===src
+    const next=same && (img.naturalWidth||!retry)?img:new Image()
+    let active=true
+    setError(false)
+    if(target!==current())button?.setAttribute('aria-busy','true')
+    if(next!==img)next.src=src+(retry?'?retry='+retry:'')
+    // Keep the same decoded DOM image from the initial HTML. A failed or
+    // cancelled resize/theme swap must never replace the last good frame.
+    void next.decode().then(()=>{
+      if(!active)return
+      img.parentElement!.className='lit '+target
+      img.id='hero'
+      if(next!==img)img.src=next.src
+      commit(target)
+      button?.removeAttribute('aria-busy')
+    }).catch(()=>{
+      if(!active)return
+      setError(true)
+      button?.removeAttribute('aria-busy')
+    })
+    return ()=>{active=false;button?.removeAttribute('aria-busy')}
+  },[target,small,retry])
   return (
     <>
 
@@ -57,32 +69,12 @@ export default function Hero21() {
         <source media={compact} srcSet={images.day[0]}/>
         <img id="hero" src={images.day[1]} alt="戴着耳机的水豚"/>
       </picture></noscript>
-      {layers.map(mode => (
-        <div key={mode} className={'lit ' + mode} hidden={mode !== shown && !!shown}>
-          <img id={mode === shown || !shown ? 'hero' : undefined}
-            src={images[mode][small ? 0 : 1] + (attempts[mode] ? '?retry=' + attempts[mode] : '')}
-            alt="戴着耳机、坐在黄色随身听上的水豚" width="1254" height="1254" fetchPriority="high"
-            onLoad={() => {
-              if (target === mode) {
-                setShown(mode)
-                setError(undefined)
-              }
-            }}
-            onError={() => {
-              if (mode === shown) setShown(undefined)
-              if (mode === target) setError(mode)
-            }}/>
-        </div>
-      ))}
-      {error === target && error && (
-        <button className={'retry'+(shown ? ' overlay' : '')} onClick={()=>{
-          // Give a user-initiated retry a fresh URL even if the preload failed.
-          setAttempts(prev=>({...prev,[error]:prev[error]+1}))
-          setError(undefined)
-        }}>
-          重新加载水豚
-        </button>
-      )}
+      <div className="lit" suppressHydrationWarning>
+        <img ref={plate} data-plate="" suppressHydrationWarning width="1254" height="1254"
+          fetchPriority="high" alt="戴着耳机、坐在黄色随身听上的水豚"/>
+      </div>
+      {error && <button className={'retry'+(plate.current?.naturalWidth?' overlay':'')}
+        onClick={()=>again(n=>n+1)}>重新加载水豚</button>}
     </>
   )
 }

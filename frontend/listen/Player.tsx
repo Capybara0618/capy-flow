@@ -3,6 +3,7 @@ import {createPortal} from 'react-dom'
 import {useRouter} from 'next/router'
 import Link from 'next/link'
 import {Wave} from './Wave'
+import {useMediaControls} from './useMediaControls'
 
 // A tiny closed catalogue keeps the player independent of page loads. Never
 // treat a URL returned by the recommendation API as a media source.
@@ -28,19 +29,29 @@ function useControls() {
   const [duration,setDuration]=useState(0)
   const volume=useRef(.7)
   const [muted,setMuted]=useState(false)
-  const [collapsed,collapse]=useState(false)
+  const [collapsed,setCollapsed]=useState(false)
+  const collapse=(closed:boolean)=>setCollapsed(closed)
   const [ready,setReady]=useState(false)
   const attempt=useRef(0)
   const resume=useRef(0)
   const progress=useRef(0)
   const saveTimer=useRef<number|undefined>(undefined)
-  const saveNow=useRef(()=>{})
+  const deck=useRef({current,queue})
+  const owner=useRef('')
+  const lastSaved=useRef(0)
   const requested=useRef(false)
-  function saveSoon(){
-    window.clearTimeout(saveTimer.current)
-    saveTimer.current=window.setTimeout(()=>saveNow.current(),220)
+  // Only a user gesture can take over the shared bookmark. In particular an
+  // older tab's pagehide and automatic track changes must not win it back.
+  function save(claim=false){
+    if(!claim&&!owner.current)return
+    lastSaved.current=Date.now()
+    try{
+      if(!owner.current)owner.current=Date.now()+'-'+Math.random().toString(36).slice(2)
+      if(!claim&&JSON.parse(localStorage.getItem(key)||'null')?.owner!==owner.current)return
+      localStorage.setItem(key,JSON.stringify({...deck.current,owner:owner.current,volume:volume.current,time:progress.current}))
+    }catch{}
   }
-  function setVolume(level:number){
+  function setVolume(level:number,restore=false){
     volume.current=limit(level)
     const el=audio.current
     if(el){
@@ -49,45 +60,59 @@ function useControls() {
       try{el.volume=volume.current}catch{}
       setMuted(el.muted||el.volume===0)
     }
-    saveSoon()
+    if(!restore)claimDrag()
+  }
+  const dragging=useRef(false)
+  function claimDrag(){
+    if(!dragging.current)save(true)
+    dragging.current=true
+    window.clearTimeout(saveTimer.current)
+    saveTimer.current=window.setTimeout(()=>{dragging.current=false;save()},220)
   }
   useEffect(()=>{
-    try {
-      const saved=JSON.parse(localStorage.getItem(key)||'null')
-      if(saved && playable(saved.current)){
-        const list:Song[]=Array.isArray(saved.queue)?saved.queue.filter(playable):[]
-        setCurrent(saved.current)
-        if(list.includes(saved.current))setQueue(Array.from(new Set(list)))
-        if(typeof saved.volume==='number')volume.current=limit(saved.volume)
-        if(Number.isFinite(saved.time) && saved.time>0){
-          resume.current=progress.current=saved.time
+    function restore(){
+      if(owner.current||audio.current?.hasAttribute('src'))return
+      try {
+        const saved=JSON.parse(localStorage.getItem(key)||'null')
+        if(saved && playable(saved.current)){
+          const list:Song[]=Array.isArray(saved.queue)?saved.queue.filter(playable):[]
+          const queue=list.includes(saved.current)?Array.from(new Set(list)):all
+          deck.current={current:saved.current,queue}
+          setCurrent(saved.current)
+          setQueue(queue)
+          if(typeof saved.volume==='number')volume.current=limit(saved.volume)
+          resume.current=progress.current=Number.isFinite(saved.time)&&saved.time>0?saved.time:0
         }
-      }
-    }catch{}
-    setVolume(volume.current)
-    setReady(true)
-    return ()=>window.clearTimeout(saveTimer.current)
-  },[])
-  useEffect(()=>{
-    if(!ready)return
-    const save=()=>{
-      try{ localStorage.setItem(key,JSON.stringify({current,queue,volume:volume.current,time:progress.current})) }catch{}
+      }catch{}
+      setVolume(volume.current,true)
     }
-    saveNow.current=save
-    saveSoon()
-    window.addEventListener('pagehide',save)
-    return ()=>window.removeEventListener('pagehide',save)
-  },[ready,current,queue,playing])
-  function start(id:Song, list:Song[]=queue, autoplay=true) {
+    restore()
+    setReady(true)
+    const sync=(event:StorageEvent)=>{if(event.key===key)restore()}
+    const flush=()=>save()
+    const hide=()=>{if(document.hidden)flush()}
+    window.addEventListener('storage',sync)
+    window.addEventListener('pagehide',flush)
+    document.addEventListener('visibilitychange',hide)
+    return ()=>{
+      window.clearTimeout(saveTimer.current)
+      window.removeEventListener('storage',sync)
+      window.removeEventListener('pagehide',flush)
+      document.removeEventListener('visibilitychange',hide)
+    }
+  },[])
+  function start(id:Song, list:Song[]=queue, autoplay=true,manual=true) {
     const el=audio.current!
     const seq=++attempt.current
     requested.current=autoplay
     setActive(true);setError(false)
-    setQueue(list.includes(id)?list:all)
+    deck.current={current:id,queue:list.includes(id)?list:all}
+    setQueue(deck.current.queue)
     if(id!==current) {
       resume.current=progress.current=0
       setDuration(0);setCurrent(id);setPlaying(false)
     }
+    save(manual)
     if(el.getAttribute('src')!==originals[id].src || el.error || error) {
       el.src=originals[id].src
       el.load()
@@ -100,36 +125,53 @@ function useControls() {
   }
   function fail(){
     requested.current=false
+    resume.current=progress.current
+    save()
     setHeard(false);setPlaying(false);setPending(false);setError(true)
   }
-  function pause(){
+  function pause(manual=true){
     requested.current=false
     ++attempt.current
     audio.current?.pause()
+    save(manual)
     setPending(false);setPlaying(false)
   }
   function toggle() {
     if(requested.current&&!error)pause()
     else start(current)
   }
-  function skip(direction:number,force=false){
+  function skip(direction:number){
     if(queue.length===1 && duration)seek(0)
-    start(queue[(queue.indexOf(current)+direction+queue.length)%queue.length],queue,force||requested.current||!active)
+    start(queue[(queue.indexOf(current)+direction+queue.length)%queue.length],queue,requested.current||!active)
   }
   function enqueue(id:Song){
-    if(current!==id)setQueue(old=>old.includes(id)?old.filter(song=>song!==id):[...old,id])
+    if(current===id)return
+    const next=queue.includes(id)?queue.filter(song=>song!==id):[...queue,id]
+    deck.current={current,queue:next}
+    setQueue(next)
+    save(true)
   }
   function seek(second:number){
     if(!duration||!audio.current||error)return
-    if(second>=duration-.05){finish();return}
+    if(second>=duration-.05){
+      if(queue.indexOf(current)===queue.length-1){finish(true);return}
+      if(!audio.current.paused){advance(true);return}
+      // Paused scrubbing must not start the next song.
+      second=duration-.08
+    }
     progress.current=audio.current.currentTime=Math.max(0,Math.min(duration,second))
-    if(audio.current.paused)saveSoon()
+    claimDrag()
   }
-  function finish(){
-    pause()
+  function advance(manual=false){
+    const next=queue[queue.indexOf(current)+1]
+    if(next)start(next,queue,true,manual)
+    else finish(manual)
+  }
+  function finish(manual=false){
+    pause(false)
     if(audio.current)audio.current.currentTime=0
     progress.current=resume.current=0
-    setActive(false);setHeard(false);collapse(false);saveSoon()
+    setActive(false);setHeard(false);collapse(false);save(manual)
   }
   const media=<audio ref={audio} preload="none"
     onVolumeChange={({currentTarget:el})=>setMuted(el.muted||el.volume===0)}
@@ -143,7 +185,7 @@ function useControls() {
     }}
     onPause={({currentTarget:el})=>{
       if(!el.paused)return
-      requested.current=false;setPlaying(false);setPending(false)
+      requested.current=false;setPlaying(false);setPending(false);save()
     }}
     onError={({currentTarget:el})=>{if(el.error)fail()}}
     onLoadedMetadata={event=>{
@@ -154,12 +196,13 @@ function useControls() {
         resume.current=0
       }
     }}
-    onTimeUpdate={event=>{progress.current=event.currentTarget.currentTime}}
-    onEnded={()=>{
-      if(queue.indexOf(current)<queue.length-1)skip(1,true)
-      else finish()
-    }}/>
-  return {media,audio,active,heard,playing,error,pending,current,queue,duration,volume,muted,collapsed,collapse,setVolume,
+    onTimeUpdate={({currentTarget:el})=>{
+      if(!el.readyState||el.error||resume.current)return
+      progress.current=el.currentTime
+      if(Date.now()-lastSaved.current>=4000)save()
+    }}
+    onEnded={({currentTarget:el})=>{if(el.ended)advance()}}/>
+  return {media,audio,ready,active,heard,playing,error,pending,current,queue,duration,volume,muted,collapsed,collapse,setVolume,
     skip,toggle,start,seek,enqueue,pause}
 }
 const Context=createContext<(ReturnType<typeof useControls>&{inline:boolean})|null>(null)
@@ -167,8 +210,39 @@ export const usePlayer=()=>useContext(Context)!
 
 export function PlayerProvider({children}:{children:ReactNode}) {
   const player=useControls()
-  const {pathname}=useRouter()
+  const {pathname,query}=useRouter()
+  const admin=pathname.startsWith('/studio')
   const [inline,setInline]=useState(true)
+  const article=pathname==='/writing/[slug]'?String(query.slug):''
+  const [autoFold,setAutoFold]=useState('')
+  const opened=useRef('')
+  const folded=player.collapsed||!!article&&autoFold===article
+  const collapse=(closed:boolean)=>{
+    opened.current=closed?'':article
+    setAutoFold('')
+    player.collapse(closed)
+  }
+  useMediaControls(player,originals[player.current].title,!admin&&player.active)
+  useEffect(()=>{
+    if(!player.ready)return
+    document.documentElement.dataset.playerReady='true'
+    window.dispatchEvent(new Event('capy:player-ready'))
+    return ()=>{delete document.documentElement.dataset.playerReady}
+  },[player.ready])
+  useEffect(()=>{
+    opened.current=''
+    setAutoFold('')
+    if(!article||!player.active)return
+    const read=()=>{
+      if(opened.current!==article&&!document.activeElement?.closest('.listen-mini'))setAutoFold(article)
+    }
+    if(document.querySelector('.story-body[data-reading]'))read()
+    window.addEventListener('capy:reading-start',read)
+    return ()=>window.removeEventListener('capy:reading-start',read)
+  },[article,player.active])
+  useEffect(()=>{
+    if(article)window.dispatchEvent(new Event('capy:player-geometry'))
+  },[article,player.active,folded])
   useLayoutEffect(()=>{
     const root=document.documentElement
     root.dataset.playing=String(player.playing&&!player.muted)
@@ -199,10 +273,14 @@ export function PlayerProvider({children}:{children:ReactNode}) {
     }
   },[pathname,player.active])
   useEffect(()=>{
-    if(pathname.startsWith('/studio') && player.active && (player.playing||player.pending))player.pause()
-  },[pathname,player.active,player.playing,player.pending])
-  return <Context.Provider value={{...player,inline}}>{player.media}{children}
-    {player.active && !pathname.startsWith('/studio') && <Mini visible={!inline}/>}
+    if(admin && player.active && (player.playing||player.pending))player.pause(false)
+  },[admin,player.active,player.playing,player.pending])
+  return <Context.Provider value={{...player,inline,collapsed:folded,collapse}}>{player.media}{children}
+    {!admin && <span className="sr" role="status" aria-atomic="true" id="listen-status">
+      {!inline && player.active && (player.error?(folded?'播放失败，展开播放器可重试':'播放失败，请重试'):player.pending?'正在缓冲':player.playing?
+        '正在播放'+originals[player.current].title:'已暂停')}
+    </span>}
+    {player.active && !admin && <Mini visible={!inline}/>}
   </Context.Provider>
 }
 
@@ -286,7 +364,7 @@ export function Transport({mini=false}:{mini?:boolean}) {
       }}><Glyph name="minus"/></button>}
     </div>
     <ProgressRail mini={mini}/>
-    {!mini&&(p.pending||p.error) && <small className="listen-notice" role="status">{p.error?'暂时无法播放，请重试': '正在缓冲…'}</small>}
+    {!mini&&(p.pending||p.error) && <small className="listen-notice" role={p.inline?'status':undefined}>{p.error?'暂时无法播放，请重试': '正在缓冲…'}</small>}
   </div>
 }
 function Reels(){
@@ -339,16 +417,17 @@ function Mini({visible}:{visible:boolean}) {
     }
   },[visible,p.collapsed])
   if(!visible)return null
+  const notice=p.error?'error':p.pending?'pending':undefined
   if(p.collapsed){
     const badge=<button className="listen-compact" aria-label="展开播放器" title={originals[p.current].title}
-      data-playing={p.playing} onClick={()=>{
+      data-notice={notice} aria-describedby="listen-status" data-playing={p.playing} onClick={()=>{
         p.collapse(false)
         requestAnimationFrame(()=>document.querySelector<HTMLElement>('.listen-mini .listen-play')?.focus({preventScroll:true}))
       }}><Reels/></button>
     const slot=document.getElementById('capy-compact-slot')
     return slot?createPortal(badge,slot):badge
   }
-  return <aside ref={box} className="listen-mini" aria-label="随身听" data-playing={p.playing}
+  return <aside ref={box} className="listen-mini" aria-label="随身听" data-playing={p.playing} data-notice={notice}
     onPointerDown={e=>{
       if(innerWidth<1100 || !e.isPrimary || e.button!==0 || (e.target as Element).closest('button,input,a,.listen-rail'))return
       const el=e.currentTarget
@@ -379,6 +458,7 @@ function Mini({visible}:{visible:boolean}) {
       const left=x+d.origin.width/2<innerWidth/2
       dock.current={left,top:y}
       const target=position(el,left,y)
+      window.dispatchEvent(new Event('capy:player-geometry'))
       if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
         snap.current=el.animate([{transform:'translateX('+(x-target)+'px)'},{transform:'translateX(0)'}],
           {duration:180,easing:'cubic-bezier(.16,.78,.3,1)'})
@@ -387,7 +467,7 @@ function Mini({visible}:{visible:boolean}) {
     <Reels/>
     <Link className="listen-mini-title" href={'/listen/?track='+p.current} prefetch={false}>
       <strong>{originals[p.current].title}</strong>
-      <small>{p.error?'点播放重试':p.pending?'缓冲中…':'Capy Flow'}</small>
+      <small>{p.error?'失败 · 重试':p.pending?'缓冲中…':p.playing?'播放中':'已暂停'}</small>
     </Link>
     <Transport mini/>
   </aside>
@@ -405,7 +485,7 @@ export function HomeDeck() {
     data-playing={p.playing} data-active={active}>
     {stage && createPortal(<button className="listen-hardware" aria-label={pause?'按下随身听暂停键':'按下随身听播放键'}
       title={pause?'暂停音乐':'播放音乐'} onClick={p.toggle}/>,stage)}
-    <button className="listen-round" aria-label={p.error?'重试播放':pause?'暂停':'播放'} onClick={p.toggle}
+    <button className="listen-round" aria-label={p.error?'重试播放':pause?'暂停':'播放'} aria-busy={!p.ready} onClick={p.toggle}
       title={pause?'暂停':'播放 '+originals[p.current].title}>
       <Glyph name={pause?'pause':'play'}/>
     </button>
@@ -413,7 +493,8 @@ export function HomeDeck() {
       inline={p.inline} clock={clock} duration={p.duration} seek={p.seek}/>
     <div className="listen-caption">
       <Link href={'/listen/?track='+p.current} prefetch={false}>{originals[p.current].title} · Capy Flow ↗</Link>
-      <span role="status">{state}</span>
+      <span role={p.inline?'status':undefined}>{state}</span>
+      {p.muted&&<button className="listen-unmute" onClick={()=>p.setVolume(.7)}>取消静音</button>}
       <time ref={clock} hidden={!active||!p.duration}/>
     </div>
   </section>

@@ -232,3 +232,32 @@ header:has(.reader-nav) {gap:clamp(24px,2.85vw,44px)}
   --sleep: url("../assets/reading/sleep-night.webp");
   --studio-icon: url("/icon-night.svg");
 }
+
+/* A plain, keyboard-accessible menu remains usable until hydration, even if
+   the user opened it before the enhanced navigation became available. */
+.early-menu {display:none;position:relative;z-index:8}
+.early-menu summary {cursor:pointer;list-style:none;place-items:center;height:44px;width:44px;display:grid}
+.early-menu summary::-webkit-details-marker {display:none}
+.early-menu>div {position:absolute;top:100%;right:0;padding:10px;width:168px;background:var(--bg);
+  border:1px solid var(--line);border-radius:16px;box-shadow:0 8px 26px #20180620}
+.early-menu a {display:block;padding:0 15px;line-height:46px;font-size:18px;font-weight:600}
+.early-menu a:is(:hover,:focus-visible){background:var(--wash)}
+html:not([data-nav-ready]) .reader-tools,header:has(.early-menu[open]) .reader-tools {display:none}
+@media(max-width:760px){
+  html:not([data-nav-ready]) .early-menu,.early-menu[open]{display:block}
+}
+#early-note:not(:empty) {position:fixed;bottom:max(26px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);
+  z-index:20;color:var(--bg);background:var(--fg);font:500 15px/1.6 sans-serif;white-space:nowrap;border-radius:28px;padding:9px 18px}
+[data-waiting-play] .listen-round{color:var(--bg);background:var(--fg)}
+.archive-summary {display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere;
+  font-size:15px;line-height:1.7;color:var(--sub);margin-top:5px;font-weight:400}
+.read-again {display:inline-block;font-size:14px;font-style:normal;font-weight:600;line-height:1.45;
+  background:linear-gradient(transparent 68%,var(--wash) 68%);margin-left:12px;color:var(--ring)}
+.read-time {padding-left:12px;border-left:1px solid var(--line);line-height:1}
+.about footer {flex-wrap:wrap;gap:12px}
+@media(max-width:420px){
+  .read-time {padding-left:8px}
+  .story-info {gap:8px;font-size:13px}
+  .archive-summary {font-size:14px}
+  .about footer {font-size:14px}
+}

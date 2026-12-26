@@ -20,6 +20,7 @@ export default function Me() {
         </dl>
       </section>
       <footer>
+        {process.env.NEXT_PUBLIC_CAPY_READER==='1'&&<Link href="/writing/" prefetch={false}>读我的文章 →</Link>}
         <a href="https://github.com/Capybara0618" target="_blank" rel="noopener noreferrer">我的 GitHub ↗</a>
         <Link href="/" prefetch={false}>返回首页</Link>
       </footer>

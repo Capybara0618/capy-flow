@@ -2,6 +2,7 @@ import {useEffect, useMemo, useRef, useState} from 'react'
 import {useRouter} from 'next/router'
 import type {GetServerSideProps} from 'next'
 import Link from 'next/link'
+import {chinaTime,momentPath,social} from '../../social/model'
 import {Meta,Modal,Close} from '../../reader/ui'
 import {getPublic} from '../../reader/server'
 import {storyPath,type Summary} from '../../reader/model'
@@ -26,6 +27,23 @@ const roomKey='capy.listening.room.v1'
 const savedKey='capy.listening.favourites.v1'
 const asList=<T,>(items:(T|undefined)[])=>items.filter((x):x is T=>x!==undefined)
 const firstScene={sky:'room' as Sky,light:true,tape:'',tab:'recent' as Tab}
+type Memory = {id:string;text:string;publishedAt:string}
+function SongMoments({id}:{id:string}) {
+  const [rows,setRows]=useState<Memory[]>([])
+  useEffect(()=>{
+    let live=true
+    social<Memory[]>('/api/public/tracks/'+encodeURIComponent(id)+'/moments')
+      .then(data=>{if(live)setRows(data)}).catch(()=>{})
+    return ()=>{live=false}
+  },[id])
+  return rows.length?<nav className="song-memories" aria-label="用了这首歌的碎片">
+    <strong>那天在听</strong>
+    {rows.map(m=><Link key={m.id} href={momentPath(m.id)} prefetch={false}>
+      <time dateTime={m.publishedAt}>{chinaTime(m.publishedAt).slice(0,10)}</time>
+      <span>{m.text||'打开这组照片'}</span>
+    </Link>)}
+  </nav>:null
+}
 function groupTracks(items:Track[],by:'album'|'artist'){
   const groups=new Map<string,Track[]>()
   for(const item of items)if(item[by]){
@@ -53,8 +71,11 @@ export default function Room({collection,reviews,unavailable}:Props) {
   const [stars,save]=useState<string[]>([])
   const [hint,mark]=useState(false)
   const [whisper,say]=useState('')
-  const [panel,show]=useState<'sky'|'tapes'|'manage'|'note'|null>(null)
-  const [selected,select]=useState('')
+  const [overlay,show]=useState<'sky'|'tapes'|'manage'|null>(null)
+  // The address is the source of truth for a note, including back/forward.
+  const selected=typeof router.query.track==='string'?router.query.track:''
+  const panel=selected?'note':overlay
+  const fromShelf=useRef('')
   const [ready,start]=useState(false)
   const [warning,warn]=useState('')
   const [copied,report]=useState('')
@@ -73,7 +94,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
     })
     document.querySelectorAll('.listen-scene,.listen-disc').forEach(el=>watch.observe(el))
     return ()=>watch.disconnect()
-  },[featured])
+  },[featured,tab])
   function toggleStar(id:string){
     const next=stars.includes(id)?stars.filter(i=>i!==id):[id,...stars]
     save(next)
@@ -103,18 +124,31 @@ export default function Room({collection,reviews,unavailable}:Props) {
     return ()=>{alive=false}
   },[router.query.manage])
   useEffect(()=>{
-    if(typeof router.query.track==='string'){
-      select(router.query.track);show('note')
+    report('')
+    if(selected)show(null)
+  },[selected])
+  const close=()=>{
+    show(null)
+    if(!selected)return
+    if(fromShelf.current===selected){
+      fromShelf.current=''
+      router.back()
+      return
     }
-  },[router.query.track])
-  const close=()=>show(null)
+    const query={...router.query}
+    delete query.track
+    void router.replace({pathname:router.pathname,query},undefined,{shallow:true,scroll:false})
+  }
   function go(next:Tab,selectedTape?:Tape){
     close()
     setScene(s=>({...s,tab:next,...(selectedTape && selectedTape.id!==s.tape?
       {tape:selectedTape.id,sky:selectedTape.sky,light:selectedTape.light}:{})}))
     requestAnimationFrame(()=>document.getElementById('music-shelf')?.focus())
   }
-  function details(id:string){select(id);report('');show('note')}
+  function details(id:string){
+    fromShelf.current=id
+    void router.push({pathname:router.pathname,query:{...router.query,track:id}},undefined,{shallow:true,scroll:false})
+  }
   async function copyTrack(id:string){
     const link=new URL('/listen/?track='+encodeURIComponent(id),location.origin).href
     try {await navigator.clipboard.writeText(link);report('已复制单曲链接。')}
@@ -136,10 +170,11 @@ export default function Room({collection,reviews,unavailable}:Props) {
   }
   function rows(items:Track[]){
     const local=items.map(t=>t.id).filter(playable)
-    return items.map(t=><div className="listen-row" key={t.id}>
+    return items.map(t=><div className="listen-row" key={t.id}
+      data-current={p.active&&p.current===t.id} data-playing={p.playing&&p.current===t.id}>
       <button className="listen-track" onClick={()=>details(t.id)}>
         <span className="listen-cover" aria-hidden="true" data-cover={t.id}/>
-        <span><strong>{t.title}</strong><small>{t.artist} · {t.local?'站内原声':'站外推荐'}</small></span>
+        <span><strong>{t.title}</strong><small>{t.artist} · {p.active&&p.current===t.id?state:t.local?'站内原声':'站外推荐'}</small></span>
       </button>
       <button className="listen-star" aria-label={'收藏 '+t.title} aria-pressed={stars.includes(t.id)}
         onClick={()=>toggleStar(t.id)}>{stars.includes(t.id)?'♥':'♡'}</button>
@@ -187,6 +222,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
         <button onClick={()=>mark(!hint)} aria-pressed={hint}>{hint?'隐藏标记':'标出物件'}</button>
       </div>
     </div>
+    <div className="listen-stage">
     <section className="listen-scene" aria-label="沙发上的水豚听歌房" data-sky={sky} data-light={light}
       data-playing={p.playing} data-marked={hint}>
       <div key={sky+String(light)} className="listen-air" aria-hidden="true"/>
@@ -200,7 +236,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
       {(['tapes','album','artist'] as const).map(k=>
         <button key={k} onClick={()=>act(k)}>{spots[k]}</button>)}
     </div>
-    <section className="listen-inline listen-current" aria-label="房间随身听">
+    <section className="listen-inline listen-current" aria-label="房间随身听" data-playing={p.playing}>
       <button className="listen-track" onClick={()=>details(p.current)}>
         <span className="listen-cover" aria-hidden="true" data-cover={p.current}/>
         <span><small>{state} · Capy Flow</small>
@@ -208,7 +244,12 @@ export default function Room({collection,reviews,unavailable}:Props) {
       </button>
       <p>{playing?.note}</p>
       <Transport/>
+      <button className="listen-up-next" onClick={()=>go('queue')}>
+        <span>播放队列 · {p.queue.indexOf(p.current)+1}/{p.queue.length}</span>
+        <span aria-hidden="true">↓</span>
+      </button>
     </section>
+    </div>
     {unavailable && <p role="alert">音乐收藏馆暂时无法连接，请稍后刷新。</p>}
     {warning && <p role="status">{warning}</p>}
     <section className="listen-library" aria-label="音乐收藏馆">
@@ -217,7 +258,12 @@ export default function Room({collection,reviews,unavailable}:Props) {
         <button className="listen-text" onClick={()=>document.getElementById('music-start')?.focus()}>回到房间 ↑</button>
         {session && <button className="listen-text" onClick={()=>show('manage')}>管理音乐</button>}
       </div>
-      {featured && <div className="listen-feature">
+      <div id="music-shelf" className="listen-tabs" role="group" aria-label="收藏分类" tabIndex={-1}>
+        {(Object.keys(tabs) as Tab[]).map(key=>
+          <button key={key} aria-pressed={key===tab} onClick={()=>go(key)}>{tabs[key]}</button>)}
+      </div>
+      <div key={tab} className="listen-shelf">{shelf()}</div>
+      {featured && (tab==='recent'||tab==='album') && <div className="listen-feature">
         <button className="listen-disc" aria-label="查看精选专辑" onClick={()=>go('album')}
           data-spinning={p.playing && p.current===featured.id}>
           <span className="listen-cover" data-cover="sun"/><i/>
@@ -227,11 +273,6 @@ export default function Room({collection,reviews,unavailable}:Props) {
           <button className="listen-text" onClick={()=>details(featured.id)}>看听歌随记 ↗</button>
         </div>
       </div>}
-      <div id="music-shelf" className="listen-tabs" role="group" aria-label="收藏分类" tabIndex={-1}>
-        {(Object.keys(tabs) as Tab[]).map(key=>
-          <button key={key} aria-pressed={key===tab} onClick={()=>go(key)}>{tabs[key]}</button>)}
-      </div>
-      <div key={tab} className="listen-shelf">{shelf()}</div>
     </section>
     {panel==='manage' && session && <Manager catalog={catalog} csrf={session} update={update} close={close}/>}
     {panel && panel!=='manage' && <Modal name="listen-popup" label={panel==='sky'?'选择窗景':panel==='tapes'?'挑一盘磁带':'听歌随记'} close={close}>
@@ -257,6 +298,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
           <button onClick={()=>void copyTrack(note.id)}>复制单曲链接</button>
         </div>
         {copied && <p role="status">{copied}</p>}
+        <SongMoments key={note.id} id={note.id}/>
       </div>:<p>这条推荐不存在或已撤下。</p>)}
     </Modal>}
   </main>

@@ -192,13 +192,14 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal){
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
   for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE)
   gl.enable(gl.DEPTH_TEST)
-  // Keep one drawing buffer for the lifetime of this view. Resizing an active
-  // WebGL backing store can leave a blank layer during WebKit viewport changes.
+  // Reallocate only after a material source change, within the same draw
+  // as the new texture. Avoid clearing WebKit's backing store on tiny resizes.
   let pixels=0
   return {
     load(img:HTMLImageElement){
-      if(!pixels){
-        pixels=Math.min(img.naturalWidth,1000,Math.max(576,Math.round(img.clientHeight*devicePixelRatio*1.18)))
+      const desired=Math.min(img.naturalWidth,1000,Math.max(576,Math.round(img.clientHeight*devicePixelRatio*1.18)))
+      if(!pixels||Math.abs(pixels-desired)>pixels*.25){
+        pixels=desired
         canvas.width=canvas.height=pixels
       }
       gl.viewport(0,0,pixels,pixels)

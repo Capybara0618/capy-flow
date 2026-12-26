@@ -174,7 +174,8 @@ footer a, .missing a {display: inline-block; line-height: 44px}
 /* Keep the title above the edges of the square nighttime plate. */
 .split {position:absolute; inset:0; z-index:1; pointer-events:none}
 #pat {z-index:2}
-.lit[hidden] {display:none}
+.lit[hidden],.lit img[data-plate]:not([src]) {display:none}
+.lit img[data-plate] {font-size:0}
 .lit.night #hero {
   filter:none;
   mask-image:linear-gradient(to right, transparent, black 9% 91%, transparent),

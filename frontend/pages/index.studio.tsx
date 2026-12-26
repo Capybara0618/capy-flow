@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import {useRouter} from 'next/router'
 import {Welcome} from '../components/Welcome'
 import {useState} from 'react'
+import {useBookmarks} from '../reader/Bookmarks'
 import Home from '../components/Home'
 import {getPublic} from '../reader/server'
 import {categories,storyPath,type Summary} from '../reader/model'
@@ -16,23 +17,13 @@ import {initial} from '../post/api'
 
 const Mascot=dynamic(()=>import('../components/Mascot'),{ssr:false})
 
-type Props = {stories:Summary[]; pinned:string|null; moment:Moment|null; record:Track|null; incomplete:boolean}
+type HomeMoment = Pick<Moment,'id'|'body'|'media'|'songId'|'publishedAt'>&{altText?:string}
+type Props = {stories:Summary[]; pinned:string|null; moment:HomeMoment|null; record:Track|null; incomplete:boolean}
 
 export const getServerSideProps: GetServerSideProps<Props> = async ({res}) => {
-  // A slow optional feed must not hold the welcome screen for the full
-  // article timeout. Keep completed sections and expose an in-place retry.
-  const [list, picks, moments, tracks] = await Promise.all([
-    getPublic<Summary[]>('articles',res,1800).catch(()=>null),
-    getPublic<Summary[]>('pick',res,1800).catch(()=>null),
-    getPublic<Moment[]>('moments',res,1800).catch(()=>null),
-    getPublic<Track[]>('tracks',res,1800).catch(()=>null)
-  ])
-  const pinned=picks?.[0]?.slug ?? null
-  const articles=list || []
-  const stories=[...articles.filter(a=>a.slug===pinned),...articles.filter(a=>a.slug!==pinned)].slice(0,3)
-  const moment=moments?.find(item=>item.home)??null
-  const record=tracks?.find(t=>t.id===moment?.songId)??tracks?.find(t=>playable(t.id))??null
-  return {props: {stories,pinned,moment,record,incomplete:!list||!picks||!moments||!tracks}}
+  const home=await getPublic<Omit<Props,'incomplete'>>('home',res,650).catch(()=>null)
+  return {props: home ? {...home,incomplete:false}
+    : {stories:[],pinned:null,moment:null,record:null,incomplete:true}}
 }
 
 function Invitation() {
@@ -51,7 +42,7 @@ function Invitation() {
       </div>
       <div className="mail-choices">
         <Poses card={card} change={change}/>
-        <Link prefetch={false} className="post-solid" href={'/post/?pose='+encodeURIComponent(card.pose)}>写明信片<span aria-hidden="true"> →</span></Link>
+        <Link prefetch={false} className="post-solid" href={'/post/?pose='+encodeURIComponent(card.pose)+'&compose=1'}>写明信片<span aria-hidden="true"> →</span></Link>
       </div>
     </div>
   </section>
@@ -113,9 +104,17 @@ function RetryFeeds(){
 }
 
 export default function StudioHome({stories,pinned,moment,record,incomplete}: Props) {
+  const marks=useBookmarks(stories)
+  const latest=marks[0]
+  const pick=stories.find(story=>story.slug===latest?.slug)??stories[0]
+  const url=(story:Summary)=>storyPath(story.slug)+(marks.some(m=>m.slug===story.slug)?'?resume=1':'')
   return <Home mascot={<><Welcome/><Mascot/></>}>
     <HomeDeck/>
     <div className="discover">
+      {pick&&<Link href={url(pick)} prefetch={false} className="desk-pick">
+        <small>{latest?'上次读到 '+latest.percent+'% · 继续读':'边听边读'}</small>
+        <strong>{pick.title}</strong>
+      </Link>}
       <button className="down-cue" aria-label="往下逛" onClick={()=>{
         const target=document.querySelector<HTMLElement>('.discover section')
         target?.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'})
@@ -124,9 +123,13 @@ export default function StudioHome({stories,pinned,moment,record,incomplete}: Pr
       {incomplete&&<RetryFeeds/>}
       {stories.length>0 && <section className="front-stories" data-scene="">
         <div className="front-heading"><h2>文章选读</h2><Link prefetch={false} href="/writing/">全部写作</Link></div>
-        {stories.map((story,i)=><Link prefetch={false} href={storyPath(story.slug)} className="front-story" key={story.slug}>
+        {stories.map((story,i)=><Link prefetch={false} href={url(story)} className="front-story" key={story.slug}>
           <span className="front-number" aria-hidden="true">0{i+1}</span>
-          <strong>{story.slug===pinned&&<span className="sr">置顶文章 </span>}<span>{story.title}</span></strong>
+          <div className="front-headline">
+            {marks.map(m=>m.slug===story.slug&&<em key={m.slug} className="read-again">继续读 · {m.percent}%</em>)}
+            <strong>{story.slug===pinned&&<span className="sr">置顶文章 </span>}<span>{story.title}</span></strong>
+            {i===0&&story.excerpt&&<p>{story.excerpt}</p>}
+          </div>
           <small>{categories[story.category]}</small><span className="front-arrow" aria-hidden="true">↗</span>
         </Link>)}
       </section>}
@@ -135,7 +138,7 @@ export default function StudioHome({stories,pinned,moment,record,incomplete}: Pr
         {moment&&<section className="front-moment" data-scene="">
           <div className="front-heading"><h2>最近的碎片</h2><Link prefetch={false} href="/moments/">全部碎片</Link></div>
           <Link prefetch={false} href={momentPath(moment.id)} className="front-photo">
-            {moment.media.length>0&&<span><img src={mediaPath(moment.media[0])} loading="lazy" decoding="async" alt="这条碎片的配图"/></span>}
+            {moment.media.length>0&&<span><img src={mediaPath(moment.media[0])} loading="lazy" decoding="async" alt={moment.altText||"查看碎片原图"}/></span>}
             <div><p>{moment.body}</p><time dateTime={moment.publishedAt}>{chinaTime(moment.publishedAt).slice(0,10).replaceAll('-','.')}</time></div>
           </Link>
         </section>}

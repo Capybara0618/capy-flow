@@ -27,7 +27,15 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
     underline()
     return ()=>resize.disconnect()
   },[pathname])
-  useEffect(()=>show(null),[router.asPath])
+  useEffect(()=>{
+    const root=document.documentElement
+    root.dataset.navReady='true'
+    return ()=>{delete root.dataset.navReady}
+  },[])
+  useEffect(()=>{
+    show(null)
+    return ()=>{document.querySelector('details.early-menu[open]')?.removeAttribute('open')}
+  },[router.asPath])
   useEffect(()=>{
     const open = (event: KeyboardEvent)=>{
       if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
@@ -52,6 +60,10 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
       onFocus={e=>underline(e.target)} onBlur={()=>underline()}>
       {links}
     </nav>
+    <details className="early-menu" suppressHydrationWarning>
+      <summary aria-label="栏目菜单"><Icon name="menu"/></summary>
+      <div>{routes.map(([path,name])=><a key={path} href={path+'/'}>{name}</a>)}</div>
+    </details>
     <div className="reader-tools requires-js">
       <span id="capy-compact-slot"/>
       {children}

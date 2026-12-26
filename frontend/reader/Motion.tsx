@@ -125,14 +125,26 @@ export function Motion({page}:{page:string}) {
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw)}
     const invalidate=()=>{dirty=true;schedule()}
     const resize=new ResizeObserver(invalidate)
-    resize.observe(main)
-    resize.observe(document.body)
+    // A private letter swaps its subtree when the local URL fragment is read.
+    // Measure those discrete swaps on the next frame instead of observing an
+    // intermediate zero-height envelope and its parent in the same layout pass.
+    const letter=main.classList.contains('post-reader')
+    const changes=letter?new MutationObserver(invalidate):null
+    if(changes){
+      changes.observe(main,{childList:true,subtree:true})
+      main.addEventListener('load',invalidate,true)
+    }else{
+      resize.observe(main)
+      resize.observe(document.body)
+    }
     draw()
     reduced.addEventListener('change',schedule)
     window.addEventListener('scroll',schedule,{passive:true})
     window.addEventListener('resize',invalidate)
     return ()=>{
       cancelAnimationFrame(frame)
+      changes?.disconnect()
+      main.removeEventListener('load',invalidate,true)
       resize.disconnect()
       window.removeEventListener('resize',invalidate)
       window.removeEventListener('scroll',schedule)

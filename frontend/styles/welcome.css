@@ -30,16 +30,6 @@
     animation:capy-drop .94s both;
     transform-origin:50% 94%;
   }
-  [data-welcome] .stage[data-landing] .lit {opacity:0}
-  [data-welcome] .capy-start {
-    display:block;position:absolute;height:100%;aspect-ratio:1;left:50%;translate:-50% 0;
-    filter:url(#paper);background:var(--first-frame) center/contain no-repeat;pointer-events:none;
-  }
-  [data-welcome][data-theme=night] .capy-start {
-    filter:none;
-    mask-image:linear-gradient(90deg,transparent,#000 9% 91%,transparent),linear-gradient(transparent,#000 2% 98%,transparent);
-    mask-composite:intersect;
-  }
   [data-welcome] .split::before,[data-welcome] .split::after {
     animation:letter-hop .91s both;transform-origin:65% 80%;--tilt:-2deg;
   }
@@ -64,7 +54,6 @@
   .capy-landing-mark i:nth-child(4) {--angle:-42deg}
 }
 @media(max-width:760px) {
-  .capy-start {top:1.2%}
   [data-welcome] .home {overflow-clip-margin:5px}
   [data-welcome] .stage {--drop-distance:max(-32vw,-154px);--lean:-1.5deg}
 }

@@ -61,6 +61,7 @@ try{
   await p.locator('.mascot-scene[data-awake=true]').waitFor()
   const gl=await p.locator('.mascot-skin').isVisible()
   console.log('PASS',engine,'键盘、减少动效、布局对齐',gl?'三维关节':'静态回退')
+  if(process.argv.includes('--require-gl'))assert.ok(gl,'当前验收环境必须启用水豚动态画布')
   if(gl){
     const photo=await hero.boundingBox()
     const clip={x:Math.floor(photo.x+photo.width*.32),y:Math.floor(photo.y+photo.height*.44),

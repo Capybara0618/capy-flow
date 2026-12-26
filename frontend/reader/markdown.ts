@@ -36,7 +36,7 @@ md.renderer.rules.link_open = (tokens,i,opts,_env,renderer)=>{
   const url=String(t.attrGet('href')||'')
   if (!/^(https?:\/\/|mailto:|#|\/(?!\/))/i.test(url)) t.attrSet('href','#')
   t.attrSet('rel','noopener noreferrer')
-  if (!url.startsWith('#')) t.attrSet('target','_blank')
+  if (/^https?:\/\//i.test(url)) t.attrSet('target','_blank')
   return renderer.renderToken(tokens,i,opts)
 }
 md.renderer.rules.fence=(tokens,i)=>{

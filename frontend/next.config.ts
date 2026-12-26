@@ -20,6 +20,7 @@ if (studio && (live ? origin !== 'https://capyflow.cn' || !filing : !!(origin ||
 }
 
 const config: NextConfig = {
+  env: {NEXT_PUBLIC_CAPY_READER: studio?'1':'0'},
   pageExtensions: ['shared.tsx', studio ? 'studio.tsx' : 'site.tsx'],
   typescript: {tsconfigPath: studio ? 'tsconfig.studio.json' : 'tsconfig.json'},
   ...(studio ? {distDir: '.next-studio'} : {output: 'export' as const}),
