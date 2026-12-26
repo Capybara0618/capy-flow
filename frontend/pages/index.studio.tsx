@@ -1,6 +1,6 @@
 import type {GetServerSideProps} from 'next'
 import Link from 'next/link'
-import dynamic from 'next/dynamic'
+import Mascot from '../components/Mascot'
 import {useRouter} from 'next/router'
 import {Welcome} from '../components/Welcome'
 import {useState} from 'react'
@@ -14,8 +14,6 @@ import {mediaPath,momentPath,chinaTime,type Moment} from '../social/model'
 import {Postcard} from '../post/Postcard'
 import {Poses} from '../post/Compose'
 import {initial} from '../post/api'
-
-const Mascot=dynamic(()=>import('../components/Mascot'),{ssr:false})
 
 type HomeMoment = Pick<Moment,'id'|'body'|'media'|'songId'|'publishedAt'>&{altText?:string}
 type Props = {stories:Summary[]; pinned:string|null; moment:HomeMoment|null; record:Track|null; incomplete:boolean}

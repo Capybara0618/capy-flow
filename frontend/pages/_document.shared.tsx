@@ -40,6 +40,40 @@ const land = `
     img.src=preload.getAttribute('href')
     var note=document.getElementById('early-note')
     if(!note)return
+    // A quick tap can land before React. Show the heart immediately, then
+    // pass only the last location to the real gesture handler, once.
+    var pat=document.getElementById('pat'),spot,expiry
+    function forget(){
+      clearTimeout(expiry)
+      spot=null
+      delete root.dataset.earlyPat
+    }
+    function tap(event){
+      if(!pat||event.target!==pat||root.dataset.petReady)return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      var b=pat.parentNode.getBoundingClientRect()
+      forget()
+      spot=event.detail===0?{x:610,y:173}:
+        {x:(event.clientX-b.left)*1254/b.width,y:(event.clientY-b.top)*1254/b.height}
+      root.dataset.earlyPat='true'
+      expiry=setTimeout(forget,4000)
+    }
+    if(pat){
+      document.addEventListener('click',tap,true)
+      window.addEventListener('scroll',forget,{passive:true})
+      window.addEventListener('pagehide',forget,{once:true})
+      document.addEventListener('visibilitychange',forget)
+      window.addEventListener('capy:pet-ready',function(){
+        document.removeEventListener('click',tap,true)
+        window.removeEventListener('scroll',forget)
+        document.removeEventListener('visibilitychange',forget)
+        var point=spot
+        forget()
+        if(point&&pat.isConnected&&!document.hidden&&!document.querySelector('dialog[open]'))
+          pat.dispatchEvent(new CustomEvent('capy:early-pat',{detail:point}))
+      },{once:true})
+    }
     var queued=null,timer
     function cancel(){
       clearTimeout(timer)

@@ -7,6 +7,10 @@ try {
     const ctx=await setup(390,844)
     const p=await ctx.newPage()
     await p.emulateMedia({reducedMotion})
+    await p.addInitScript(()=>{
+      window.firstTouches=[]
+      document.addEventListener('capy:react',e=>window.firstTouches.push(e.detail))
+    })
     let release
     const gate=new Promise(r=>{release=r})
     const chunks=/\/_next\/static\/.*\.js(\?|$)/
@@ -19,12 +23,18 @@ try {
       await p.locator('.early-menu summary').click()
       assert.ok(await p.locator('.early-menu a[href="/writing/"]').isVisible())
       await p.locator('.early-menu summary').click()
+      await p.locator('.stage').evaluate(el=>Promise.allSettled(el.getAnimations().map(a=>a.finished)))
+      const hero=await p.locator('#hero').boundingBox()
+      await p.mouse.click(hero.x+hero.width*.34,hero.y+hero.height*.25)
+      await p.locator('html[data-early-pat] .mascot-heart').waitFor({timeout:1500})
       await p.locator('.listen-round').click()
       await p.locator('#early-note').filter({hasText:'随身听正在准备…'}).waitFor({timeout:1500})
       assert.equal(await p.locator('audio').getAttribute('src'),null)
     } finally {release()}
     await p.waitForSelector('html[data-playing=true]')
     assert.equal(await p.locator('#early-note').textContent(),'')
+    assert.equal(await p.locator('html').getAttribute('data-early-pat'),null)
+    assert.deepEqual(await p.evaluate(()=>window.firstTouches),['sniff'],'首次轻触只交给水豚一次')
     await fits(p,'延迟脚本')
     await ctx.close()
     console.log('PASS',engine,reducedMotion,'慢脚本有主图与导航，首击只启动一次')

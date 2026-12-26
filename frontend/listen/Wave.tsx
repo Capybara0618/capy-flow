@@ -65,7 +65,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
     if(last.current.active!==active)launch(active)
     else if(current!==last.current.current||!playing)flight.current=null
     last.current={active,current}
-    let frame=0
+    let frame=0,covered=!!document.querySelector('dialog[open]')
     let width=bar.getBoundingClientRect().width
     function paint(now:number) {
       const ratio=Number.isFinite(media.duration)&&media.duration>0?clamp(media.currentTime/media.duration):0
@@ -92,7 +92,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
       ball.style.transform='translate3d('+(x-8)+'px,'+(y-8)+'px,0) scale('+size/16+')'
     }
     function run(now=performance.now()){
-      if(document.hidden)return
+      if(document.hidden||covered)return
       paint(now)
       if(flight.current||(playing&&!calm.matches))frame=requestAnimationFrame(run)
     }
@@ -110,7 +110,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
     // At the end the audio element also seeks back to zero. That reset must
     // not cancel the flight from the far end of the bar to the title.
     const refresh=()=>{
-      if(document.hidden)return
+      if(document.hidden||covered)return
       const value=active?media.currentTime:0
       const label=format(value)+' / '+format(duration)
       slider.value=String(value)
@@ -119,7 +119,11 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
       if(!flight.current&&(!playing||calm.matches))paint(performance.now())
     }
     const scrub=()=>{if(active){if(flight.current)interrupt();refresh()}}
-    const wake=()=>{interrupt();refresh()}
+    const wake=()=>{
+      covered=!!document.querySelector('dialog[open]')
+      interrupt();refresh()
+    }
+    window.addEventListener('capy:modal',wake)
     window.addEventListener('scroll',scroll,{passive:true})
     window.addEventListener('resize',interrupt)
     document.addEventListener('visibilitychange',wake)
@@ -132,6 +136,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
     return ()=>{
       cancelAnimationFrame(frame)
       observer.disconnect()
+      window.removeEventListener('capy:modal',wake)
       window.removeEventListener('scroll',scroll)
       window.removeEventListener('resize',interrupt)
       document.removeEventListener('visibilitychange',wake)

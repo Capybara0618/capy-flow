@@ -1,11 +1,14 @@
 import {useEffect,useLayoutEffect,useRef} from 'react'
 
 const lines={
-  lean:['往左一点……对，这儿。','再摸一下，我就开工。','嗯。今天也辛苦你啦。'],
+  lean:['再往回揉一下？','顺着毛，来回摸摸。','嗯……往这边一点。'],
+  purr:['呼噜噜……就是这儿。','再蹭一下。最后一下。','舒服到忘了要说什么。'],
+  headphones:['分你一边耳机？','等一下，我在听贝斯。','这一小段，再听一遍。'],
+  invite:['耳朵有点痒。帮我挠挠？','鼻尖也想打个招呼。'],
   sniff:['你兜里有橘子吗？','闻到了，周末的味道。','咦，谁带了椰汁？'],
   shy:['啊啾。','鼻子也要歇会儿。'],
   paw:['这两只手，够抱个椰子。','没偷懒。在给肚子充电。','再摸就要打呼了。'],
-  cup:['分你一边耳机？','嘘，马上到我喜欢的部分。','右耳朵先听懂了。'],
+  cup:['耳机戴好啦。按一下黄盒子？','按下随身听，一起听吧。'],
   toe:['脚在打拍子呢。','别挠，豚也怕痒。'],
   ear:['听见啦。','这只耳朵今天值班。'],
   wake:['我没睡，在想事。','嗯？已经明天了？'],
@@ -63,7 +66,8 @@ export function Welcome(){
     function speak(action:keyof typeof lines,quiet=false){
       if(!Object.hasOwn(lines,action)||document.hidden||document.querySelector('dialog[open]'))return
       const now=performance.now()
-      if(now-last<600||quiet&&last!==-Infinity)return
+      if((now-last<600&&action!=='purr')||(quiet&&last!==-Infinity))return
+      if(action==='cup'&&root.dataset.playing==='true')action='headphones'
       last=now
       const choices=lines[action]
       const previous=seen.get(action)
@@ -79,6 +83,7 @@ export function Welcome(){
       hide=window.setTimeout(dismiss,3100)
     }
     stage.addEventListener('capy:react',event=>speak((event as CustomEvent).detail),opts)
+    window.addEventListener('capy:modal',dismiss,opts)
     document.addEventListener('visibilitychange',dismiss,opts)
     document.addEventListener('keydown',e=>{if(e.key==='Escape')dismiss()},opts)
     window.addEventListener('scroll',()=>{if(!bubble.hidden)dismiss()},{...opts,passive:true})
@@ -89,7 +94,7 @@ export function Welcome(){
         if(sessionStorage.getItem('capy.thought'))return
         sessionStorage.setItem('capy.thought','1')
       }catch{return}
-      speak(document.querySelector('.front-story .read-again')?'bookmark':root.dataset.playing==='true'?'music':root.dataset.theme==='night'?'night':'day',true)
+      speak(document.querySelector('.front-story .read-again')?'bookmark':root.dataset.playing==='true'?'music':root.dataset.theme==='night'?'night':Math.random()<.6?'invite':'day',true)
     },14500)
     return ()=>{events.abort();clearTimeout(idle);clearTimeout(hide)}
   },[])

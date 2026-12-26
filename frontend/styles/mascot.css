@@ -25,11 +25,30 @@
 .mascot-feedback .mascot-heart,.mascot-feedback .mascot-glint {fill:var(--gold)}
 .mascot-scene:is([data-action=sniff],[data-action=shy]) .mascot-wisp,
 .mascot-scene:is([data-action=cup],[data-action=ear],[data-action=wake]) .mascot-glint,
-.mascot-scene:is([data-action=paw],[data-action=lean],[data-action=toe]) .mascot-heart {display:inline}
+[data-early-pat] .mascot-heart,
+.mascot-scene:is([data-action=paw],[data-action=lean],[data-action=purr]) .mascot-heart,
+.mascot-scene[data-action=purr] .mascot-joy,
+.mascot-scene[data-action=toe] .mascot-tap {display:inline}
+.mascot-touch {
+  position:absolute;width:clamp(22px,8%,36px);aspect-ratio:1;translate:-50% -50%;
+  border:2px solid #fff8de;border-radius:50%;box-shadow:0 0 0 2px #78430e88;
+  background:#ffcb4a40;opacity:0;
+}
+.mascot-scene:is([data-touch],[data-keyspot]:focus-within) .mascot-touch {opacity:1}
+.mascot-scene[data-touch] .mascot-touch {background:#ffcb4a65}
+.mascot-joy,.mascot-tap {color:var(--ring);transform-origin:76% 18%}
+.mascot-tap {transform-origin:37% 74%}
+.mascot-dream {color:var(--sub)}
 .mascot-wisp {color:var(--ring)}
 .mascot-glint {transform-origin:75% 16%}
 .mascot-heart {transform-origin:31% 10%}
 @media (prefers-reduced-motion:no-preference) {
+  [data-touch] .mascot-touch {animation:capy-contact .4s ease-out forwards}
+  .mascot-scene[data-action=purr] .mascot-joy {animation:capy-chirp .87s both}
+  .mascot-scene[data-action=toe] .mascot-tap {animation:capy-chirp .45s .1s 2 both}
+  .mascot-scene[data-asleep][data-awake=true]:not([data-action]) .mascot-dream {display:inline}
+  .mascot-dream path {animation:capy-nap 3.6s ease-out infinite both}
+  .mascot-dream path+path {animation-delay:.6s}
   [data-playing=true] .mascot-scene[data-awake=true] .mascot-spools,
   [data-playing=true] .mascot-scene[data-awake=true] .mascot-notes {display:inline}
   [data-playing=true] .mascot-scene[data-awake=true] .mascot-hub {animation:capy-reel 3.7s linear infinite}
@@ -39,6 +58,18 @@
   .mascot-scene[data-action] .mascot-notes {opacity:.34;transition:opacity .24s}
   .mascot-scene[data-action] :is(.mascot-glint,.mascot-heart) {animation:capy-greeting 1.25s ease-out both}
   .mascot-scene[data-action] .mascot-wisp {animation:capy-breath .37s ease-out 2 both}
+}
+@keyframes capy-contact {from {scale:.64;opacity:1}to {scale:1.36;opacity:0}}
+@keyframes capy-chirp {
+  0% {opacity:0;scale:.4}
+  22% {opacity:1;scale:1.17}
+  55% {opacity:1;scale:1}
+  100% {opacity:0;scale:1.15}
+}
+@keyframes capy-nap {
+  0% {opacity:0;transform:translate(-10px,26px)}
+  26% {opacity:.88}
+  72%,100% {opacity:0;transform:translate(22px,-36px)}
 }
 @keyframes capy-reel {to {transform:rotate(360deg)}}
 @keyframes capy-note {

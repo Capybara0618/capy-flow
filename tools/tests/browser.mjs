@@ -19,9 +19,9 @@ export const engine=process.argv.includes('--webkit')?'webkit':'edge'
 export const origin='http://127.0.0.1:3350'
 export const browser=await (engine==='webkit'?webkit.launch():chromium.launch({channel:'msedge'}))
 export const errors=[]
-export async function setup(width=1440,height=980) {
+export async function setup(width=1440,height=980,touch=false) {
   const context=await browser.newContext({locale:'zh-CN',colorScheme:'light',reducedMotion:'reduce',
-    viewport:{width,height},baseURL:origin})
+    viewport:{width,height},baseURL:origin,hasTouch:touch,isMobile:touch})
   context.on('page',p=>p.on('pageerror',ex=>errors.push(ex.message.slice(0,220))))
   await context.route('**/*',route=>{
     const url=route.request().url()

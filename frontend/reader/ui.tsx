@@ -54,10 +54,15 @@ export function Modal({name, label, close, children}: {
   useEffect(() => {
     const el = dialog.current!
     const opener = document.activeElement
+    // The native close/toggle event may fire after React detached the dialog.
+    // Notify the persistent player and character on both sides of the swap.
+    const changed=()=>window.dispatchEvent(new Event('capy:modal'))
     el.showModal()
+    changed()
     el.querySelector<HTMLElement>('[data-first]')?.focus({preventScroll:true})
     return () => {
       el.close()
+      changed()
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:true})
     }
   }, [])
