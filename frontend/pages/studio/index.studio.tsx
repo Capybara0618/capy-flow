@@ -1,3 +1,6 @@
+import editorStyles from '../../styles/editor.module.css'
+import managerStyles from '../../styles/manager.module.css'
+import 'katex/dist/katex.min.css'
 import Head from 'next/head'
 import {useCallback,useEffect,useRef,useState} from 'react'
 import {api,message,readRoute,urlFor,type Route,type Session,type Go} from '../../studio/client'
@@ -70,7 +73,7 @@ export default function Studio() {
   }
   const view=route.view
   const name=view==='edit'?'写文章':view==='home'?'工作台':'文章管理'
-  return <div className="studio">
+  return <div className={'studio '+editorStyles.owner+' '+managerStyles.owner}>
     <Head>
       <title>{(session?.authenticated?name:'作者登录')+' · Capy Studio'}</title>
       <meta name="robots" content="noindex,nofollow"/>

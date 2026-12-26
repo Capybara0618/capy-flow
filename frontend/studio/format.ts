@@ -1,5 +1,6 @@
 import type {Draft} from './client'
 import type {ComposerHandle} from './Composer'
+import {asFilter} from '../reader/model'
 
 export function formatBlock(handle:ComposerHandle,tool:string) {
   const selected=handle.selection()
@@ -31,9 +32,33 @@ export async function readMarkdown(file:File) {
 
 export function downloadMarkdown(draft:Draft) {
   const contents=(draft.title?'# '+draft.title+'\n\n':'')+draft.body
+  download(draft.title,contents,'text/markdown','.md')
+}
+
+export function downloadBackup(draft:Draft) {
+  download(draft.title,JSON.stringify({format:'capy-draft-v1',draft}),'application/json','.capy.json')
+}
+
+export async function readBackup(file:File):Promise<Draft> {
+  if (file.size>1000000) throw new Error('备份超过 1 MB，请检查文件。')
+  try {
+    const text=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer())
+    const parsed=JSON.parse(text)
+    if(parsed?.format!=='capy-draft-v1')throw Error()
+    const {title,body,category,excerpt,tags}=parsed.draft
+    const kind=typeof category==='string'?asFilter(category):'all'
+    const valid=(value:unknown,max:number)=>typeof value==='string' && Array.from(value).length<=max &&
+      !/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff\ud800-\udfff]/u.test(value)
+    if(kind==='all'||!valid(title,120)||!valid(body,150000)||!valid(excerpt,300)||!valid(tags,160))throw Error()
+    // Restore only editable fields. Never trust a file to choose an article or a public version.
+    return {title,body,category:kind,excerpt,tags}
+  } catch {throw new Error('草稿备份无效，请选择工作台导出的完整 .capy.json 文件。')}
+}
+
+function download(title:string,contents:string,type:string,extension:string) {
   const link=document.createElement('a')
-  link.href=URL.createObjectURL(new Blob([contents],{type:'text/markdown;charset=utf-8'}))
-  link.download=(draft.title.trim()||'未命名文章').replace(/[\\/:*?"<>|]/g,'-').slice(0,80)+'.md'
+  link.href=URL.createObjectURL(new Blob([contents],{type:type+';charset=utf-8'}))
+  link.download=(title.trim()||'未命名文章').replace(/[\\/:*?"<>|]/g,'-').slice(0,80)+extension
   document.body.appendChild(link)
   link.click()
   link.remove()

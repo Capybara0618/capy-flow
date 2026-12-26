@@ -1,0 +1,190 @@
+// Isolated --qa only. Drop selected responses *after* the local service has committed.
+import assert from 'node:assert/strict'
+import {randomBytes,randomUUID} from 'node:crypto'
+import {readFile} from 'node:fs/promises'
+import {button,engine,entry,finish,fits,login,origin,saved,setup} from './browser.mjs'
+
+const all=origin+'/api/owner/articles'
+const postal=origin+'/api/public/post/'
+const source=p=>p.getByLabel('Markdown 正文')
+const dialog=p=>p.getByRole('dialog')
+const click=(p,label)=>button(p,label).click()
+const commit=async p=>{await p.keyboard.press('Control+s');return saved(p)}
+const abort=route=>route.abort()
+const notice=(p,part)=>p.locator('.entry-detail .notice').filter({hasText:part}).waitFor()
+
+async function publishing(owner) {
+  const p=await owner.newPage()
+  const b=await owner.newPage()
+  await p.goto('/studio/')
+  await login(p)
+  await click(p,'写文章')
+  const title='版本核对 '+randomUUID().slice(0,8)
+  const tail='这一段保持相同。'.repeat(40)
+  await p.getByLabel('文章标题').fill(title)
+  await click(p,'Markdown')
+  await source(p).fill('最初的版本。'+tail)
+  const id=await commit(p)
+  const path=all+'/'+id
+  const first=await entry(owner,id)
+  await click(p,'预览')
+  await p.frameLocator('iframe').locator('.story-body').waitFor()
+  await b.goto('/studio/?view=edit&id='+id)
+  await click(b,'Markdown')
+  await source(b).fill('刚刚修改的内容。'+tail)
+  await commit(b)
+  const next=await entry(owner,id)
+  assert.ok(next.draftNo>first.draftNo)
+  await click(dialog(p),'发布设置')
+  await p.getByRole('dialog',{name:'文章已有变化'}).waitFor()
+  assert.equal(await p.locator('.publish-form').count(),0)
+  assert.equal((await entry(owner,id)).liveNo,null)
+  await click(dialog(p),'重新预览')
+  await p.frameLocator('iframe').locator('.story-body').filter({hasText:'刚刚修改的内容'}).waitFor()
+  await click(dialog(p),'发布设置')
+  await p.getByLabel('定时发布',{exact:true}).check()
+  const actions=[]
+  const drop=async route=>{
+    actions.push(route.request().postDataJSON())
+    const response=await route.fetch()
+    assert.equal(response.status(),200)
+    await route.abort()
+  }
+  await p.route(path+'/actions',drop)
+  await click(p,'确认定时发布')
+  await notice(p,'已核对服务器')
+  assert.equal((await entry(owner,id)).scheduledNo,next.draftNo)
+  assert.equal(actions[0].number,next.draftNo)
+  assert.equal(actions[0].stamp,next.stamp)
+  await p.unroute(path+'/actions',drop)
+  console.log('PASS',engine,'跨标签改正文后要求重新预览，定时发布丢响应后核对锁定版')
+
+  await click(p,'更多文章操作')
+  await click(dialog(p),'取消定时发布')
+  await p.route(all,abort)
+  await click(dialog(p),'取消定时发布')
+  await notice(p,'已取消定时安排')
+  await button(p,'重试列表').waitFor()
+  assert.equal((await entry(owner,id)).scheduledNo,null)
+  await p.unroute(all,abort)
+  await click(p,'重试列表')
+  await button(p,'重试列表').waitFor({state:'hidden'})
+  await p.route(path+'/actions',drop)
+  await click(p,'发布设置')
+  await click(dialog(p),'确认发布')
+  await notice(p,'访客可读第 '+next.draftNo+' 版')
+  await p.locator('.public-state a').waitFor()
+  assert.equal((await entry(owner,id)).liveNo,next.draftNo)
+  await click(p,'更多文章操作')
+  await click(dialog(p),'撤回发布')
+  await p.route(path,abort)
+  await click(dialog(p),'撤回发布')
+  await p.getByText('尚未确认操作结果',{exact:false}).waitFor()
+  assert.equal(await p.locator('.public-state').count(),0)
+  await p.unroute(path,abort)
+  await click(p,'重新核对')
+  await notice(p,'当前仅作者可见')
+  assert.equal((await entry(owner,id)).liveNo,null)
+  assert.deepEqual(actions.map(a=>a.action),['schedule','publish','withdraw'])
+  console.log('PASS',engine,'发布和撤回响应丢失后只读核对，刷新列表失败不掩盖操作结果')
+
+  await b.setViewportSize({width:320,height:760})
+  await source(b).fill('手机上的修改。'+tail)
+  await b.keyboard.press('Control+s')
+  await b.locator('.conflict-versions').waitFor()
+  assert.deepEqual(await b.locator('.conflict-versions mark').allTextContents(),['手','刚'])
+  await b.getByText('查看服务器全文',{exact:true}).click()
+  assert.equal(await b.locator('.conflict-versions details[open] p').textContent(),'刚刚修改的内容。'+tail)
+  await fits(b,'冲突对照')
+  await click(dialog(b),'使用服务器版本')
+  await saved(b)
+  await b.close()
+  console.log('PASS',engine,'窄屏定位段首差异、展开完整正文')
+
+  await click(p,'继续写')
+  await click(p,'Markdown')
+  await owner.setOffline(true)
+  const draft={title,body:'离线稿 🌳\n\n'+tail,category:'essay',excerpt:'离线的摘要',tags:'树，河流'}
+  await p.getByLabel('摘要').fill(draft.excerpt)
+  await p.getByLabel('标签').fill(draft.tags)
+  await p.getByRole('combobox',{name:'分类'}).selectOption(draft.category)
+  await source(p).fill(draft.body)
+  await p.keyboard.press('Control+s')
+  await p.locator('.save-state.failed').waitFor()
+  const download=p.waitForEvent('download')
+  await click(p,'备份完整草稿')
+  const file=await download
+  const buffer=await readFile(await file.path())
+  assert.deepEqual(JSON.parse(buffer).draft,draft)
+  await owner.setOffline(false)
+  await saved(p)
+  await p.goto('/studio/?view=edit')
+  await click(p,'更多编辑操作')
+  await click(p,'恢复草稿备份')
+  const input=p.locator('input[aria-label="选择草稿备份"]')
+  await input.setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('{}')})
+  await dialog(p).getByRole('alert').waitFor()
+  await input.setInputFiles({name:file.suggestedFilename(),mimeType:'application/json',buffer})
+  await dialog(p).waitFor({state:'hidden'})
+  const recovered=await commit(p)
+  assert.notEqual(recovered,id)
+  const record=await (await owner.request.get(all+'/'+recovered)).json()
+  assert.deepEqual(record.draft,draft)
+  assert.equal(record.entry.liveNo,null)
+  console.log('PASS',engine,'断网导出完整草稿，无效备份拦截，恢复全部字段到独立草稿')
+}
+
+async function letter(owner) {
+  const sender=await setup(320,780)
+  const p=await sender.newPage()
+  await p.goto('/post/?pose=听歌&compose=1')
+  await p.getByRole('dialog',{name:'写明信片'}).waitFor()
+  assert.equal(await button(dialog(p),'听歌').getAttribute('aria-pressed'),'true')
+  await dialog(p).getByLabel('祝福语').fill('一起晒太阳。')
+  await click(dialog(p),'写好了')
+  let original,data
+  await p.route(postal+'create',async route=>{
+    data=route.request().postDataJSON()
+    original=await (await route.fetch()).json()
+    await route.abort()
+  },{times:1})
+  await click(p,'生成拆信链接')
+  await button(p,'重试取回凭条').waitFor()
+  await fits(p,'取回凭条')
+  for(const status of [429,403]) {
+    await p.route(postal+'create',route=>route.fulfill({status,body:''}),{times:1})
+    await click(p,'重试取回凭条')
+    await p.locator('.post-panel [role=status]').filter({hasText:status===429?'重试过于频繁':'暂未取回凭条'}).waitFor()
+  }
+  await click(p,'重试取回凭条')
+  const code=async name=>new URL(await p.getByLabel(name,{exact:true}).inputValue()).hash.slice(1)
+  assert.ok(await code('取信凭条')===original.receipt)
+  assert.ok(await code('拆信链接')===original.open)
+  const request=async (context,path,body,status=200)=>{
+    const {csrf}=await (await context.request.get('/api/session')).json()
+    const r=await context.request.post(postal+path,{headers:{'X-CSRF-TOKEN':csrf},data:body})
+    assert.equal(r.status(),status)
+    return r.json()
+  }
+  await request(owner,'create',data,410)
+  await request(sender,'create',{...data,card:{...data.card,message:'换一封'}},410)
+  // The 20/hour allowance applies to new letters only.
+  for(let i=0;i<20;i++) {
+    const retried=await request(sender,'create',data)
+    assert.ok(retried.receipt===original.receipt && retried.expires===original.expires)
+  }
+  await request(sender,'withdraw',{key:original.receipt})
+  await request(sender,'create',data,410)
+  await request(sender,'open',{key:original.open},410)
+  const second={...data,retryKey:randomBytes(32).toString('base64url')}
+  const [one,two]=await Promise.all([request(sender,'create',second),request(sender,'create',second)])
+  assert.ok(one.open===two.open && one.receipt===two.receipt && one.receipt!==original.receipt)
+  await request(sender,'withdraw',{key:one.receipt})
+  console.log('PASS',engine,'直达选定造型，寄信丢响应和并发重试共用凭条，跨会话及改信拦截，撤回后不重建')
+}
+
+try {
+  const owner=await setup()
+  await publishing(owner)
+  await letter(owner)
+} finally { await finish() }

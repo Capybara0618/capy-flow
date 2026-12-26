@@ -17,7 +17,10 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
   const [detail,setDetail]=useState<Detail>()
   const [query,setQuery]=useState('')
   const [preview,setPreview]=useState<number>()
-  const [pending,setPending]=useState<Pending>()
+  const [pending,setPending]=useState<Pending & {entry:Entry}>()
+  const [review,setReview]=useState<number>()
+  const [uncertain,setUncertain]=useState<Entry>()
+  const [listError,setListError]=useState(false)
   const [more,setMore]=useState(false)
   const [busy,setBusy]=useState(false)
   const [error,setError]=useState('')
@@ -42,18 +45,25 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
   },[authNeeded])
 
   useEffect(()=>{
+    if(busy)return
     let active=true
-    api.all().then(next=>{if (active) {setRows(next);setError('')}}).catch(e=>{if(active)fail(e)})
+    api.all().then(next=>{if (active) {setRows(next);setListError(false)}}).catch(e=>{
+      if(!active)return
+      setListError(true)
+      if(mustLogin(e))authNeeded()
+    })
     return ()=>{active=false}
-  },[retry,fail])
+  },[retry,authNeeded,busy])
   useEffect(()=>{
+    if(busy||pending||uncertain)return
     let active=true
     if (selected) api.detail(selected).then(d=>{
       if (!active) return
       setDetail(d)
+      setError('')
     }).catch(e=>{if(active)fail(e)})
     return ()=>{active=false}
-  },[selected,item?.stamp,retry,fail])
+  },[selected,item?.stamp,retry,fail,busy,pending,uncertain])
   useEffect(()=>{
     const onFocus=()=>{if(!pending&&!preview&&!busy&&!document.hidden) refresh()}
     window.addEventListener('focus',onFocus)
@@ -69,6 +79,8 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
     setMore(false)
     setPreview(undefined)
     setPending(undefined)
+    setReview(undefined)
+    setUncertain(undefined)
     setError('')
   },[route.id,route.view])
   useEffect(()=>{
@@ -77,37 +89,63 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
     return ()=>clearTimeout(timer)
   },[notice])
   useEffect(()=>{
-    if (!pending && !preview && item && route.id && !lists[tab].some(e=>e.id===route.id))
+    if (!route.intent && review===undefined && !pending && !preview && !busy && !uncertain && item && route.id && !lists[tab].some(e=>e.id===route.id))
       go({view:tabOf(item),id:route.id},true)
-  },[pending,preview,item,route,lists,tab,go])
+  },[pending,preview,review,busy,uncertain,item,route,lists,tab,go])
   useEffect(()=>{
     if (route.intent && a && route.id===a.id) {
       if(route.intent==='preview') setPreview(a.draftNo)
-      if(route.intent==='publish' && !a.scheduledNo) setPending({op:'publish'})
+      if(route.intent==='publish') {
+        if (route.reviewed!==a.draftNo || route.stamp!==a.stamp) setReview(route.reviewed||0)
+        else if(!a.scheduledNo&&!a.trashedAt&&a.liveNo!==a.draftNo) setPending({op:'publish',entry:a})
+      }
       go({view:tab,id:a.id},true)
     }
   },[route,tab,a,go])
 
   function ask(next:Pending) {
+    if(!a||busy||uncertain)return
     setMore(false)
     setPreview(undefined)
     setError('')
     setNotice('')
-    setPending(next)
+    setPending({...next,entry:a})
   }
   function restore(v:Version) {ask({op:'restore',number:v.number,title:v.title})}
+  // Show the confirmed detail immediately. The list is refreshed separately when busy clears.
+  function showResult(result:Detail) {
+    const next=result.entry
+    setDetail(result)
+    setPending(undefined)
+    setUncertain(undefined)
+    setQuery('')
+    setRows(old=>old?.map(row=>row.id===next.id?next:row))
+    go({view:tabOf(next),id:next.id},true)
+  }
+  async function reconcile(before:Entry) {
+    setBusy(true)
+    setPending(undefined)
+    setUncertain(before)
+    try {
+      const result=await api.detail(before.id)
+      const current=result.entry
+      showResult(result)
+      const visibility=current.liveNo?'访客可读第 '+current.liveNo+' 版':'仅作者可见'
+      const schedule=current.publishAt?'，第 '+current.scheduledNo+' 版定于 '+dateTime(current.publishAt)+' 发布':''
+      setNotice('已核对服务器，当前'+visibility+schedule+'。'+(before.stamp===current.stamp?'暂未看到操作生效，请稍后刷新。':''))
+    } catch(e) {
+      if(mustLogin(e))authNeeded()
+    } finally {setBusy(false)}
+  }
   async function command(cmd:Command) {
-    if (!a || busy) return
+    if (!pending || busy) return
+    const before=pending.entry
     setBusy(true)
     setError('')
     try {
-      const result=await api.command(a,cmd)
+      const result=await api.command(before,cmd)
       const next=result.entry
-      setDetail(result)
-      setPending(undefined)
-      setQuery('')
-      setRows(await api.all())
-      go({view:tabOf(next),id:next.id},true)
+      showResult(result)
       setNotice(({publish:'已发布到写作页',schedule:'已锁定第 '+next.scheduledNo+' 版',
         cancel:'已取消定时安排',reschedule:'已更改发布时间',withdraw:'已撤回，文章保存在草稿箱',
         restore:'已恢复为第 '+next.draftNo+' 版',undelete:'已恢复到草稿箱',trash:'已移入回收站',
@@ -115,8 +153,10 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
     } catch(e) {
       if (e instanceof RequestError && e.status===409) {
         setPending(undefined)
-        setNotice('文章已有变化，已重新读取。请核对版本后再操作。')
+        setNotice('文章已有变化，请核对版本后再操作。')
         refresh()
+      } else if (!(e instanceof RequestError) || e.status>=500 || e.status===408) {
+        await reconcile(before)
       } else fail(e)
     } finally {setBusy(false)}
   }
@@ -133,6 +173,7 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
         <h1 className="dot-heading">文章管理</h1>
         <button className="pill primary" onClick={()=>go({view:'edit'})}><Mark name="plus"/>写文章</button>
       </div>
+      {listError && <div className="service-note" role="alert">文章列表刷新失败。<button onClick={refresh}>重试列表</button></div>}
       {error&&!pending && <div className="service-note" role="alert">{error} <button onClick={refresh}>重试</button></div>}
       <div className="manage-grid">
         <div className="entry-list">
@@ -158,7 +199,10 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
         <div className="entry-detail">
           <button className="entry-back" onClick={()=>go({view:tab})}><Icon name="back"/>返回{tabs.find(t=>t[0]===tab)?.[1]}</button>
           {notice && <p role="status" className="notice">{notice}</p>}
-          {!current||!a?<Empty message={selected&&!error?'正在读取…':error?'未能读取文章':'在这里查看文章和历史版本'}>
+          {uncertain?<div className="service-note" role="alert">
+            {busy?'正在核对公开状态…':'尚未确认操作结果，请先核对公开状态。'}
+            <button disabled={busy} onClick={()=>reconcile(uncertain)}>重新核对</button>
+          </div>:!current||!a?<Empty message={selected&&!error?'正在读取…':error?'未能读取文章':'在这里查看文章和历史版本'}>
             {!selected && tab==='drafts' && <button className="pill primary" onClick={()=>go({view:'edit'})}>新建草稿</button>}
           </Empty>:<>
             {cover && <img src={cover} className="cover" alt="文章首图"/>}
@@ -204,7 +248,12 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
                 {!a.liveNo && !a.scheduledNo && <button className="warning" onClick={()=>ask({op:'trash'})}>移入回收站</button>}
               </div>
             </Sheet>}
-            {pending && <PublishDialog entry={a} pending={pending} confirm={command} busy={busy} error={error}
+            {review!==undefined && <Sheet label="文章已有变化" close={()=>setReview(undefined)}>
+              <p>{review?'刚才预览的是第 '+review+' 版。':''}当前草稿为第 {a.draftNo} 版，请重新预览后再决定是否发布。</p>
+              <div className="actions end"><button className="pill" onClick={()=>setReview(undefined)}>返回</button>
+                <button className="pill primary" onClick={()=>{setReview(undefined);setPreview(a.draftNo)}}>重新预览</button></div>
+            </Sheet>}
+            {pending && <PublishDialog entry={pending.entry} pending={pending} confirm={command} busy={busy} error={error}
               previous={rows?.find(e=>e.pinned)} close={()=>{setPending(undefined);setError('')}}/>}
             {preview && <Preview entry={a} number={preview} close={()=>setPreview(undefined)}
               publish={canPublish&&preview===a.draftNo?()=>ask({op:'publish'}):undefined}

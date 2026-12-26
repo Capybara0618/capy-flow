@@ -2,15 +2,17 @@ import {useCallback,useEffect,useMemo,useRef,useState,type MutableRefObject} fro
 import {categories,type Category} from '../reader/model'
 import {Icon} from '../reader/ui'
 import {parseArticle} from '../reader/markdown'
-import {api,message,mustLogin,RequestError,tabOf,type Draft,type Go,type Route} from './client'
+import {api,empty,message,mustLogin,RequestError,sameDraft,tabOf,type Draft,type Go,type Route} from './client'
 import {Mark,Sheet,ThemeButton,Top,Empty,type MarkName} from './Controls'
 import Composer,{type ComposerHandle} from './Composer'
 import useDraft from './useDraft'
 import Preview from './Preview'
-import {formatBlock,downloadMarkdown,readMarkdown,raster} from './format'
+import DraftComparison from './DraftComparison'
+import {formatBlock,downloadBackup,downloadMarkdown,readBackup,readMarkdown,raster} from './format'
 
 type Props={route:Route;go:Go;dirty:MutableRefObject<boolean>;authNeeded:()=>void}
-type Panel='more'|'settings'|'link'|'music'|'import'|'replace'|'preview'|'discard'|null
+type Panel='more'|'settings'|'link'|'music'|'import'|'backup'|'replace'|'preview'|'discard'|null
+type Incoming=Pick<Draft,'title'|'body'>|Draft
 const savedLabels={empty:'新草稿',dirty:'待保存',saving:'保存中…',saved:'已保存',failed:'尚未同步'}
 const tools:[string,string,MarkName|string][]=[
   ['heading','小标题','H₂'],['bold','加粗','B'],['quote','引用','quote'],['link','插入链接','link'],
@@ -29,11 +31,12 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
   const [caption,setCaption]=useState('')
   const [uploaded,setUploaded]=useState<File>()
   const [busy,setBusy]=useState(false)
-  const [incoming,setIncoming]=useState<Pick<Draft,'title'|'body'>>()
+  const [incoming,setIncoming]=useState<Incoming>()
   const [compare,setCompare]=useState(true)
   const composer=useRef<ComposerHandle>(null)
   const image=useRef<HTMLInputElement>(null)
   const markdown=useRef<HTMLInputElement>(null)
+  const backup=useRef<HTMLInputElement>(null)
   const title=useRef<HTMLTextAreaElement>(null)
   const chapters=useMemo(()=>parseArticle(draft.body).chapters,[draft.body])
   const close=()=>{setPanel(null);setWarning('')}
@@ -53,8 +56,10 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
     const a=fresh.entry
     if(next==='preview')setPanel('preview')
     else if (next==='back'&&!route.id) go({view:'home'})
-    else go({view:tabOf(a),id:a.id,intent:next==='publish'?'publish':undefined})
-  },[busy,dirty,sync,go,route.id,conflict])
+    else if (next==='publish') go({view:tabOf(a),id:a.id,intent:'publish',
+      reviewed:head?.entry.draftNo,stamp:head?.entry.stamp})
+    else go({view:tabOf(a),id:a.id})
+  },[busy,dirty,sync,go,route.id,conflict,head])
 
   useEffect(()=>{
     function key(e:KeyboardEvent) {
@@ -76,17 +81,17 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
     window.addEventListener('resize',size)
     return ()=>window.removeEventListener('resize',size)
   },[draft.title,loaded,showSide])
-  async function importFile(file:File) {
+  async function importFile(file:File,restore=false) {
     setBusy(true)
     try {
-      const content=await readMarkdown(file)
-      if(save.value.current.title||save.value.current.body) {
+      const content=restore?await readBackup(file):await readMarkdown(file)
+      if(head||!sameDraft(save.value.current,empty)) {
         setIncoming(content)
         setPanel('replace')
       } else applyFile(content)
     }catch(e){setWarning((e as Error).message)}finally{setBusy(false)}
   }
-  function applyFile(content:Pick<Draft,'title'|'body'>) {
+  function applyFile(content:Incoming) {
     composer.current?.reset()
     edit(content,true)
     setIncoming(undefined)
@@ -166,6 +171,7 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
       <div className="edit-column">
         {save.problem && <div className="service-note" role="alert">{save.problem}
           {conflict?<button onClick={()=>setCompare(true)}>查看并选择</button>:<button onClick={()=>sync()}>重试保存</button>}
+          <button onClick={()=>downloadBackup(draft)}>备份完整草稿</button>
           <button onClick={()=>downloadMarkdown(draft)}>导出 Markdown</button>
         </div>}
         {warning&&!panel && <div className="service-note" role="alert">{warning}
@@ -188,6 +194,8 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
           onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void upload(file)}}/>
         <input ref={markdown} type="file" accept=".md,.markdown,.txt" hidden aria-label="选择 Markdown 文件"
           onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void importFile(file)}}/>
+        <input ref={backup} type="file" accept=".json" hidden aria-label="选择草稿备份"
+          onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)void importFile(file,true)}}/>
       </div>
       {showSide && <aside className="edit-side" inert={!!conflict}>
         <div className="settings-title"><h2>文章设置</h2>
@@ -203,12 +211,16 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
         <button onClick={()=>back('manage')}>版本与发布</button>
         <button onClick={()=>setPanel('import')}><Mark name="upload"/>导入 Markdown</button>
         <button onClick={()=>{downloadMarkdown(draft);close()}}><Mark name="download"/>导出 Markdown</button>
+        <button onClick={()=>{downloadBackup(draft);close()}}><Mark name="download"/>备份完整草稿</button>
+        <button onClick={()=>setPanel('backup')}><Mark name="upload"/>恢复草稿备份</button>
+        <small>Markdown 只保存标题和正文。完整备份另含分类、摘要和标签。图片仅保留引用，请妥善保管备份文件。</small>
         {save.problem && <button className="warning" onClick={()=>setPanel('discard')}>放弃未同步内容</button>}
       </div>
     </Sheet>}
     {panel==='settings' && <Sheet label="文章设置" close={close}>{settings}</Sheet>}
     {panel==='discard' && <Sheet label="放弃未同步内容" close={close}>
-      <p>尚未同步的文字将会丢失。可以先导出 Markdown 保留一份。</p>
+      <p>尚未同步的修改将会丢失。请先把完整草稿备份到设备上。</p>
+      <button className="pill" onClick={()=>downloadBackup(draft)}>备份完整草稿</button>
       <div className="actions end"><button className="pill" onClick={close}>继续编辑</button>
         <button className="pill danger" onClick={()=>go({view:'home'})}>确认离开</button></div>
     </Sheet>}
@@ -218,8 +230,15 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
       <div className="actions end"><button className="pill" onClick={close}>返回</button>
         <button className="pill primary" onClick={()=>markdown.current?.click()}>选择文件</button></div>
     </Sheet>}
+    {panel==='backup' && <Sheet label="恢复草稿备份" close={close}>
+      <p>选择工作台导出的 .capy.json 文件，恢复标题、正文、分类、摘要和标签。备份中的图片仍引用原站文件。</p>
+      {warning && <p role="alert" className="warning">{warning}</p>}
+      <div className="actions end"><button className="pill" onClick={close}>返回</button>
+        <button className="pill primary" disabled={busy} onClick={()=>backup.current?.click()}>选择备份</button></div>
+    </Sheet>}
     {panel==='replace' && incoming && <Sheet label="替换当前草稿内容" close={close}>
-      <p>《{incoming.title}》会替换当前标题和正文。原稿会先保存到历史版本，分类、摘要和标签保持不变。</p>
+      <p>原稿会先保存到历史版本。导入《{incoming.title||'未命名文章'}》将替换当前标题和正文，
+        {'category' in incoming?'同时替换分类、摘要和标签。':'分类、摘要和标签保持不变。'}</p>
       <div className="actions end"><button className="pill" onClick={close}>返回</button>
         <button className="pill primary" onClick={async()=>{
           close();await sync();if(!dirty.current)applyFile(incoming)
@@ -248,24 +267,17 @@ export default function Editor({route,go,dirty,authNeeded}:Props) {
     </Sheet>}
     {panel==='preview' && head && <Preview entry={head.entry} number={head.entry.draftNo}
       close={close} publish={head.entry.scheduledNo||head.entry.liveNo===head.entry.draftNo?undefined:()=>back('publish')}/>}
-    {conflict && compare && <Sheet label="两份修改都在" close={()=>setCompare(false)}>
-      <p>同一篇文章在另一处发生了变化。请选择接下来要编辑的内容。</p>
-      <div className="conflict-versions">
-        {[conflict.local,conflict.current.draft].map((copy,index)=>
-          <div key={index}><small>{index?'服务器当前稿 · 第 '+conflict.current.entry.draftNo+' 版':'本页内容'}</small>
-            <strong>{copy.title||'未命名文章'}</strong>
-            <p>{copy.body.length>140?'…':''}{copy.body.slice(-140)}</p>
-            {conflict.local.category!==conflict.current.draft.category && <small>分类　{categories[copy.category]}</small>}
-            {conflict.local.excerpt!==conflict.current.draft.excerpt && <small>摘要　{copy.excerpt||'未填写'}</small>}
-            {conflict.local.tags!==conflict.current.draft.tags && <small>标签　{copy.tags||'未填写'}</small>}
-          </div>)}
-      </div>
+    {conflict && compare && <Sheet wide label="两份修改都在" close={()=>setCompare(false)}>
+      <p>{conflict.localArchived?'两份修改都已保存到历史版本，请选择接下来要编辑的内容。':
+        '本页的最新修改尚未同步，离开前请先备份或另存为新草稿。'}</p>
+      <DraftComparison local={conflict.local} current={conflict.current}/>
       <div className="actions">
         {conflict.number && <>
           <button className="pill primary" onClick={()=>save.resolve('mine')}>继续写本页内容</button>
           {conflict.localArchived && <button className="pill" onClick={()=>save.resolve('theirs')}>使用服务器版本</button>}
         </>}
         <button className="pill" onClick={()=>save.resolve('copy')}>本页另存为新草稿</button>
+        <button className="pill" onClick={()=>downloadBackup(conflict.local)}>备份完整草稿</button>
       </div>
     </Sheet>}
   </>

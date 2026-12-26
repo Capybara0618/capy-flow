@@ -1,0 +1,103 @@
+:where(.owner) :global(.editor-top .back-editor){margin-left:-12px}
+:where(.owner) :global(.editor-top .segment){position:absolute;left:50%;transform:translateX(-50%)}
+:where(.owner) :global(.editor-top .save-state){font-size:14px;color:var(--sub);line-height:44px;white-space:nowrap}
+:where(.owner) :global(.save-state.saved::before){display:inline-block;content:"";background:var(--good);width:8px;height:8px;border-radius:50%;margin-right:7px}
+:where(.owner) :global(.editor-top .save-state.failed){color:var(--warn);font-weight:700}
+:where(.owner) :global(.editor-layout){width:min(1152px,100% - var(--space)*2);margin:18px auto 100px;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(260px,25%);gap:7.4%;align-items:start}
+:where(.owner) :global(.editor-layout.folded){max-width:820px;grid-template-columns:minmax(0,1fr)}
+:where(.owner) :global(.edit-column){min-width:0}
+:where(.owner) :global(.format-bar){display:flex;align-items:center;gap:3px;position:sticky;top:var(--head);background:var(--bg);z-index:2;
+  padding:3px 0 11px;border-bottom:1px solid var(--line)}
+:where(.owner) :global(.format-bar button){display:grid;place-items:center;min-width:44px;height:44px;border-radius:11px}
+:where(.owner) :global(.format-bar button:hover){background:var(--pale)}
+:where(.owner) :global(.format-bar .glyph){width:20px;height:20px}
+:where(.owner) :global(.format-bar b){font:bold 18px/1 Arial,sans-serif}
+:where(.owner) :global(.format-bar button:nth-child(5)){margin-left:11px;position:relative}
+:where(.owner) :global(.format-bar button:nth-child(5)::before){content:"";position:absolute;left:-7px;width:1px;height:20px;background:var(--line)}
+:where(.owner) :global(.format-bar .unfold){margin-left:auto}
+:where(.owner) :global(.editing-note){margin-top:20px;color:var(--sub);font-size:14px}
+.owner :global(.editor-layout .title-field textarea){
+  font-size:33px;line-height:1.4;font-weight:700;letter-spacing:-.025em;margin:27px 0 19px;
+  padding:5px 0;border:0;border-radius:0;background:none;overflow:hidden;resize:none}
+.owner :global(.editor-layout :is(.title-field textarea,.composer textarea):focus-visible){outline:none;box-shadow:0 2px 0 var(--gold)}
+.owner :global(.composer textarea){resize:none;overflow:hidden;border:0;padding:0;background:transparent;border-radius:0;display:block;
+  word-break:break-word;min-height:38px}
+.owner :global(.composer .source-input){font:16px/1.9 "Cascadia Mono",Consolas,monospace;min-height:60vh;tab-size:2}
+:where(.owner) :global(.visual-input),.owner :global(.composer .block-input){font-size:18px;line-height:1.84}
+:where(.owner) :global(.visual-block){margin:0 0 18px;overflow-wrap:anywhere;scroll-margin:166px 0}
+:where(.owner) :global(.visual-block .prose){cursor:text;border-radius:6px}
+:where(.owner) :global(.visual-block .prose:focus-visible){outline:2px solid var(--ring);outline-offset:5px}
+:where(.owner) :global(.visual-block .prose > :first-child){margin-top:0}
+:where(.owner) :global(.visual-block .prose > :last-child){margin-bottom:0}
+:where(.owner) :global(.visual-block .prose h2){font-size:24px;line-height:1.65;padding-top:13px}
+:where(.owner) :global(.visual-block .prose h1){font-size:29px}
+:where(.owner) :global(.visual-block .prose blockquote){border-left:4px solid var(--gold);margin:0;padding:2px 0 2px 19px;color:var(--fg)}
+:where(.owner) :global(.visual-block .prose pre){margin:0;max-width:100%;white-space:pre;overflow-x:auto;padding:16px;font:15px/1.7 "Cascadia Mono",Consolas,monospace}
+:where(.owner) :global(.visual-block .prose .copy){min-height:42px}
+:where(.owner) :global(.visual-block .prose img){margin:6px auto;border-radius:18px}
+:where(.owner) :global(.visual-block .prose .math){margin-block:12px}
+:where(.owner) :global(.visual-block .prose p code){background:var(--code);border-radius:4px;padding:3px 5px;font-size:.9em}
+:where(.owner) :global(.append-block){color:var(--sub);display:block;width:100%;text-align:left;min-height:95px;opacity:.7;font-size:16px}
+.owner :global(.append-block:hover){opacity:1}
+:where(.owner) :global(.edit-side){position:sticky;top:calc(var(--head) + 20px);padding:6px 6px 20px;max-height:calc(100dvh - var(--head) - 30px);overflow:auto;scrollbar-width:thin}
+:where(.owner) :global(.settings-title){display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+:where(.owner) :global(.settings-title .round){margin-right:-8px}
+:where(.owner) :global(.settings-title h2),:where(.owner) :global(.outline h2){font-size:19px}
+:where(.owner) :global(.settings-fields){display:grid;gap:18px}
+:where(.owner) :global(.outline){border-block:1px solid var(--line);padding:22px 0;margin:28px 0 20px}
+:where(.owner) :global(.outline h2){margin-bottom:12px}
+:where(.owner) :global(.outline button){display:flex;align-items:baseline;gap:14px;font-size:15px;min-height:41px;line-height:1.5;text-align:left;
+  overflow-wrap:anywhere;width:100%;padding:8px 0}
+:where(.owner) :global(.outline button:hover){color:var(--ring)}
+:where(.owner) :global(.outline small),:where(.owner) :global(.aside-foot){color:var(--sub);font-size:13px;line-height:1.95}
+:where(.owner) :global(.conflict-versions){display:grid;gap:14px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr))}
+:where(.owner) :global(.conflict-versions>div){background:var(--pale);border-radius:16px;padding:15px;min-width:0}
+:where(.owner) :global(.conflict-versions strong){display:block;margin:4px 0}
+:where(.owner) :global(.conflict-versions small){display:block}
+:where(.owner) :global(.conflict-versions p){white-space:pre-wrap;line-height:1.6}
+:where(.owner) :global(.conflict-versions mark){background:var(--gold);color:#181714;border-radius:4px;padding:1px 3px}
+:where(.owner) :global(.conflict-versions summary){cursor:pointer;padding:10px 0;font-size:15px}
+:where(.owner) :global(.conflict-versions details p){max-height:30dvh;overflow:auto}
+@media(max-width:1100px){
+  :where(.owner) :global(.editor-layout){gap:5%}
+  :where(.owner) :global(.studio-top.editor-top){gap:6px}
+  :where(.owner) :global(.editor-top .top-right){gap:4px}
+}
+@media(max-width:939px){
+  :where(.owner) :global(.editor-layout){grid-template-columns:minmax(0,1fr)}
+  :where(.owner) :global(.edit-side),:where(.owner) :global(.format-bar .unfold),:where(.owner) :global(.studio-top.editor-top .wordmark){display:none}
+  :where(.owner) :global(.studio-top.editor-top .segment){position:static;transform:none}
+  .owner :global(.editor-layout .title-field textarea){font-size:30px}
+}
+@media(max-width:740px){
+  :where(.owner) :global(.editor-top .top-right){gap:0}
+  :where(.owner) :global(.studio-top.editor-top){gap:2px;padding-right:calc(var(--space) + 8px)}
+  :where(.owner) :global(.editor-top .save-state){font-size:13px}
+  :where(.owner) :global(.editor-top .pill){font-size:14px;min-height:40px;padding:7px 14px}
+  :where(.owner) :global(.editor-layout){margin-top:4px}
+  :where(.owner) :global(.format-bar){padding:3px 0;gap:0;justify-content:space-between;overflow-x:auto;scrollbar-width:thin}
+  :where(.owner) :global(.format-bar button){min-width:36px;flex:1}
+  :where(.owner) :global(.format-bar button:nth-child(5)){margin-left:0}
+  :where(.owner) :global(.format-bar button:nth-child(5)::before){display:none}
+  :where(.owner) :global(.format-bar b){font-size:16px}:where(.owner) :global(.format-bar .glyph){width:18px}
+  .owner :global(.editor-layout .title-field textarea){font-size:25px;margin:16px 0 12px}
+  :where(.owner) :global(.visual-input),.owner :global(.composer .block-input){font-size:17px;line-height:1.8}
+  :where(.owner) :global(.visual-block .prose h2){font-size:21px}
+  .owner :global(.composer .source-input){font-size:16px}
+}
+@media(max-width:560px){
+  :where(.owner) :global(.studio-top.editor-top){flex-wrap:wrap;height:auto;padding:6px var(--space) 6px;gap:4px;min-height:100px}
+  :where(.owner) :global(.studio-top.editor-top .segment){order:3;flex-basis:100%;justify-content:center}
+  :where(.owner) :global(.studio-top.editor-top .segment button){flex:1;min-height:34px}
+  :where(.owner) :global(.editor-top .top-right){margin-left:auto;margin-right:0}
+  :where(.owner) :global(.editor-top .top-right .save-state){margin-right:8px}
+  :where(.owner) :global(.editor-top .mark-more){width:20px}
+  :where(.owner) :global(.studio-top.editor-top .round){width:41px}
+  :where(.owner) :global(.editor-layout .format-bar){top:102px}
+}
+@media(max-width:370px){
+  :where(.owner) :global(.format-bar button){min-width:32px}
+  :where(.owner) :global(.editor-top .top-right .save-state){margin-right:0;font-size:12px}
+  :where(.owner) :global(.editor-top .pill.primary){padding-inline:12px}
+}

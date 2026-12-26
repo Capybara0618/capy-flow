@@ -7,11 +7,8 @@ import {PlayerProvider} from '../listen/Player'
 import '../styles/site.css'
 import '../styles/reading.css'
 import '../styles/search.css'
-import 'katex/dist/katex.min.css'
 import '../styles/prose.css'
 import '../styles/studio.css'
-import '../styles/manager.css'
-import '../styles/editor.css'
 import '../styles/post.css'
 import '../styles/social.css'
 import '../styles/listen.css'
@@ -21,6 +18,11 @@ import '../styles/motion.css'
 import '../styles/welcome.css'
 
 export default function App({Component, pageProps, router}: AppProps) {
+  useEffect(()=>{
+    // Preview-only font files must never compete with the first usable frame.
+    const sheet=document.querySelector<HTMLLinkElement>('#preview-fonts')
+    if(sheet)sheet.media='all'
+  },[])
   const admin = router.pathname.startsWith('/studio')
   // Server-rendered prose and user content also contain ordinary anchors.
   // Keep navigation inside the reader without capturing downloads or fragment links.

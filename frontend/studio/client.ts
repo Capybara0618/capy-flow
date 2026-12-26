@@ -14,7 +14,7 @@ export type Saved = {current:Detail;alternative:number|null}
 export type Operation = 'publish'|'schedule'|'reschedule'|'cancel'|'withdraw'|'trash'|'undelete'|'restore'|'pin'
 export type Command = {action:Operation;number?:number;at?:string;pin?:boolean}
 export type Tab = 'home'|'drafts'|'live'|'bin'
-export type Route = {view:Tab|'edit';id?:string;intent?:'preview'|'publish'|'import'}
+export type Route = {view:Tab|'edit';id?:string;intent?:'preview'|'publish'|'import';reviewed?:number;stamp?:number}
 export type Go = (route:Route,replace?:boolean)=>void
 
 const base='/api/owner/articles'
@@ -81,6 +81,10 @@ export const urlFor=(r:Route)=>{
   if (r.view!=='home') params.set('view',r.view)
   if (r.id) params.set('id',r.id)
   if (r.intent) params.set('intent',r.intent)
+  if (r.intent==='publish' && r.reviewed && r.stamp) {
+    params.set('reviewed',String(r.reviewed))
+    params.set('stamp',String(r.stamp))
+  }
   return '/studio/'+(params.size?'?'+params:'')
 }
 export function readRoute():Route {
@@ -91,5 +95,9 @@ export function readRoute():Route {
   if (id && /^[a-f0-9-]{36}$/.test(id)) route.id=id
   const intent=q.get('intent')
   if (intent==='preview'||intent==='publish'||intent==='import') route.intent=intent
+  if (intent==='publish') {
+    route.reviewed=Number(q.get('reviewed'))
+    route.stamp=Number(q.get('stamp'))
+  }
   return route
 }

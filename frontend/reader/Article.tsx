@@ -1,3 +1,4 @@
+import 'katex/dist/katex.min.css'
 import {useEffect, useMemo, useRef, useState, type MouseEvent} from 'react'
 import {categories, dateLabel, storyPath, type Summary} from './model'
 import {origin} from './return'
@@ -34,6 +35,17 @@ export default function Article({story,body,tags,newer,older,preview=false}:Stor
   const [route,setRoute]=useState({back:'/writing/',suffix:''})
   useEffect(()=>{if(!preview)setRoute(origin())},[preview])
   const {active,saved,percent,dismiss,resume}=useReading(story.slug,preview)
+  const continuing=useRef(false)
+  useEffect(()=>{
+    if(preview||!saved||continuing.current||location.hash||
+      new URLSearchParams(location.search).get('resume')!=='1')return
+    continuing.current=true
+    const url=new URL(location.href)
+    url.searchParams.delete('resume')
+    history.replaceState(history.state,'',url)
+    resume()
+  },[preview,saved,resume])
+  const minutes=Math.max(1,Math.ceil(body.replace(/\s/g,'').length/420))
   const {chapters,html}=useMemo(()=>{
     const data=parseArticle(body,true)
     return {chapters:data.chapters,html:data.render()}
@@ -99,7 +111,7 @@ export default function Article({story,body,tags,newer,older,preview=false}:Stor
       </div>
       <h1><Title text={story.title||'未命名文章'}/></h1>
       <div className="story-info">
-        {categories[story.category]}<time dateTime={story.date}>{dateLabel(story.date)}</time>
+        {categories[story.category]}<time dateTime={story.date}>{dateLabel(story.date)}</time><span className="read-time">约 {minutes} 分钟</span>
       </div>
       {saved && <div className="resume">
         <button onClick={resume}>继续上次阅读 <span>{saved.percent}%</span></button>
