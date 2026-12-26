@@ -39,6 +39,16 @@ try{
   const initial=await menu.boundingBox()
   assert.ok(initial.y>90&&Math.abs(initial.height+initial.y-844)<2,'留出页面背景')
   await shot(p,'menu-sheet')
+  const tint=p.locator('meta[name=theme-color]')
+  assert.equal(await tint.getAttribute('content'),'#fcfaf6')
+  for(const [mode,color] of [['night','#1c1b19'],['day','#fcfaf6']]){
+    await button(menu,'切换昼夜').tap()
+    await p.waitForFunction(theme=>document.documentElement.dataset.theme===theme,mode)
+    assert.equal(await tint.getAttribute('content'),color)
+    assert.equal(await p.evaluate(()=>scrollY),y0)
+    await p.evaluate(()=>Promise.allSettled(document.getAnimations().filter(
+      a=>a.effect?.pseudoElement?.startsWith('::view-transition')).map(a=>a.finished)))
+  }
   await pull(19)
   await settle()
   assert.ok(Math.abs((await menu.boundingBox()).y-initial.y)<1)

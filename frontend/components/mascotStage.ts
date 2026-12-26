@@ -29,7 +29,7 @@ export function animate(shell:HTMLElement,canvas:HTMLCanvasElement,sofa=false){
     if(shell.hasAttribute('data-asleep')!==motion.asleep)shell.toggleAttribute('data-asleep',motion.asleep)
   }
   function loop(now:number){
-    if(!running||!rig)return
+    if(!running||!rig||!canvas.isConnected)return
     // Pay for only the frames we present. Carry the fractional interval across
     // ticks (e.g. 144 Hz), discard missed deadlines instead of catching up.
     if(sampled&&now>=slowUntil){
@@ -67,7 +67,7 @@ export function animate(shell:HTMLElement,canvas:HTMLCanvasElement,sofa=false){
     })
   }
   function refresh(){
-    if(dead)return
+    if(dead||!canvas.isConnected)return
     const img=stage.querySelector<HTMLImageElement>(sofa?'.room-plate':'#hero')
     const shade=sofa?stage.querySelector<HTMLImageElement>('.room-shadow'):null
     const source=(img?.currentSrc||'')+(shade?.currentSrc||'')
@@ -120,6 +120,7 @@ export function animate(shell:HTMLElement,canvas:HTMLCanvasElement,sofa=false){
     e.preventDefault()
     loading?.abort();loading=undefined;lostContext=true
     canvas.hidden=true;loaded='';running=false;rig=undefined;cancelAnimationFrame(frame)
+    shell.dataset.awake='false';touch.cancel();motion.rest()
   }
   const view=new IntersectionObserver(([e])=>{visible=e.isIntersecting;refresh()})
   view.observe(stage)

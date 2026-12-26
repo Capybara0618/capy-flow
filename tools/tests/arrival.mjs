@@ -19,6 +19,7 @@ try {
       await p.goto('/?theme=night',{waitUntil:'commit'})
       await p.waitForFunction(()=>document.querySelector('#hero')?.naturalWidth>0)
       await p.locator('.listen-round').waitFor()
+      assert.equal(await p.locator('meta[name=theme-color]').getAttribute('content'),'#1c1b19')
       assert.equal(await p.locator('html').getAttribute('data-player-ready'),null)
       await p.locator('.early-menu summary').click()
       assert.ok(await p.locator('.early-menu a[href="/writing/"]').isVisible())
@@ -70,6 +71,7 @@ try {
   await plain.locator('.early-menu summary').click()
   await plain.locator('.early-menu a[href="/listen/"]').click()
   assert.equal(new URL(plain.url()).pathname,'/listen/')
+  await plain.close()
   console.log('PASS',engine,'无脚本手机可跨栏目导航')
   await finish()
 } finally { await browser.close() }

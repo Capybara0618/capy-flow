@@ -1,5 +1,6 @@
 import { Html, Head, Main, NextScript } from 'next/document'
 import { images, compact } from '../sources'
+import { paper } from '../theme'
 
 // Resolve the explicit preview, saved preference, then OS preference before loading the page.
 const init = `
@@ -11,6 +12,8 @@ const init = `
     if (theme !== 'day' && theme !== 'night')
       theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'night' : 'day'
     document.documentElement.dataset.theme = theme
+    var bar = document.querySelector('meta[name=theme-color]')
+    if(bar)bar.content=${JSON.stringify(paper)}[theme]
     if(location.pathname !== '/') return
     var art = document.createElement('link')
     art.id='first-plate'
@@ -111,6 +114,7 @@ export default function Document() {
   return (
     <Html lang="zh-CN">
       <Head>
+        <meta name="theme-color" content={paper.day}/>
         <script dangerouslySetInnerHTML={{__html:init}} />
         {process.env.CAPY_STUDIO === '1' && !process.env.NEXT_PUBLIC_SITE_URL && <link rel="stylesheet" href="/_preview/fonts.css" media="print" id="preview-fonts"/>}
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />

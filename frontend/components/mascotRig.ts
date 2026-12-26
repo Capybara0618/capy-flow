@@ -226,9 +226,14 @@ void main(){
 
 export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal,sofa=false){
   await idle()
-  if(signal.aborted)return null
+  if(signal.aborted||!canvas.isConnected)return null
   const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,depth:true,antialias:false,powerPreference:'low-power'})
   if(!gl)return null
+  // Route changes can leave the old canvas awaiting garbage collection.
+  // Explicitly release its drawing buffer, only after the node is detached.
+  function retire(){
+    if(!canvas.isConnected&&!gl!.isContextLost())gl!.getExtension('WEBGL_lose_context')?.loseContext()
+  }
   const program=gl.createProgram()
   if(!program)return null
   for(const [kind,source] of [[gl.VERTEX_SHADER,vertexShader],[gl.FRAGMENT_SHADER,fragmentShader]] as const) {
@@ -243,7 +248,7 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal,sofa=
   gl.linkProgram(program)
   const {vertices,faces}=await (mesh[sofa?'sofa':'home']??=geometry(sofa))
   while(!signal.aborted&&parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))await idle()
-  if(signal.aborted||gl.isContextLost()){gl.deleteProgram(program);return null}
+  if(signal.aborted||!canvas.isConnected||gl.isContextLost()){gl.deleteProgram(program);retire();return null}
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
   gl.useProgram(program)
   const points=gl.createBuffer(),indices=gl.createBuffer()
@@ -314,6 +319,7 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal,sofa=
     },
     dispose(){
       gl.deleteTexture(texture);gl.deleteTexture(shadow);gl.deleteBuffer(points);gl.deleteBuffer(indices);gl.deleteProgram(program)
+      retire()
     }
   }
 }
