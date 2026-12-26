@@ -56,7 +56,7 @@ export function Modal({name, label, close, children}: {
   const dialog = useRef<HTMLDialogElement>(null)
   const sheet=useRef<ReturnType<typeof attachSheet>|undefined>(undefined)
   const onClose=useRef(close)
-  const pull=['explore','toc-sheet','listen-popup'].includes(name)
+  const pull=['explore','toc-sheet','listen-popup','listen-pocket'].includes(name)
   const dismiss=()=>sheet.current?sheet.current.dismiss():onClose.current()
   useLayoutEffect(()=>{onClose.current=close},[close])
   useLayoutEffect(() => {

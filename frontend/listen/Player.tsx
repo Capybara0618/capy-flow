@@ -3,6 +3,8 @@ import {createPortal} from 'react-dom'
 import {useRouter} from 'next/router'
 import Link from 'next/link'
 import {Wave} from './Wave'
+import {Pocket} from './Pocket'
+import {useScrub} from './useScrub'
 import {useMediaControls} from './useMediaControls'
 
 // A tiny closed catalogue keeps the player independent of page loads. Never
@@ -297,42 +299,45 @@ function Glyph({name}:{name:keyof typeof glyphs}) {
 }
 // Time is a property of the media element, not a context update. Only the
 // visible rail subscribes, and it never re-renders the collection or page.
-function ProgressRail({mini}:{mini:boolean}){
+function ProgressRail({mini,expanded}:{mini:boolean;expanded:boolean}){
   const {audio,inline,duration,error,seek}=usePlayer()
   const elapsed=useRef<HTMLSpanElement>(null)
   const range=useRef<HTMLInputElement>(null)
-  const visible=mini||inline
+  const visible=mini||inline||expanded
+  const {value:preview,change}=useScrub(range,duration,visible&&!error,seek)
   useLayoutEffect(()=>{
     const el=audio.current, field=range.current, text=elapsed.current
     if(!el||!field||!text||!visible)return
     const update=()=>{
       if(document.hidden)return
-      const value=duration?el.currentTime:0
+      const value=duration?(preview.current??el.currentTime):0
       const stamp=time(value)
       const label=stamp+' / '+time(duration)
       if(text.textContent!==stamp)text.textContent=stamp
       if(field.getAttribute('aria-valuetext')!==label)field.setAttribute('aria-valuetext',label)
       field.value=String(value)
-      if(mini)field.style.backgroundSize=(duration?value/duration*100:0)+'% 4px'
+      field.style.backgroundSize=(duration?value/duration*100:0)+'% 4px'
     }
     update()
+    field.addEventListener('capy:scrub',update)
     el.addEventListener('timeupdate',update)
     el.addEventListener('seeking',update)
     document.addEventListener('visibilitychange',update)
     return ()=>{
+      field.removeEventListener('capy:scrub',update)
       el.removeEventListener('timeupdate',update)
       el.removeEventListener('seeking',update)
       document.removeEventListener('visibilitychange',update)
     }
-  },[audio,duration,mini,visible])
+  },[audio,duration,visible,preview])
   return <div className="listen-rail">
     <span ref={elapsed}/>
     <input ref={range} aria-label="播放进度" type="range" min="0" max={duration||1} step=".01"
-      disabled={!duration||error} defaultValue="0" onChange={e=>seek(+e.currentTarget.value)}/>
+      disabled={!duration||error} defaultValue="0" onChange={change}/>
     <span>{duration?time(duration):'--:--'}</span>
   </div>
 }
-export function Transport({mini=false}:{mini?:boolean}) {
+export function Transport({mini=false,expanded=false}:{mini?:boolean;expanded?:boolean}) {
   const p=usePlayer()
   const [open,show]=useState(false)
   const gain=useRef<HTMLDivElement>(null)
@@ -363,8 +368,8 @@ export function Transport({mini=false}:{mini?:boolean}) {
         requestAnimationFrame(()=>document.querySelector<HTMLElement>('.listen-compact')?.focus({preventScroll:true}))
       }}><Glyph name="minus"/></button>}
     </div>
-    <ProgressRail mini={mini}/>
-    {!mini&&(p.pending||p.error) && <small className="listen-notice" role={p.inline?'status':undefined}>{p.error?'暂时无法播放，请重试': '正在缓冲…'}</small>}
+    <ProgressRail mini={mini} expanded={expanded}/>
+    {!mini&&(p.pending||p.error) && <small className="listen-notice" role={p.inline||expanded?'status':undefined}>{p.error?'暂时无法播放，请重试': '正在缓冲…'}</small>}
   </div>
 }
 function Reels(){
@@ -373,6 +378,15 @@ function Reels(){
 
 function Mini({visible}:{visible:boolean}) {
   const p=usePlayer()
+  const [pocket,showPocket]=useState(false)
+  const {asPath}=useRouter()
+  useEffect(()=>{
+    showPocket(false)
+    const wide=matchMedia('(min-width:761px)')
+    const dismiss=()=>{if(wide.matches)showPocket(false)}
+    wide.addEventListener('change',dismiss)
+    return ()=>wide.removeEventListener('change',dismiss)
+  },[asPath,visible,p.collapsed])
   const drag=useRef<null|{
     id:number,x:number,y:number,dx:number,dy:number,frame:number,origin:DOMRect,minY:number,maxY:number,maxX:number
   }>(null)
@@ -427,7 +441,7 @@ function Mini({visible}:{visible:boolean}) {
     const slot=document.getElementById('capy-compact-slot')
     return slot?createPortal(badge,slot):badge
   }
-  return <aside ref={box} className="listen-mini" aria-label="随身听" data-playing={p.playing} data-notice={notice}
+  return <><aside ref={box} className="listen-mini" aria-label="随身听" data-playing={p.playing} data-notice={notice}
     onPointerDown={e=>{
       if(innerWidth<1100 || !e.isPrimary || e.button!==0 || (e.target as Element).closest('button,input,a,.listen-rail'))return
       const el=e.currentTarget
@@ -465,12 +479,22 @@ function Mini({visible}:{visible:boolean}) {
     }}>
     <div className="listen-handle" title="拖动随身听" aria-hidden="true"/>
     <Reels/>
+    <button className="pocket-key" type="button" aria-haspopup="dialog" aria-label="打开口袋随身听" onClick={()=>showPocket(true)}>
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="m3 10 5-5 5 5"/></svg>
+    </button>
     <Link className="listen-mini-title" href={'/listen/?track='+p.current} prefetch={false}>
       <strong>{originals[p.current].title}</strong>
       <small>{p.error?'失败 · 重试':p.pending?'缓冲中…':p.playing?'播放中':'已暂停'}</small>
     </Link>
     <Transport mini/>
   </aside>
+  {pocket&&<Pocket current={p.current} playing={p.playing} skip={p.skip}
+    status={p.error?'播放失败':p.pending?'正在缓冲':p.playing?'正在播放':'已暂停'}
+    queue={p.queue.map(id=>({id,title:originals[id].title}))}
+    choose={id=>id===p.current?p.toggle():p.start(id)} close={()=>showPocket(false)}>
+    <Transport expanded/>
+  </Pocket>}
+  </>
 }
 
 export function HomeDeck() {

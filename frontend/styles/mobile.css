@@ -1,7 +1,7 @@
 /* Reader-only surfaces. Preserve native dialog focus, scroll, and browser zoom. */
 .sheet-grip,.menu-body nav small {display:none}
 @media (max-width:760px) {
-  .reader-modal[data-sheet][open]:is(#explore,#toc-sheet,#listen-popup) {
+  .reader-modal[data-sheet][open]:is(#explore,#toc-sheet,#listen-popup,#listen-pocket) {
     position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,540px);
     height:auto;max-height:calc(100dvh - max(18px,env(safe-area-inset-top)));
     max-width:none;padding:0 var(--pad) calc(12px + env(safe-area-inset-bottom));

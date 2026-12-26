@@ -1,4 +1,5 @@
 import {useLayoutEffect, useRef, type RefObject} from 'react'
+import {useScrub} from './useScrub'
 
 // Approved waveform silhouette. Only the playhead and heard portion are driven
 // by media time; the waveform never pretends to be a live frequency analyser.
@@ -30,6 +31,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
   const dot=useRef<HTMLSpanElement>(null)
   const tooltip=useRef<HTMLOutputElement>(null)
   const field=useRef<HTMLInputElement>(null)
+  const {value:preview,change}=useScrub(field,duration,active&&inline&&!error,seek)
   const last=useRef({active,current})
   const flight=useRef<Flight|null>(null)
   useLayoutEffect(()=>{
@@ -68,7 +70,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
     let frame=0,covered=!!document.querySelector('dialog[open]')
     let width=bar.getBoundingClientRect().width
     function paint(now:number) {
-      const ratio=Number.isFinite(media.duration)&&media.duration>0?clamp(media.currentTime/media.duration):0
+      const ratio=Number.isFinite(media.duration)&&media.duration>0?clamp((preview.current??media.currentTime)/media.duration):0
       const terminal=narrow.matches?12:16
       const f=flight.current
       const t=f?clamp((now-f.start)/(f.down?420:320)):1
@@ -91,14 +93,20 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
       }
       ball.style.transform='translate3d('+(x-8)+'px,'+(y-8)+'px,0) scale('+size/16+')'
     }
+    let lastFrame=-1
     function run(now=performance.now()){
       if(document.hidden||covered)return
-      paint(now)
+      // Most of a 27s track advances the dot less than a pixel each frame.
+      // Keep the quick launch at display cadence, coast at 30 Hz in between.
+      if(flight.current||lastFrame<0||now-lastFrame>=32){
+        paint(now);lastFrame=now
+      }
       if(flight.current||(playing&&!calm.matches))frame=requestAnimationFrame(run)
     }
     function interrupt(){
       cancelAnimationFrame(frame)
       flight.current=null
+      lastFrame=-1
       width=bar.getBoundingClientRect().width
       run()
     }
@@ -111,7 +119,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
     // not cancel the flight from the far end of the bar to the title.
     const refresh=()=>{
       if(document.hidden||covered)return
-      const value=active?media.currentTime:0
+      const value=active?(preview.current??media.currentTime):0
       const label=format(value)+' / '+format(duration)
       slider.value=String(value)
       if(slider.getAttribute('aria-valuetext')!==label)slider.setAttribute('aria-valuetext',label)
@@ -119,6 +127,15 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
       if(!flight.current&&(!playing||calm.matches))paint(performance.now())
     }
     const scrub=()=>{if(active){if(flight.current)interrupt();refresh()}}
+    const previewTime=()=>{
+      if(preview.current!==null){
+        tooltip.current!.textContent=format(preview.current)
+        bar.style.setProperty('--hover',100*preview.current/duration+'%')
+      }
+      refresh()
+      if(playing&&!calm.matches)paint(performance.now())
+    }
+    slider.addEventListener('capy:scrub',previewTime)
     const wake=()=>{
       covered=!!document.querySelector('dialog[open]')
       interrupt();refresh()
@@ -136,6 +153,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
     return ()=>{
       cancelAnimationFrame(frame)
       observer.disconnect()
+      slider.removeEventListener('capy:scrub',previewTime)
       window.removeEventListener('capy:modal',wake)
       window.removeEventListener('scroll',scroll)
       window.removeEventListener('resize',interrupt)
@@ -145,10 +163,10 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
       media.removeEventListener('timeupdate',refresh)
       bar.removeEventListener('pointerdown',interrupt)
     }
-  },[active,playing,current,audio,error,duration,clock,inline])
+  },[active,playing,current,audio,error,duration,clock,inline,preview])
   return <div className="listen-wave" ref={track}
     onPointerMove={e=>{
-      if(!active||!duration)return
+      if(!active||!duration||e.pointerType!=='mouse')return
       const r=e.currentTarget.getBoundingClientRect()
       const at=clamp((e.clientX-r.left)/r.width)
       tooltip.current!.textContent=format(at*duration)
@@ -161,7 +179,7 @@ export function Wave({audio,current,active,playing,error,duration,inline,clock,s
         e.preventDefault()
         seek(e.key==='End'?duration:e.key==='Home'?0:(audio.current?.currentTime||0)+(e.key==='ArrowRight'?1:-1))
       }}
-      defaultValue="0" onChange={e=>seek(+e.currentTarget.value)}/>
+      defaultValue="0" onChange={change}/>
     <output aria-hidden="true" ref={tooltip}/>
     <span ref={dot} className="listen-flight" aria-hidden="true" hidden/>
   </div>
