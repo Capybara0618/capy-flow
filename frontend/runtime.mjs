@@ -17,12 +17,16 @@ export function settings(env) {
 }
 
 // Only ship the two first-party recordings. The static V0.1 export never copies them.
+const sounds = new Map()
 export function recording(path, req, res) {
   if (!/^\/audio\/(sun|rain)\.mp3$/.test(path)) return false
   if (!['GET','HEAD'].includes(req.method)) {res.writeHead(405).end();return true}
-  let bytes
-  try {bytes=readFileSync(new URL('.'+path,import.meta.url))}
-  catch {res.writeHead(404).end();return true}
+  let bytes=sounds.get(path)
+  if (!bytes) {
+    try {bytes=readFileSync(new URL('.'+path,import.meta.url))}
+    catch {res.writeHead(404).end();return true}
+    sounds.set(path,bytes)
+  }
   const total=bytes.length
   const headers={'Content-Type':'audio/mpeg','Accept-Ranges':'bytes','Cache-Control':'public, max-age=86400'}
   const range=req.headers.range

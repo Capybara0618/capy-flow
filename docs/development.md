@@ -1,6 +1,6 @@
-# 本机写作与测试
+# 本机全栈开发与测试
 
-只想看首页和个人介绍，可以直接用 [README 的三条命令](../README.md#快速运行)。下面的步骤会额外启动文章服务和独立数据库。所有命令都从仓库根目录执行。
+只想看首页和个人介绍，可以直接用 [README 的三条命令](../README.md#快速运行)。下方作者环境会启动全栈站点与独立数据库。带示例的[本机演示](../README.md#快速运行)和自动化测试使用另外两套端口。所有命令都从仓库根目录执行。
 
 ## 第一次启动
 
@@ -26,6 +26,7 @@ python tools/run.py --open
 | --- | --- |
 | 作者环境 | 页面 3300，接口 3310，数据库 55432 |
 | 测试环境 | 页面 3350，接口 3351，数据库 55433 |
+| 演示环境 | 页面 3370，接口 3371，数据库 55435。只写入 `.cache/studio/demo/` |
 | 作者数据 | `private/studio/` 含文章、版本、图片和本机凭据。备份时先正常停机，再完整复制到受保护的位置 |
 | 测试与日志 | `.cache/studio/` 存放测试库、日志、依赖和测试截图 |
 | 构建结果 | `frontend/out/` 是静态站，`frontend/.next-studio/` 是写作版，`backend/target/` 是文章服务 |
@@ -60,9 +61,17 @@ node tools/tests/publish.mjs
 node tools/tests/recovery.mjs
 node tools/tests/schedule.mjs
 node tools/tests/sizes.mjs
+node tools/tests/post.mjs
+node tools/tests/social.mjs
+node tools/tests/listen.mjs
+node tools/tests/discover.mjs
+node --test tools/tests/runtime.mjs
+python deploy/full/smoke.py --qa
 python tools/run.py --qa --stop
 ```
 
 每条浏览器测试都可以加 `--webkit`。验证定时任务时，先在测试服务运行期间执行 `python tools/tests/restart.py prepare`，停止测试服务并重新启动，再运行 `python tools/tests/restart.py verify`。独立的 `python tools/tests/backup_restore.py` 会在临时目录验证停机复制与恢复，使用接口端口 3361 和数据库端口 55434。
 
-静态站的构建、预览和回退见[部署指南](../deploy/README.md)。
+邮局在自动化测试库模拟邮件失败，在演示库关闭邮件。作者和测试环境的数据不可混用。写作、[邮局](post.md)、[碎片与评论](social.md)和[听歌房](listen.md)各有独立的访问边界。
+
+[静态版部署指南](../deploy/README.md)和[全栈版部署指南](../deploy/full/README.md)分别说明两条发布流程。可用 `python deploy/full/check.py` 离线检查 Compose 映射。

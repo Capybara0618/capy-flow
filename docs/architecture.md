@@ -68,7 +68,7 @@ erDiagram
 
 ## 站内接口
 
-浏览器访问本机同源地址。Next.js 提供页面，Node 转发文章请求。工作台、编辑页与预览页的初始页面不包含草稿。只有已认证的作者才能读取文章详情、历史和私有图片。所有修改均需会话与 CSRF 令牌。接口不接受访客注册。
+浏览器访问本机同源地址。Next.js 提供页面，Node 转发文章请求。工作台、编辑页与预览页的初始页面不包含草稿。只有已认证的作者才能读取文章详情、历史和私有图片。所有修改均需会话与 CSRF 令牌。访客可匿名寄信、评论和点赞。只有作者能管理内容、处理举报或修改歌单。接口不接受访客注册。
 
 | 方法和路径 | 用途 |
 | --- | --- |
@@ -85,7 +85,15 @@ erDiagram
 | GET `/api/public/pick` | 当前首页置顶 |
 | GET `/reading/search.json`、`/reading/feed.xml` | 分别转发到 `/api/public/search` 和 `/api/public/feed` |
 
+## 邮局、碎片与音乐
+
+| 模块 | 迁移 | 数据可见范围 |
+| --- | --- | --- |
+| [邮局](post.md) | [V2](../backend/src/main/resources/db/migration/V2__postal.sql) | 拆信和取信凭条分离。无公开列表，收到举报后只向作者展示被举报的内容 |
+| [碎片与评论](social.md) | [V3](../backend/src/main/resources/db/migration/V3__social.sql) | 公开媒体视图同时检查文章与碎片引用。撤回后相关评论隐藏，恢复上级评论时保留下级审核决定 |
+| [听歌房](listen.md) | [V4](../backend/src/main/resources/db/migration/V4__listening.sql) | 站内只播放内置原声。外部条目只保存推荐信息和验证后的链接，歌单顺序在数据库中保存 |
+
 ## 边界
 
-- 本机单作者、单应用实例、PostgreSQL 存图与定时检查适合当前演练。多实例、对象存储、公开域名、真实授权回调、HTTPS、跨设备和备份恢复在部署前单独验收。
+- 本机单作者、单应用实例、PostgreSQL 存图与定时检查适合当前演练。[当前全栈部署](../deploy/full/README.md)沿用单实例和 PostgreSQL 图片存储。正式环境单独验证真实授权、域名、HTTPS、跨设备、邮箱投递与备份恢复。
 - [Spring Security 的 CSRF 说明](https://docs.spring.io/spring-security/reference/servlet/exploits/csrf.html)和 [OAuth 登录说明](https://docs.spring.io/spring-security/reference/servlet/oauth2/login/core.html)对应 [AccessConfig](../backend/src/main/java/cn/capyflow/studio/AccessConfig.java)。真实 GitHub 凭据不进入项目或构建目录。

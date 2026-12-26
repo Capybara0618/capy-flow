@@ -1,0 +1,106 @@
+name: capy-full-${CAPY_DEPLOY:-preview}
+
+x-service: &service
+  restart: unless-stopped
+  logging:
+    options: {max-size: 5m, max-file: '3'}
+
+services:
+  db:
+    <<: *service
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: capy_studio
+      POSTGRES_PASSWORD: ${PG_ADMIN_PASSWORD:?run init.py}
+      APP_PASSWORD: ${CAPY_DB_PASSWORD:?run init.py}
+    volumes:
+      - database:/var/lib/postgresql/data
+      - ./init-db.sh:/docker-entrypoint-initdb.d/10-capy.sh:ro
+      - ./restore-check.sh:/restore-check.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d capy_studio"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  api:
+    <<: *service
+    image: capy-api:${CAPY_DEPLOY:-preview}-${CAPY_TAG:-preview}
+    build: ../../backend
+    depends_on:
+      db: {condition: service_healthy}
+    environment:
+      CAPY_DEPLOY: ${CAPY_DEPLOY:-preview}
+      CAPY_ORIGIN: ${NEXT_PUBLIC_SITE_URL:-http://127.0.0.1:18181}
+      CAPY_OWNER_FILE: /run/secrets/owner
+      CAPY_GITHUB_AUTHOR_ID: ${CAPY_GITHUB_AUTHOR_ID:-}
+      CAPY_GITHUB_CLIENT_ID: ${CAPY_GITHUB_CLIENT_ID:-}
+      CAPY_GITHUB_SECRET: ${CAPY_GITHUB_SECRET:-}
+      CAPY_POST_GATEWAY: ${CAPY_POST_GATEWAY:-}
+      CAPY_POST_SECRET: ${CAPY_POST_SECRET:-}
+      SERVER_SERVLET_SESSION_COOKIE_SECURE: ${SESSION_SECURE:-false}
+      SERVER_ADDRESS: 0.0.0.0
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/capy_studio
+      SPRING_DATASOURCE_PASSWORD: ${CAPY_DB_PASSWORD:?run init.py}
+    secrets: [owner]
+    read_only: true
+    tmpfs: [/tmp]
+  web:
+    <<: *service
+    image: capy-web:${CAPY_DEPLOY:-preview}-${CAPY_TAG:-preview}
+    build:
+      context: ../../frontend
+      args: &public
+        CAPY_DEPLOY: ${CAPY_DEPLOY:-preview}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+        NEXT_PUBLIC_ICP_NUMBER: ${NEXT_PUBLIC_ICP_NUMBER:-}
+    environment:
+      <<: *public
+      CAPY_API: http://api:3310
+    depends_on: [api]
+    healthcheck:
+      test: ["CMD", "node", "-e", "require('http').get('http://127.0.0.1:3300/api/public/articles',{headers:{Host:process.env.CAPY_DEPLOY==='live'?'capyflow.cn':'127.0.0.1:18181'}},r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"]
+      interval: 10s
+      timeout: 6s
+      retries: 18
+  preview:
+    <<: *service
+    profiles: [preview]
+    image: public.ecr.aws/docker/library/nginx:1.30.9-alpine
+    depends_on:
+      web: {condition: service_healthy}
+    ports: ["127.0.0.1:18181:8080"]
+    volumes:
+      - ./preview.conf:/etc/nginx/nginx.conf:ro
+      - ./proxy.conf:/etc/nginx/capy-proxy.conf:ro
+  live:
+    <<: *service
+    profiles: [live]
+    image: public.ecr.aws/docker/library/nginx:1.30.9-alpine
+    depends_on:
+      web: {condition: service_healthy}
+    ports: ["80:8080","443:8443"]
+    volumes:
+      - ./live.conf:/etc/nginx/nginx.conf:ro
+      - ./proxy.conf:/etc/nginx/capy-proxy.conf:ro
+      - ../runtime/live/issuer.conf:/etc/nginx/issuer.conf:ro
+      - certificates:/var/lib/nginx/acme
+  backup:
+    <<: *service
+    image: postgres:17-alpine
+    depends_on:
+      web: {condition: service_healthy}
+    environment:
+      PGHOST: db
+      PGUSER: capy
+      PGDATABASE: capy_studio
+      PGPASSWORD: ${CAPY_DB_PASSWORD:?run init.py}
+    volumes:
+      - ../runtime/full/${CAPY_DEPLOY:-preview}/backups:/backups
+      - ./backup.sh:/backup.sh:ro
+    entrypoint: ["/bin/sh","/backup.sh"]
+secrets:
+  owner:
+    file: ../runtime/full/${CAPY_DEPLOY:-preview}/owner.local
+volumes:
+  database:
+  certificates:

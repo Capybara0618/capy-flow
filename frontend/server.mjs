@@ -26,6 +26,10 @@ function proxy(req,res,path) {
   for (const name of ['accept','content-type','content-length','cookie','x-csrf-token'])
     if (req.headers[name]) headers[name]=req.headers[name]
   const upstream = request({hostname:backend.hostname, port:backend.port, path, method:req.method,headers}, incoming=>{
+    // The OAuth callback may return a redirect built from the internal host.
+    const location=incoming.headers.location
+    if(location?.startsWith(backend.origin+'/studio/'))
+      incoming.headers.location=origin+location.slice(backend.origin.length)
     for (const name of ['content-type','set-cookie','location','www-authenticate','vary'])
       if (incoming.headers[name]) res.setHeader(name,incoming.headers[name])
     res.setHeader('Cache-Control','private, no-store')

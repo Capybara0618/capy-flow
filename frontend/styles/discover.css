@@ -21,7 +21,8 @@
 .front-story small,.front-story time,.front-moment small{color:var(--sub);white-space:nowrap;font-size:15px}
 .mail-invite{padding:32px 0;justify-content:center;gap:10%}
 .front-stamp{width:26%;aspect-ratio:1;display:grid;place-items:center;transform:rotate(-9deg);background:var(--wash);
- mask:radial-gradient(circle at 9px 9px,transparent 3.5px,black 4px) -9px -9px/18px 18px}
+ mask:linear-gradient(#000 0 0) center/calc(100% - 10px) calc(100% - 10px) no-repeat,
+      radial-gradient(circle at 9px 9px,transparent 3.5px,black 4px) -9px -9px/18px 18px}
 .front-stamp .nav-character{display:block;width:65%}
 .mail-invite h3{font-size:clamp(24px,4vw,38px)}
 .mail-invite p{margin:10px 0 23px;color:var(--sub);text-wrap:balance}
@@ -29,7 +30,7 @@ a.mail-invite:hover{text-decoration:none}
 .mail-invite strong{box-shadow:inset 0 -5px var(--wash)}
 .front-moment{padding-top:22px;overflow-wrap:anywhere}
 .front-moment p{white-space:pre-line;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;margin-top:10px}
-.front-moment img{width:26%;aspect-ratio:1;border-radius:14px;object-fit:cover}
+.front-moment img{width:26%;aspect-ratio:1;border-radius:14px;object-fit:cover;object-position:50% 50%}
 .front-end{text-align:center;padding-bottom:46px}
 @media(max-width:920px){
  .reader-nav{gap:18px}.reader-tools{gap:2px}header:has(.reader-nav){gap:16px}
@@ -44,7 +45,7 @@ a.mail-invite:hover{text-decoration:none}
  .front-heading{padding-bottom:9px}.front-heading a{font-size:14px}
  .front-story{flex-wrap:wrap;gap:6px 14px;padding:16px 0}
  .front-story small,.front-story time{font-size:13px}
- .front-story strong{order:3;width:100%;font-size:17px}
+ .front-story strong{order:3;width:100%;font-size:17px;text-wrap:balance}
  .mail-invite{gap:7%;padding:24px 0}.front-stamp{width:32%;flex-shrink:0}
  .mail-invite p{font-size:14px;margin:8px 0}
  .mail-invite strong{font-size:15px}
