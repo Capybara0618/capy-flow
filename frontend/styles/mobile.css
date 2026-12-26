@@ -1,0 +1,119 @@
+/* Reader-only surfaces. Preserve native dialog focus, scroll, and browser zoom. */
+.sheet-grip,.menu-body nav small {display:none}
+@media (max-width:760px) {
+  .reader-modal[data-sheet][open]:is(#explore,#toc-sheet,#listen-popup) {
+    position:fixed;inset:auto 0 0;margin:0 auto;width:min(100%,540px);
+    height:auto;max-height:calc(100dvh - max(18px,env(safe-area-inset-top)));
+    max-width:none;padding:0 var(--pad) calc(12px + env(safe-area-inset-bottom));
+    border-radius:26px 26px 0 0;
+    box-shadow:0 -12px 48px #1810071c;overflow:auto;overflow-x:hidden;
+    animation:none;
+  }
+  .reader-modal[data-sheet][open]::backdrop {
+    background:#21191161;backdrop-filter:none;
+  }
+  [data-theme=night] .reader-modal[data-sheet][open]::backdrop {background:#050403a8}
+  .reader-modal[data-sheet][data-pulling] {user-select:none;-webkit-user-select:none}
+  .reader-modal[data-sheet][data-leaving] {pointer-events:none}
+  .reader-modal[data-sheet] :is(.sheet-grip,.menu-head,.sheet-heading,.listen-heading) {
+    touch-action:pinch-zoom;flex:none;user-select:none;-webkit-user-select:none;
+  }
+  .sheet-grip {
+    display:grid;place-items:center;position:relative;height:28px;
+    margin-inline:calc(-1 * var(--pad));cursor:grab;
+  }
+  .sheet-grip::after {content:"";width:40px;height:4px;border-radius:8px;background:var(--line)}
+  [data-pulling] .sheet-grip::after {background:var(--sub)}
+  #explore .menu-head {min-height:48px;padding:0 0 8px}
+  .menu-head .brand {width:129px;height:44px}
+  [data-sheet] .close-icon {background:var(--code);margin-right:-4px}
+  [data-sheet] .close-icon .glyph {width:19px;height:19px}
+  #explore .menu-body {padding:2px 0 8px;flex:none}
+  #explore .menu-body nav {width:100%;gap:0}
+  #explore .menu-body nav a {
+    position:relative;min-height:clamp(56px,8.5svh,74px);
+    gap:14px;padding:5px 2px;translate:none;animation:none;
+    font-size:clamp(20px,5.7vw,24px);line-height:1.3;
+    text-decoration:none;border-top:1px solid var(--line);
+  }
+  #explore .nav-character {
+    height:clamp(46px,7.2svh,62px);flex:none;
+    background-color:var(--bg);background-blend-mode:var(--blend);
+  }
+  #explore a[aria-current]::after {position:absolute;right:7px;top:calc(50% - 4px);width:9px;height:9px}
+  #explore .menu-body nav small {
+    display:flex;align-items:center;gap:8px;margin-left:auto;color:var(--sub);font-size:14px;font-weight:500;
+  }
+  #explore small svg {width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+  #explore a[aria-current] svg {visibility:hidden}
+  #explore .menu-foot {padding:8px 0 0;flex:none}
+  #explore .menu-foot button {min-width:44%;justify-content:center}
+  #listen-popup[open]>.listen-heading,#toc-sheet[open] .sheet-heading {margin-bottom:14px;gap:8px}
+  #listen-popup[open]>.listen-heading h2,#toc-sheet[open] .sheet-heading h2 {font-size:23px}
+  #listen-popup .listen-note {padding-bottom:8px}
+  #search-panel[open] {
+    inset:var(--keyboard-top,0) 0 auto;
+    height:var(--keyboard-height,100dvh);max-height:var(--keyboard-height,100dvh);
+  }
+  .search-form .cancel {min-width:44px;font-size:16px}
+  .search-form .clear-word {margin-inline:-6px -4px}
+  .search-scroll [role=option] {scroll-margin-block:8px}
+  .search-scroll {min-height:0}
+  .search-label button,.recent-terms button {min-height:44px}
+  /* Tactile feedback stays on the tapped item. No container-level touch
+     listeners or body transforms that could trap a native back swipe. */
+  :is(.reader-tools,.menu-foot) button:active,.menu-body a:active,.story-row:active,
+  .front-story:active,.search-scroll [role=option]:active,#toc-sheet .toc a:active {
+    background-color:var(--wash);
+  }
+  :is(.reader-tools,.menu-foot,.menu-body,.search-scroll,.listen-keys,.filters,.front-heading,
+    .sheet-heading,.listen-heading,.front-stories,.year-list,.crumbs,.toc) :is(a,button) {
+    -webkit-tap-highlight-color:transparent;
+  }
+}
+@media(max-width:760px) and (prefers-reduced-motion:no-preference) {
+  .reader-modal[data-sheet][open]::backdrop {animation:ink-in .21s ease-out}
+  .reader-modal[data-sheet][data-leaving]::backdrop {animation:ink-in .17s ease-in reverse both}
+  #explore .menu-body nav a,.menu-body .nav-character,.menu-body small svg,
+  .front-story,.story-row,.sheet-heading button,.listen-heading button,.search-scroll [role=option],
+  .toc a,.menu-head button,.menu-foot button,.search-form button {
+    transition:scale .24s var(--ease-paper),background-color .24s,translate .24s var(--ease-paper);
+  }
+  #explore .menu-body nav a:active,.front-story:active,.story-row:active,
+  .search-scroll [role=option]:active,.toc a:active {
+    scale:.984;transition-duration:55ms;
+  }
+  #explore .menu-body nav a:active .nav-character {translate:0 -3px;scale:1.09}
+  #explore .menu-body nav a:active svg {translate:3px}
+  :is(.sheet-heading,.listen-heading,.menu-head,.menu-foot,.search-form) button:active {
+    scale:.93;transition-duration:60ms;
+  }
+  #search-panel[open] {animation:search-up .23s var(--ease-paper)}
+}
+@media(max-width:760px) and (hover:none){
+  .reader-tools button:hover:not(:active),.menu-foot button:hover:not(:active){background:none}
+  .front-story:hover:not(:focus-visible) :is(strong,small),.story-row:hover:not(:focus-visible) .headline {translate:none}
+  .front-story:hover:not(:focus-visible) .front-arrow {opacity:0}
+}
+@keyframes search-up {from {opacity:.3;transform:translateY(18px)}}
+/* Native scroll progress avoids main-thread scheduling jitter. The fallback in
+   Motion performs the same calculation in the browsers without a timeline. */
+@supports (animation-timeline:scroll(root block)) {
+  .journey {animation:journey-progress auto linear both;animation-timeline:scroll(root block)}
+}
+@keyframes journey-progress {from {transform:scaleX(0)}to {transform:scaleX(1)}}
+[data-restored] :is(.front-story,.story-row,.listen-shelf) {animation:none}
+@media(max-width:760px) and (prefers-reduced-motion:no-preference) {
+  /* Keep the fixed header, media and reading bars outside the moving layers. */
+  [data-arrival] :is(.archive-lead,.post-lead,.cf-heading,.crumbs,.listen-heading h1),
+  [data-arrival]>.words,[data-arrival].about h1 {
+    animation:enter-section .25s var(--ease-paper) backwards;
+  }
+  [data-arrival] :is(.post-feature,.listen-scene,.year-list,.story-wrap h1,.cf-layout,.portrait),
+  [data-arrival].about dl {animation:enter-section .3s .025s var(--ease-paper) backwards}
+  [data-arrival] .year-list .story-row {animation:none}
+}
+@keyframes enter-section {
+  from {opacity:.42;translate:0 11px}
+  to {opacity:1;translate:0}
+}

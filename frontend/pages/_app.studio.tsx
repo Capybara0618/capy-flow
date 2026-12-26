@@ -16,6 +16,7 @@ import '../styles/discover.css'
 import '../styles/mascot.css'
 import '../styles/motion.css'
 import '../styles/welcome.css'
+import '../styles/mobile.css'
 
 export default function App({Component, pageProps, router}: AppProps) {
   useEffect(()=>{

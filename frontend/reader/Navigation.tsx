@@ -6,7 +6,8 @@ import {Close, Icon, Modal} from './ui'
 import Search from './Search'
 
 const routes = [
-  ['/writing','写作'], ['/lab','实验室'], ['/moments','碎片'], ['/listen','听歌房'], ['/me','我']
+  ['/writing','写作','文章归档'], ['/lab','实验室','水豚邮局'], ['/moments','碎片','照片和近况'],
+  ['/listen','听歌房','歌单与随记'], ['/me','我','认识黄金椰猪']
 ] as const
 
 export function Navigation({pathname,children}: {pathname:string,children:ReactNode}) {
@@ -47,18 +48,19 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
     return ()=>document.removeEventListener('keydown',open)
   },[])
   const close = ()=>show(null)
-  const links = routes.map(([path,name],i)=>
+  const links = (explore=false)=>routes.map(([path,name,detail],i)=>
     <Link key={path} href={path+'/'} prefetch={false} onClick={close}
       onMouseEnter={()=>select(i)} onFocus={()=>select(i)}
       aria-current={pathname.startsWith(path)||(path==='/lab'&&pathname.startsWith('/post'))?'page':undefined}>
       <span className={'nav-character role-'+i} aria-hidden="true"/>{name}
+      {explore&&<small aria-hidden="true">{detail}<svg viewBox="0 0 16 16"><path d="m6 3 5 5-5 5"/></svg></small>}
     </Link>)
   return <>
     <span className="journey" aria-hidden="true"/>
     <nav className="reader-nav" aria-label="栏目" ref={nav}
       onMouseOver={e=>underline(e.target)} onMouseLeave={()=>underline()}
       onFocus={e=>underline(e.target)} onBlur={()=>underline()}>
-      {links}
+      {links()}
     </nav>
     <details className="early-menu" suppressHydrationWarning>
       <summary aria-label="栏目菜单"><Icon name="menu"/></summary>
@@ -77,7 +79,7 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
         <Close onClick={close}/>
       </div>
       <div className="menu-body">
-        <nav aria-label="页面">{links}</nav>
+        <nav aria-label="页面">{links(true)}</nav>
         <div key={pet} className={'menu-pet role-'+pet} aria-hidden="true"/>
       </div>
       <div className="menu-foot">

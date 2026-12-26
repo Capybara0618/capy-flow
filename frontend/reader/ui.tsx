@@ -1,6 +1,7 @@
 import Head from 'next/head'
 import {useRouter} from 'next/router'
-import {useEffect, useRef} from 'react'
+import {createContext, useContext, useLayoutEffect, useRef} from 'react'
+import {attachSheet,fitSearch} from './sheet'
 import type {ReactNode} from 'react'
 
 const shapes = {
@@ -46,12 +47,19 @@ export function Title({text}: {text: string}) {
   return <>{text.split(/(?<=，)/u).map((p,i)=><span className="phrase" key={i}>{p}</span>)}</>
 }
 
+const DismissSheet=createContext<(()=>void)|undefined>(undefined)
+
 // A native modal traps Tab, supports Escape, and makes the page behind it inert.
 export function Modal({name, label, close, children}: {
   name: string, label: string, close: () => void, children: ReactNode
 }) {
   const dialog = useRef<HTMLDialogElement>(null)
-  useEffect(() => {
+  const sheet=useRef<ReturnType<typeof attachSheet>|undefined>(undefined)
+  const onClose=useRef(close)
+  const pull=['explore','toc-sheet','listen-popup'].includes(name)
+  const dismiss=()=>sheet.current?sheet.current.dismiss():onClose.current()
+  useLayoutEffect(()=>{onClose.current=close},[close])
+  useLayoutEffect(() => {
     const el = dialog.current!
     const opener = document.activeElement
     // The native close/toggle event may fire after React detached the dialog.
@@ -60,21 +68,30 @@ export function Modal({name, label, close, children}: {
     el.showModal()
     changed()
     el.querySelector<HTMLElement>('[data-first]')?.focus({preventScroll:true})
+    if(pull)sheet.current=attachSheet(el,()=>onClose.current())
+    const restore=name==='search-panel'?fitSearch(el):undefined
     return () => {
+      sheet.current?.dispose()
+      sheet.current=undefined
+      restore?.()
       el.close()
       changed()
       if (opener instanceof HTMLElement && opener.isConnected) opener.focus({preventScroll:true})
     }
-  }, [])
-  return <dialog className="reader-modal" id={name} ref={dialog} aria-label={label}
+  }, [name,pull])
+  return <dialog className="reader-modal" data-sheet={pull?'':undefined} id={name} ref={dialog} aria-label={label}
     onCancel={e=>{e.preventDefault();close()}}
     onClick={e=>{
       if (e.target !== e.currentTarget) return
       const b = e.currentTarget.getBoundingClientRect()
-      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) close()
-    }}>{children}</dialog>
+      if (e.clientX < b.left || e.clientX > b.right || e.clientY < b.top || e.clientY > b.bottom) dismiss()
+    }}>
+    {pull&&<div className="sheet-grip" aria-hidden="true"/>}
+    <DismissSheet.Provider value={pull?dismiss:undefined}>{children}</DismissSheet.Provider>
+  </dialog>
 }
 
 export function Close({onClick}: {onClick:()=>void}) {
-  return <button type="button" className="close-icon" aria-label="关闭" onClick={onClick}><Icon name="close"/></button>
+  const dismiss=useContext(DismissSheet)
+  return <button type="button" className="close-icon" aria-label="关闭" onClick={dismiss??onClick}><Icon name="close"/></button>
 }

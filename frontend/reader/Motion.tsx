@@ -34,6 +34,7 @@ export function Motion({page}:{page:string}) {
   const {events}=useRouter()
   const ribbon=useRef<HTMLDivElement>(null)
   const previous=useRef(page)
+  const restoring=useRef<{path:string;y?:number}|null>(null)
   useEffect(()=>{
     const bar=ribbon.current!
     const note=bar.querySelector('span')!
@@ -46,9 +47,27 @@ export function Motion({page}:{page:string}) {
       note.textContent=''
       document.querySelector('main')?.removeAttribute('aria-busy')
     }
+    // Native traversal can restore the old scroll position while Next is
+    // still resolving the new page, which can then reset it to zero. Retain
+    // just a few positions by history entry. No URLs or content are stored.
+    const positions=new Map<string,number>()
+    let currentKey=history.state?.key
+    const remember=()=>{
+      if(typeof currentKey!=='string')return
+      positions.set(currentKey,scrollY)
+      if(positions.size>40)positions.delete(positions.keys().next().value!)
+    }
+    const historyMove=()=>{
+      remember()
+      currentKey=history.state?.key
+      restoring.current={path:location.pathname,y:positions.get(currentKey)}
+    }
+    window.addEventListener('popstate',historyMove,true)
     const start=(url:string,{shallow}:{shallow:boolean})=>{
       const path=new URL(url,location.href).pathname
-      if(shallow || path===location.pathname)return
+      if(path!==restoring.current?.path)restoring.current=null
+      if(shallow||path===location.pathname)return
+      remember()
       clear()
       pending=url
       // No flash on fast transitions. Keep the current view interactive while
@@ -64,13 +83,18 @@ export function Motion({page}:{page:string}) {
         note.textContent='正在打开'+name+'…'
       },680)
     }
-    const stop=(url:string)=>{if(url===pending)clear()}
+    const stop=(url:string)=>{
+      currentKey=history.state?.key
+      restoring.current=null
+      if(url===pending)clear()
+    }
     const error=(_:unknown,url:string)=>stop(url)
     events.on('routeChangeStart',start)
     events.on('routeChangeError',error)
     events.on('routeChangeComplete',stop)
     return ()=>{
       clear()
+      window.removeEventListener('popstate',historyMove,true)
       events.off('routeChangeStart',start)
       events.off('routeChangeError',error)
       events.off('routeChangeComplete',stop)
@@ -83,9 +107,23 @@ export function Motion({page}:{page:string}) {
     const reduced=matchMedia(calm)
     const stage=main.querySelector<HTMLElement>('.stage')
     const line=head.querySelector<HTMLElement>('.journey')
-    if(previous.current!==page&&!reduced.matches)main.dataset.arrival='true'
+    const returned=restoring.current
+    restoring.current=null
+    let restoreFrame=0
+    if(returned?.path===location.pathname){
+      main.setAttribute('data-restored','')
+      const y=returned.y
+      if(y!==undefined&&!location.hash&&['/','/writing/','/listen/','/moments/','/lab/','/me/'].includes(returned.path)
+        &&!new URLSearchParams(location.search).has('back')){
+        restoreFrame=requestAnimationFrame(()=>{
+          if(main.isConnected&&Math.abs(scrollY-y)>1)scrollTo({top:y,behavior:'instant'})
+        })
+      }
+    }
+    else if(previous.current!==page&&!reduced.matches)main.dataset.arrival='true'
     previous.current=page
-    let frame=0,dirty=true,h=0,end=0,drift=-1
+    let frame=0,dirty=true,h=0,end=0,drift=-1,lastY=-1
+    const timeline=CSS.supports('animation-timeline:scroll(root block)')
     let scenes:{el:HTMLElement;start:number;finish:number;last:number}[]=[]
     function measure(){
       h=innerHeight
@@ -108,7 +146,8 @@ export function Motion({page}:{page:string}) {
       if(dirty)measure()
       const y=scrollY
       head.toggleAttribute('data-scrolled',y>12)
-      if(line)line.style.transform='scaleX('+limit(y/Math.max(1,end))+')'
+      if(line&&!timeline&&lastY!==y)line.style.transform='scaleX('+limit(y/Math.max(1,end))+')'
+      lastY=y
       const offset=reduced.matches?0:limit(y/(h*.55))
       if(stage&&offset!==drift){
         stage.style.setProperty('--drift',String(offset))
@@ -123,7 +162,7 @@ export function Motion({page}:{page:string}) {
       }
     }
     const schedule=()=>{if(!frame)frame=requestAnimationFrame(draw)}
-    const invalidate=()=>{dirty=true;schedule()}
+    const invalidate=()=>{dirty=true;lastY=-1;schedule()}
     const resize=new ResizeObserver(invalidate)
     // A private letter swaps its subtree when the local URL fragment is read.
     // Measure those discrete swaps on the next frame instead of observing an
@@ -143,6 +182,7 @@ export function Motion({page}:{page:string}) {
     window.addEventListener('resize',invalidate)
     return ()=>{
       cancelAnimationFrame(frame)
+      cancelAnimationFrame(restoreFrame)
       changes?.disconnect()
       main.removeEventListener('load',invalidate,true)
       resize.disconnect()
@@ -150,6 +190,7 @@ export function Motion({page}:{page:string}) {
       window.removeEventListener('scroll',schedule)
       reduced.removeEventListener('change',schedule)
       delete main.dataset.arrival
+      main.removeAttribute('data-restored')
     }
   },[page])
   return <div className="page-ribbon" ref={ribbon}>
