@@ -4,6 +4,8 @@ import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.time.Instant;
+import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +23,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.core.Authentication;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -83,10 +86,57 @@ class MediaApi {
 
     @GetMapping("/api/media/{id}")
     ResponseEntity<byte[]> image(@PathVariable UUID id, Authentication auth) {
-        String sql = AccessConfig.owner(auth) ? "SELECT * FROM media WHERE id=?" : "SELECT * FROM public_media WHERE id=?";
+        String sql = AccessConfig.owner(auth) ? """
+            SELECT * FROM (SELECT id,mime,data FROM media UNION ALL
+                           SELECT id,mime,data FROM recycled_media) files WHERE id=?
+            """ : "SELECT * FROM public_media WHERE id=?";
         var image = db.query(sql, (row, n) -> new Picture(row.getString("mime"), row.getBytes("data")), id)
             .stream().findFirst().orElseThrow(Problem::missing);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
             .contentType(MediaType.parseMediaType(image.mime())).body(image.data());
+    }
+
+    record FileInfo(UUID id, String mime, int size, Instant createdAt, boolean recycled, List<String> refs) {}
+    record Move(boolean recycled) {}
+
+    @GetMapping("/api/owner/media")
+    List<FileInfo> library() {
+        return db.query("""
+            SELECT f.*,ARRAY(
+              SELECT '文章 · '||coalesce(nullif(r.title,''),'未命名')||' · 第 '||r.number||' 版'
+              FROM revision_media rm JOIN revisions r USING(article_id,number) WHERE rm.media_id=f.id
+              UNION ALL
+              SELECT CASE WHEN p.published_at IS NULL THEN '碎片草稿 · ' ELSE '公开碎片 · ' END
+                || coalesce(nullif(left(p.body,36),''),left(p.id::text,8))
+              FROM moment_media mm JOIN moments p ON p.id=mm.moment_id WHERE mm.media_id=f.id
+            ) AS refs FROM (
+              SELECT id,mime,octet_length(data) bytes,created_at,false recycled FROM media
+              UNION ALL SELECT id,mime,octet_length(data),created_at,true FROM recycled_media
+            ) f ORDER BY created_at DESC
+            """,(r,n) -> new FileInfo(r.getObject("id",UUID.class),r.getString("mime"),r.getInt("bytes"),
+                ArticleStore.instant(r,"created_at"),r.getBoolean("recycled"),List.of((String[])r.getArray("refs").getArray())));
+    }
+
+    @PostMapping("/api/owner/media/{id}")
+    @Transactional
+    Map<String,Boolean> move(@PathVariable UUID id,@RequestBody Move move) {
+        if (move.recycled()) {
+            if (db.queryForList("SELECT id FROM media WHERE id=? FOR UPDATE",id).isEmpty()) throw Problem.missing();
+            if (!db.queryForList("""
+                SELECT media_id FROM revision_media WHERE media_id=?
+                UNION ALL SELECT media_id FROM moment_media WHERE media_id=?
+                """,id,id).isEmpty()) throw new Problem(409,"图片仍被引用，请先查看使用位置");
+            db.update("""
+                WITH moved AS (DELETE FROM media WHERE id=? RETURNING id,mime,data,created_at)
+                INSERT INTO recycled_media(id,mime,data,created_at) SELECT * FROM moved
+                """,id);
+        } else {
+            int count=db.update("""
+                WITH moved AS (DELETE FROM recycled_media WHERE id=? RETURNING id,mime,data,created_at)
+                INSERT INTO media(id,mime,data,created_at) SELECT * FROM moved
+                """,id);
+            if (count==0) throw Problem.missing();
+        }
+        return Map.of("recycled",move.recycled());
     }
 }

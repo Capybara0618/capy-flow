@@ -9,7 +9,7 @@
   </parent>
   <groupId>cn.capyflow</groupId>
   <artifactId>studio</artifactId>
-  <version>0.2.0</version>
+  <version>0.5.0</version>
   <properties>
     <java.version>21</java.version>
   </properties>

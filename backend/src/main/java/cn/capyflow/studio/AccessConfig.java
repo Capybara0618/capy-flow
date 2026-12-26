@@ -39,6 +39,11 @@ class AccessConfig {
         githubEnabled = allowedId.matches("[1-9][0-9]*")
             && !env.getProperty("CAPY_GITHUB_CLIENT_ID", "").isBlank()
             && !env.getProperty("CAPY_GITHUB_SECRET", "").isBlank();
+        if ("live".equals(env.getProperty("CAPY_DEPLOY")) &&
+            (!githubEnabled || !"https://capyflow.cn".equals(env.getProperty("CAPY_ORIGIN")) ||
+             !env.getProperty("server.servlet.session.cookie.secure", Boolean.class, false))) {
+            throw new IllegalStateException("正式站需要指定 GitHub 作者、正式地址和 HTTPS 会话");
+        }
     }
 
     @Bean BCryptPasswordEncoder passwordEncoder() {
