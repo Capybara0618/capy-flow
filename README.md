@@ -8,7 +8,7 @@
 
 ## 快速运行
 
-### V0.5 全栈演示
+### V0.6 全栈演示
 
 按[开发指南](docs/development.md)准备 Node.js 24、pnpm 11.25.0、Java 21、Maven、Python 和 PostgreSQL 17。在仓库根目录构建并启动隔离演示环境。
 
@@ -38,7 +38,7 @@ pnpm --dir frontend start
 | 版本 | 可以体验什么 | 如何运行 |
 | --- | --- | --- |
 | V0.1 静态站 | 首页、昼夜主题、个人介绍、自定义 404 | 上面的三条命令即可。静态文件由 Nginx 提供 |
-| V0.5 全栈版 | V0.2 写作与后台、[V0.3 邮局](docs/post.md)、[V0.4 碎片与评论](docs/social.md)、[V0.5 播放器](docs/listen.md) | [本机启动](docs/development.md) 或 [Docker Compose](deploy/full/README.md) |
+| V0.6 全栈版 | V0.2 写作与后台、[V0.3 邮局](docs/post.md)、[V0.4 碎片与评论](docs/social.md)、[V0.5 播放器](docs/listen.md)、[V0.6 听读体验与可靠性](docs/v06.md) | [本机启动](docs/development.md) 或 [Docker Compose](deploy/full/README.md) |
 
 两个版本共用首页、头像、主题和导航组件。静态构建没有登录、文章和后台路由。全栈版保留独立的本机演示、作者和测试数据库。[静态发布步骤](deploy/README.md)不会切换全栈服务。
 

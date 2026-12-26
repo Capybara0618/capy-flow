@@ -59,11 +59,15 @@ node tools/tests/smoke.mjs
 node tools/tests/edit.mjs
 node tools/tests/publish.mjs
 node tools/tests/recovery.mjs
+node tools/tests/reliability.mjs
 node tools/tests/schedule.mjs
 node tools/tests/sizes.mjs
 node tools/tests/post.mjs
 node tools/tests/social.mjs
 node tools/tests/listen.mjs
+node tools/tests/listen-flow.mjs
+node tools/tests/search.mjs
+node tools/tests/arrival.mjs
 node tools/tests/discover.mjs
 node tools/tests/mascot.mjs
 node tools/tests/welcome.mjs
@@ -74,7 +78,7 @@ python deploy/full/smoke.py --qa
 python tools/run.py --qa --stop
 ```
 
-每条浏览器测试都可以加 `--webkit`。验证定时任务时，先在测试服务运行期间执行 `python tools/tests/restart.py prepare`，停止测试服务并重新启动，再运行 `python tools/tests/restart.py verify`。独立的 `python tools/tests/backup_restore.py` 会在临时目录验证停机复制与恢复，使用接口端口 3361 和数据库端口 55434。
+上述页面测试可加 `--webkit`。有 WebGL 的环境额外执行 `node tools/tests/mascot.mjs --require-gl` 确认动态画布上屏。全栈冷启动、限速和隔离规模测试见 [V0.6 验收](v06.md)。验证定时任务时，先在测试服务运行期间执行 `python tools/tests/restart.py prepare`，停止测试服务并重新启动，再运行 `python tools/tests/restart.py verify`。独立的 `python tools/tests/backup_restore.py` 会在临时目录验证停机复制与恢复，使用接口端口 3361 和数据库端口 55434。
 
 邮局在自动化测试库模拟邮件失败，在演示库关闭邮件。作者和测试环境的数据不可混用。写作、[邮局](post.md)、[碎片与评论](social.md)和[听歌房](listen.md)各有独立的访问边界。
 
