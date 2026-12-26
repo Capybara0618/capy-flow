@@ -15,6 +15,7 @@ import java.util.Set;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.scheduling.annotation.Scheduled;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -49,7 +50,7 @@ class PostalApi {
             return value;
         }
     }
-    record Create(Card card, String notification, Boolean shortTest) {}
+    record Create(Card card, String notification, Boolean shortTest, String retryKey) {}
     record Ticket(String open, String receipt, Instant expires) {}
     record Key(String key) {}
     record Reply(String key, Card card) {}
@@ -68,6 +69,20 @@ class PostalApi {
         RANDOM.nextBytes(bytes);
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
+    // A random 32-byte client nonce stays in the originating page. Each use
+    // has a separate digest and only the original session can recover a ticket.
+    record Attempt(byte[] request, byte[] binding, String open, String receipt) {
+        static Attempt of(String nonce, String session, Card card, String notification, boolean shortTest) {
+            if (nonce == null || !nonce.matches("[A-Za-z0-9_-]{43}"))
+                throw Problem.invalid("请重新生成寄信请求");
+            String seed = nonce + "\0" + session;
+            String payload = String.join("\0", card.sender, card.recipient, card.message, card.pose,
+                notification == null ? "" : notification, Boolean.toString(shortTest));
+            var encode = Base64.getUrlEncoder().withoutPadding();
+            return new Attempt(digest("request\0" + nonce), digest("binding\0" + seed + "\0" + payload),
+                encode.encodeToString(digest("open\0" + seed)), encode.encodeToString(digest("receipt\0" + seed)));
+        }
+    }
     private static byte[] key(String key) {
         if (key == null || !key.matches("[A-Za-z0-9_-]{43}")) throw gone();
         return digest(key);
@@ -78,19 +93,38 @@ class PostalApi {
     Map<String,Boolean> options() { return Map.of("mail", delivery.enabled() || delivery.qa); }
 
     @PostMapping(PUBLIC + "/create")
-    Ticket create(@RequestBody Create input, HttpSession session) {
+    @Transactional
+    public Ticket create(@RequestBody Create input, HttpSession session) {
         Card c = Card.clean(input.card);
         String notify = delivery.address(input.notification);
+        boolean shortTest = delivery.qa && Boolean.TRUE.equals(input.shortTest);
+        var attempt = input.retryKey == null ? null : Attempt.of(input.retryKey, session.getId(), c, notify, shortTest);
+        // A concurrent retry waits for the first submission to commit or roll
+        // back. Only the winning insert consumes the creation allowance.
+        if (attempt != null && db.update("""
+                INSERT INTO postal_requests(request_hash,binding_hash) VALUES (?,?)
+                ON CONFLICT (request_hash) DO NOTHING
+                """, attempt.request, attempt.binding) == 0) {
+            Instant expires = db.query("""
+                SELECT p.expires_at FROM postcards p
+                WHERE p.open_hash=? AND p.receipt_hash=? AND p.expires_at>now()
+                AND EXISTS (SELECT 1 FROM postal_requests
+                            WHERE request_hash=? AND binding_hash=? AND expires_at>now())
+                """, (r,n) -> r.getTimestamp(1).toInstant(), digest(attempt.open), digest(attempt.receipt),
+                attempt.request, attempt.binding).stream().findFirst().orElseThrow(PostalApi::gone);
+            return new Ticket(attempt.open, attempt.receipt, expires);
+        }
         if (notify != null && !delivery.enabled() && !delivery.qa) throw Problem.invalid("邮件服务未开启，请留空通知邮箱");
         if (!delivery.allow("create", 600) || !delivery.allow("session:" + session.getId(), 20))
             throw new Problem(429, "写得太快了，请稍后再试。仍可保存图片");
-        String open = token(), receipt = token();
+        String open = attempt == null ? token() : attempt.open;
+        String receipt = attempt == null ? token() : attempt.receipt;
         Instant expires = db.queryForObject("""
             INSERT INTO postcards(id,open_hash,receipt_hash,sender,recipient,message,pose,notify_email,expires_at)
             VALUES (?,?,?,?,?,?,?,?,now()+CASE WHEN ? THEN interval '1 second' ELSE interval '2160 hours' END)
             RETURNING expires_at
             """, (r,n) -> r.getTimestamp(1).toInstant(), UUID.randomUUID(), digest(open), digest(receipt),
-            c.sender, c.recipient, c.message, c.pose, notify, delivery.qa && Boolean.TRUE.equals(input.shortTest));
+            c.sender, c.recipient, c.message, c.pose, notify, shortTest);
         return new Ticket(open, receipt, expires);
     }
 
@@ -178,6 +212,7 @@ class PostalApi {
     @Scheduled(fixedDelay = 3600000)
     public void purge() {
         db.update("DELETE FROM postcards WHERE expires_at<=now()");
+        db.update("DELETE FROM postal_requests WHERE expires_at<=now()");
         db.update("DELETE FROM postal_limits WHERE resets_at<=now()");
     }
 }

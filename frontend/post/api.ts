@@ -10,10 +10,14 @@ export class PostalError extends Error {
 }
 export const reason = (error:unknown)=>error instanceof PostalError ? error.message : '暂时连不上邮局，请稍后重试'
 export const gone = (error:unknown)=>error instanceof PostalError && error.status===410
+export function createRetryKey() {
+  const bytes=crypto.getRandomValues(new Uint8Array(32))
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')
+}
 export async function post<T>(path:string, data?:unknown):Promise<T> {
   const headers:Record<string,string>={}
   if (data!==undefined) {
-    const r=await fetch('/api/session',{cache:'no-store'})
+    const r=await fetch('/api/session',{cache:'no-store',signal:AbortSignal.timeout(18000)})
     if (!r.ok) throw new Error()
     headers['X-CSRF-TOKEN']=(await r.json()).csrf
     headers['Content-Type']='application/json'

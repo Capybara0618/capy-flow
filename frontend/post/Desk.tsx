@@ -13,10 +13,12 @@ export default function Desk({lab=false}:{lab?:boolean}) {
   const [editing,edit]=useState(false)
   const [ready,send]=useState(false)
   useEffect(()=>{
-    const pose=new URLSearchParams(location.search).get('pose')
+    const params=new URLSearchParams(location.search)
+    const pose=params.get('pose')
     if(handoff) {change(handoff);handoff=undefined}
     else if (pose&&poses.includes(pose)) change({...initial,pose})
-  },[])
+    if (!lab && params.get('compose')==='1') edit(true)
+  },[lab])
   const title=ready?'明信片写好了':lab?'实验室':'水豚邮局'
   return <main className="postal">
     <Meta title={title} description="挑一只水豚，给朋友寄张明信片。"/>

@@ -5,6 +5,30 @@ import org.springframework.mock.env.MockEnvironment;
 import static org.junit.jupiter.api.Assertions.*;
 
 class PostalTest {
+    @Test void retriesRequireTheSameSessionAndMessageAndKeepAccessKeysSeparate() {
+        var card = new PostalApi.Card("树", "河", "早上好", "听歌");
+        String nonce = "A".repeat(43);
+        var original = PostalApi.Attempt.of(nonce, "session1", card, null, false);
+        var retry = PostalApi.Attempt.of(nonce, "session1", card, null, false);
+        assertEquals(43, original.open().length());
+        assertEquals(43, original.receipt().length());
+        assertNotEquals(original.open(), original.receipt());
+        assertEquals(original.open(), retry.open());
+        assertEquals(original.receipt(), retry.receipt());
+        assertArrayEquals(original.binding(), retry.binding());
+        var other = PostalApi.Attempt.of(nonce, "session2", card, null, false);
+        assertNotEquals(original.receipt(), other.receipt());
+        var edited = new PostalApi.Card("树", "河", "晚安", "听歌");
+        for (var changed : new PostalApi.Attempt[]{other,
+                PostalApi.Attempt.of(nonce, "session1", edited, null, false),
+                PostalApi.Attempt.of(nonce, "session1", card, "a@example.invalid", false),
+                PostalApi.Attempt.of(nonce, "session1", card, null, true)}) {
+            assertArrayEquals(original.request(), changed.request());
+            assertFalse(java.util.Arrays.equals(original.binding(), changed.binding()));
+        }
+        assertThrows(Problem.class, () -> PostalApi.Attempt.of("bad", "session1", card, null, false));
+    }
+
     @Test void textLimitsCountCodePointsAndPreserveLineBreaks() {
         var card = new PostalApi.Card(" 小树 ", "河", "🌞".repeat(34) + "\n好", "拍照");
         var clean = PostalApi.Card.clean(card);

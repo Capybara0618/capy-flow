@@ -1,5 +1,5 @@
-import {useEffect,useState} from 'react'
-import {post,reason,save,until,type Card,type Ticket} from './api'
+import {useEffect,useRef,useState} from 'react'
+import {createRetryKey,post,PostalError,reason,save,until,type Card,type Ticket} from './api'
 import {Postcard} from './Postcard'
 
 function Copy({label,url}:{label:string;url:string}) {
@@ -26,16 +26,26 @@ export function Delivery({card,edit,again}:{card:Card;edit:()=>void;again:()=>vo
   const [status,show]=useState('')
   const [busy,setBusy]=useState(false)
   const [retry,setRetry]=useState(false)
+  const [unconfirmed,setUnconfirmed]=useState(false)
+  const attempt=useRef<string|null>(null)
+  const submitting=useRef(false)
   useEffect(()=>{
     post<{mail:boolean}>('options').then(data=>enable(data.mail)).catch(()=>enable(false))
   },[])
   async function submit() {
-    if(busy) return
+    if(submitting.current) return
+    submitting.current=true
     setBusy(true)
     show('')
+    let keys=ticket
     try {
-      const keys=ticket||await post<Ticket>('create',{card,notification:notify.trim()})
-      setTicket(keys)
+      if(!keys) {
+        attempt.current??=createRetryKey()
+        keys=await post<Ticket>('create',{card,notification:notify.trim(),retryKey:attempt.current})
+        setTicket(keys)
+        attempt.current=null
+        setUnconfirmed(false)
+      }
       if (mail) {
         setRetry(true)
         const result=await post<{status:string}>('mail',{open:keys.open,receipt:keys.receipt,address:email.trim()})
@@ -44,8 +54,25 @@ export function Delivery({card,edit,again}:{card:Card;edit:()=>void;again:()=>vo
           result.status==='limited'?'请间隔 30 秒再试，每封信最多提交 3 次。也可直接分享链接。':
           '邮件未能提交。请分享拆信链接，或稍后重试。')
       }
-    } catch(error) { show(reason(error)) }
-    finally {setBusy(false)}
+    } catch(error) {
+      if(!keys) {
+        // Once the first response is missing, a transient denial of the retry
+        // says nothing about that original request. Keep its key until 410.
+        const uncertain=!(error instanceof PostalError)||error.status>=500||error.status===408||
+          (unconfirmed&&error.status!==410)
+        setUnconfirmed(uncertain)
+        if(!uncertain) attempt.current=null
+        if(error instanceof PostalError&&error.status===410) {
+          show('原会话或信件已失效，无法取回原凭条。重新生成会创建一封新信。')
+          return
+        }
+        if(unconfirmed&&error instanceof PostalError) {
+          show(error.status===429?'重试过于频繁，请稍后在本页取回凭条。':'暂未取回凭条，请稍后在本页重试。')
+          return
+        }
+      }
+      show(reason(error))
+    } finally {submitting.current=false;setBusy(false)}
   }
   const open=ticket?location.origin+'/post/open/#'+ticket.open:''
   const inbox=ticket?location.origin+'/post/inbox/#'+ticket.receipt:''
@@ -69,7 +96,9 @@ export function Delivery({card,edit,again}:{card:Card;edit:()=>void;again:()=>vo
         <button className="post-link" disabled={busy} onClick={again}>再写一张</button>
       </>:<>
         <h2>寄给朋友</h2>
-        {confirm?<><p>寄到 {email}</p>
+        {unconfirmed?<><p>还没收到凭条。请保持本页打开，重试只会为这封信生成一份凭条。</p>
+          <button className="post-solid" disabled={busy} onClick={submit}>重试取回凭条</button>
+        </>:confirm?<><p>寄到 {email}</p>
           {notify&&<p>回信通知发到 {notify}</p>}
           <p>邮件只含拆信入口。请核对地址，确认对方愿意收信。</p>
           <div className="post-actions">
@@ -78,12 +107,12 @@ export function Delivery({card,edit,again}:{card:Card;edit:()=>void;again:()=>vo
           </div>
         </>:<form onSubmit={e=>{e.preventDefault(); if(mail) check(true); else void submit()}}>
           <div className="post-actions">
-            <button type="button" className="post-tab" aria-pressed={!mail} onClick={()=>setMail(false)}>分享链接</button>
-            <button type="button" className="post-tab" aria-pressed={mail} disabled={!enabled} onClick={()=>setMail(true)}>寄到邮箱</button>
+            <button type="button" className="post-tab" aria-pressed={!mail} disabled={busy} onClick={()=>setMail(false)}>分享链接</button>
+            <button type="button" className="post-tab" aria-pressed={mail} disabled={!enabled||busy} onClick={()=>setMail(true)}>寄到邮箱</button>
           </div>
           {!enabled&&<small>邮件服务未开启，仍可保存图片或分享链接。</small>}
-          {enabled&&mail&&<label>收件邮箱<input type="email" required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>}
-          {enabled&&<label>回信通知邮箱（选填）<input type="email" maxLength={254} value={notify} placeholder="收到回复后提醒你" onChange={e=>setNotify(e.target.value)}/></label>}
+          {enabled&&mail&&<label>收件邮箱<input type="email" disabled={busy} required maxLength={254} value={email} onChange={e=>setEmail(e.target.value)}/></label>}
+          {enabled&&<label>回信通知邮箱（选填）<input type="email" disabled={busy} maxLength={254} value={notify} placeholder="收到回复后提醒你" onChange={e=>setNotify(e.target.value)}/></label>}
           <p>持有链接的人都能读信，第一封回信会送到凭条里。原信、回信和凭条一起保留 90 天，可提前撤回。</p>
           <div className="post-actions">
             <button className="post-solid" disabled={busy}>{mail?'核对地址':'生成拆信链接'}</button>
