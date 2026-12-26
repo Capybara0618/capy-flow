@@ -26,7 +26,7 @@ export default function Document() {
     <Html lang="zh-CN">
       <Head>
         <script dangerouslySetInnerHTML={{__html:init}} />
-        {process.env.CAPY_STUDIO === '1' && <link rel="stylesheet" href="/_preview/fonts.css" />}
+        {process.env.CAPY_STUDIO === '1' && !process.env.NEXT_PUBLIC_SITE_URL && <link rel="stylesheet" href="/_preview/fonts.css" />}
         <link rel="icon" type="image/svg+xml" href="/icon.svg" />
         <link rel="icon" type="image/svg+xml" href="/icon-night.svg" media="(prefers-color-scheme: dark)" />
         <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />

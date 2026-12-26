@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500" role="img" aria-label="楼道里的风 · Capy Flow">
+<defs>
+ <linearGradient id="paper" x2="0.8" y2="1"><stop stop-color="#ffda93"/><stop offset="1" stop-color="#ef7848"/></linearGradient>
+ <linearGradient id="wall" x2="1" y2="0.1"><stop stop-color="#283c46"/><stop offset="1" stop-color="#172831"/></linearGradient>
+ <filter id="grain"><feTurbulence baseFrequency=".75" numOctaves="3" stitchTiles="stitch"/></filter>
+</defs>
+<rect width="500" height="500" fill="url(#paper)"/>
+<circle cx="333" cy="213" r="108" fill="#fff1b1"/>
+<path d="M0 354l110-60 63 27 105-38 71 8 151-63v272H0Z" fill="#e06537"/>
+<path d="M0 110l92 82v278H0zm500-57-95 91v183l95 26z" fill="#b73f27"/>
+<path fill="url(#wall)" d="M0 0h24v163l113 103v114l39 20h74v-22h38v-22h38v-22h38v-22h42v-22h44V0h50v500H0Z"/>
+<path fill="#f7b962" d="M12 202l57 51v62l-57-47zm72 66 30 27v56l-30-24z"/>
+<path fill="none" stroke="#29383e" stroke-width="5" d="M40 218v87m-40-80 76 65M199 404V271l207-114m-3 12v158m-49-140v142m-53-109v153m-51-123v158"/>
+<path d="M122 244q60 38 140-13t137-8M122 256q60 38 140-13t137-8M122 268q60 38 140-13t137-8" fill="none" stroke="#fff6ca" stroke-width="3"/>
+<g font-family="Microsoft YaHei,sans-serif" fill="#192d38" font-weight="bold">
+<text x="48" y="76" font-size="46" letter-spacing="4">楼道里的风</text>
+<text x="51" y="116" font-size="19" letter-spacing="5">Capy Flow</text></g>
+<g font-family="monospace" fill="#ffd693" letter-spacing="3" font-size="14"><text x="30" y="469">WIND IN THE STAIRWELL</text><text x="465" y="469" text-anchor="end">LP 01</text></g>
+<rect width="500" height="500" opacity=".35" filter="url(#grain)" style="mix-blend-mode:soft-light"/>
+</svg>

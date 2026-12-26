@@ -46,6 +46,13 @@ export default function Board({go,logout,authNeeded}:Props) {
       </nav>
       <main className="dashboard">
         <div className="section-heading"><h1 className="dot-heading">工作台</h1><time>{date}</time></div>
+        <nav aria-label="内容管理" className="studio-more">
+          <a href="/studio/community/">发碎片</a>
+          <a href="/studio/community/#comments">评论管理</a>
+          <a href="/studio/community/#media">媒体库</a>
+          <a href="/studio/post/">邮局举报</a>
+          <a href="/listen/?manage=1">管理歌单</a>
+        </nav>
         {error && <div className="service-note" role="alert">{error} <button onClick={reload}>重试</button></div>}
         {!items?<Empty message={error?'暂时读不到草稿':'正在读取草稿…'}/>:<div className="board-grid">
           <div className="resume-card">

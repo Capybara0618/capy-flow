@@ -2,6 +2,22 @@ import {useEffect, useRef, useState} from 'react'
 import {categories, storyPath, type SearchItem} from './model'
 import {Icon, Modal} from './ui'
 import {toggle} from '../theme'
+import {useRouter} from 'next/router'
+import {type Moment, type Track,momentPath} from '../social/model'
+
+type Other={kind:string;title:string;detail:string;path:string}
+async function extra(signal:AbortSignal) {
+  async function read<T>(name:string):Promise<T[]> {
+    const r=await fetch('/api/public/'+name,{cache:'no-store',signal})
+    if(!r.ok) throw Error()
+    return r.json()
+  }
+  const [moments,tracks]=await Promise.all([read<Moment>('moments'),read<Track>('tracks')])
+  return [
+    ...moments.map(m=>({kind:'碎片',title:m.body||'图文碎片',detail:m.publishedAt.slice(0,10),path:momentPath(m.id)})),
+    ...tracks.map(t=>({kind:'听歌房',title:t.title,detail:t.artist,path:'/listen/?track='+encodeURIComponent(t.id)}))
+  ]
+}
 
 const key = 'capy.writing.recent.v1'
 let memory: string[] = []
@@ -35,6 +51,10 @@ function Mark({text,term}:{text:string,term:string}) {
 }
 
 export default function Search({close}:{close:()=>void}) {
+  const router=useRouter()
+  const [loaded,setLoaded]=useState(false)
+  const [other,setOther]=useState<Other[]>([])
+  const [partial,setPartial]=useState(false)
   const [recent,setRecent] = useState<string[]>([])
   const [items,setItems] = useState<SearchItem[]|null>(null)
   const [failed,setFailed] = useState(false)
@@ -47,6 +67,10 @@ export default function Search({close}:{close:()=>void}) {
   useEffect(()=>{
     const controller = new AbortController()
     setFailed(false)
+    setPartial(false)
+    setLoaded(false)
+    extra(controller.signal).then(data=>{if(!controller.signal.aborted)setOther(data)})
+      .catch(()=>{if(!controller.signal.aborted)setPartial(true)}).finally(()=>{if(!controller.signal.aborted)setLoaded(true)})
     fetch('/reading/search.json',{signal:controller.signal, cache:'no-store'})
       .then(res=>{if(!res.ok) throw Error(); return res.json()})
       .then(data=>{
@@ -61,7 +85,12 @@ export default function Search({close}:{close:()=>void}) {
   const term = fold(trimmed)
   const articles = items || []
   const hits = term ? articles.map(x=>match(x,term)).filter(x=>x.score>0).sort((a,b)=>b.score-a.score) : []
+  const more=term ? other.filter(x=>fold(x.kind+' '+x.title+' '+x.detail).includes(term)) : []
   const commands = [
+    {name:'水豚邮局',icon:'file',alias:'寄信 明信片 回信',path:'/post/',enabled:true},
+    {name:'实验室',icon:'file',alias:'作品 互动',path:'/lab/',enabled:true},
+    {name:'浏览碎片',icon:'file',alias:'生活 图片',path:'/moments/',enabled:true},
+    {name:'听歌房',icon:'file',alias:'播放器 音乐 歌单',path:'/listen/',enabled:true},
     {name:'随机读一篇文章',icon:'shuffle',alias:'随便 看看',enabled:articles.length>0},
     {name:'切换主题',icon:'sun',alias:'外观 昼夜 浅色 深色 夜间',enabled:true},
     {name:'全部写作',icon:'file',alias:'文章 列表 分类',enabled:true},
@@ -69,7 +98,7 @@ export default function Search({close}:{close:()=>void}) {
     {name:'返回首页',icon:'home',alias:'椰猪之家',enabled:true}
   ] as const
   const actions = commands.filter(a=>a.enabled && fold(a.name+' '+a.alias).includes(term))
-  const count = hits.length+actions.length
+  const count = hits.length+more.length+actions.length
   const selected = count ? Math.min(active,count-1) : -1
   const choose = (number:number)=>{
     if (number<0 || number>=count) return
@@ -77,17 +106,24 @@ export default function Search({close}:{close:()=>void}) {
     if (hit) {
       if (trimmed) saveRecent([trimmed,...recent.filter(q=>fold(q)!==term)].slice(0,3))
       close()
-      location.assign(storyPath(hit.item.slug))
+      void router.push(storyPath(hit.item.slug))
       return
     }
-    const action = actions[number-hits.length]
     close()
+    const entry=more[number-hits.length]
+    if(entry) {
+      if(trimmed) saveRecent([trimmed,...recent.filter(q=>fold(q)!==term)].slice(0,3))
+      void router.push(entry.path)
+      return
+    }
+    const action = actions[number-hits.length-more.length]
+    if ('path' in action) {void router.push(action.path);return}
     switch (action.icon) {
-      case 'shuffle': location.assign(storyPath(articles[Math.floor(Math.random()*articles.length)].slug)); break
+      case 'shuffle': void router.push(storyPath(articles[Math.floor(Math.random()*articles.length)].slug)); break
       case 'sun': toggle();break
-      case 'file': location.assign('/writing/');break
+      case 'file': void router.push('/writing/');break
       case 'external': window.open('https://github.com/Capybara0618','_blank','noopener,noreferrer');break
-      case 'home': location.assign('/');break
+      case 'home': void router.push('/');break
     }
   }
   const change = (value:string)=>{
@@ -102,12 +138,12 @@ export default function Search({close}:{close:()=>void}) {
       if (e.pointerType==='mouse' && (e.movementX||e.movementY)) setActive(index)
     }
   })
-  return <Modal name="search-panel" label="搜索写作" close={close}>
+  return <Modal name="search-panel" label="全站搜索" close={close}>
     <div className="search-form">
       <Icon name="search"/>
-      <input ref={input} data-first role="combobox" aria-label="搜索文章或操作" aria-autocomplete="list"
+      <input ref={input} data-first role="combobox" aria-label="搜索文章、碎片、歌曲或操作" aria-autocomplete="list"
         aria-expanded="true" aria-controls="results" aria-activedescendant={selected>=0?'choice-'+selected:undefined}
-        placeholder="搜索文章或操作" maxLength={64} value={query} autoComplete="off" enterKeyHint="search"
+        placeholder="搜索文章、碎片、歌曲或操作" maxLength={64} value={query} autoComplete="off" enterKeyHint="search"
         onChange={e=>change(e.target.value)} onCompositionStart={()=>composing.current=true}
         onCompositionEnd={()=>composing.current=false}
         onKeyDown={e=>{
@@ -129,6 +165,7 @@ export default function Search({close}:{close:()=>void}) {
         </div>
         <div className="recent-terms">{recent.map(r=><button key={r} onClick={()=>change(r)}>{r}</button>)}</div>
       </div>}
+      {partial && <div className="lookup-failed" role="alert">碎片或歌曲暂时无法加载。<button onClick={()=>setAttempt(n=>n+1)}>重试</button></div>}
       {failed && <div className="lookup-failed" role="alert">暂时无法加载文章。<button onClick={()=>{setAttempt(n=>n+1);input.current?.focus()}}>重新加载</button></div>}
       {!failed && !items && <div className="search-label" role="status">正在读取文章…</div>}
       {hits.length>0 && <section role="group" aria-label="内容">
@@ -142,7 +179,15 @@ export default function Search({close}:{close:()=>void}) {
             <span className="hit-kind"><Mark text={categories[item.category]} term={term}/></span>
           </button>)}
       </section>}
-      {items && !count && <div className="no-results" role="status">
+      {more.length>0 && <section role="group" aria-label="碎片和歌曲">
+        <div className="search-label">碎片和歌曲　{more.length}</div>
+        {more.map((entry,i)=><button key={entry.path} {...options(i+hits.length)}>
+          <Icon name="file"/>
+          <span className="hit-content"><strong><Mark text={entry.title} term={term}/></strong><small>{entry.detail}</small></span>
+          <span className="hit-kind">{entry.kind}</span>
+        </button>)}
+      </section>}
+      {items && loaded && !count && !partial && <div className="no-results" role="status">
         <div className="sleeping" aria-hidden="true"/>
         <strong>没找到「{trimmed}」</strong>
         <p>换个词试试，或从分类里找找。</p>
@@ -151,7 +196,7 @@ export default function Search({close}:{close:()=>void}) {
       {actions.length>0 && <section role="group" aria-label="操作">
         <div className="search-label">{term?'操作　'+actions.length:'常用操作'}</div>
         {actions.map((a,i)=>
-          <button key={a.name} {...options(i+hits.length)}>
+          <button key={a.name} {...options(i+hits.length+more.length)}>
             <Icon name={a.icon}/><strong><Mark text={a.name} term={term}/></strong>
             {a.icon==='external' && <span className="sr">（在新标签页打开）</span>}
           </button>

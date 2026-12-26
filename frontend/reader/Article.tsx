@@ -4,6 +4,7 @@ import {origin} from './return'
 import {Close, Icon, Meta, Modal, Title} from './ui'
 import useReading from './useReading'
 import {parseArticle} from './markdown'
+import Comments from '../social/Comments'
 
 export type StoryView = {story:Summary;body:string;tags:string;newer:Summary|null;older:Summary|null}
 
@@ -121,6 +122,10 @@ export default function Article({story,body,tags,newer,older,preview=false}:Stor
       {newer && <a href={storyPath(newer.slug)+route.suffix}><small>较新一篇</small><Title text={newer.title}/></a>}
       {older && <a href={storyPath(older.slug)+route.suffix} className="older"><small>较早一篇</small><Title text={older.title}/></a>}
     </nav>}
+    {!preview && <Comments key={story.slug} subject={story.slug} prompt={{
+      tech:'你试过哪些办法？',project:'你会怎样做这个项目？',essay:'有没有让你想起一件小事？',
+      review:'这首歌里，你最喜欢哪一段？'
+    }[story.category]}/>}
     <div className="reading-end">
       {preview?<span>预览结束</span>:<a href={route.back}>返回写作列表</a>}
       <span>黄金椰猪</span>

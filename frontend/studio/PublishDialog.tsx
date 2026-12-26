@@ -55,13 +55,13 @@ export default function PublishDialog({entry:a,pending,close,confirm,busy,error,
       {explain[op] && <p>{explain[op]}</p>}
       {timed && <label>发布时间（北京时间）<input type="datetime-local" value={time} required
         onChange={e=>{setTime(e.target.value);setWarning('')}}/></label>}
-      {op==='schedule' && <p>锁定第 {a.draftNo} 版。之后的改动会留在草稿箱。到点时若本机服务已关闭，将在下次启动后补发。</p>}
+      {op==='schedule' && <p>锁定第 {a.draftNo} 版。之后的改动会留在草稿箱。到点时若服务已关闭，将在下次启动后补发。</p>}
       {op==='cancel' && a.publishAt && <p>原定于 {dateTime(a.publishAt)} 发布。</p>}
       {publishing && <label className="check"><input type="checkbox" checked={pin}
         onChange={e=>setPin(e.target.checked)}/>在首页置顶</label>}
       {pin && previous && previous.id!==a.id && (publishing||op==='pin') &&
         <p>将替换当前置顶的《{previous.publicTitle}》。</p>}
-      {publishing && <p className="local-tip">仅在本机发布，不会上传公网。</p>}
+      {publishing && <p className="local-tip">{process.env.NEXT_PUBLIC_SITE_URL ? "确认后将发布到椰猪之家，所有访客可读。" : "只在预览环境发布，不会上传公网。"}</p>}
       {(warning||error) && <p className="warning" role="alert">{warning||error}</p>}
       <div className="actions end"><button type="button" className="pill" onClick={close} disabled={busy}>返回</button>
         <button disabled={busy} className={'pill '+(op==='withdraw'||op==='trash'?'danger':'primary')}>

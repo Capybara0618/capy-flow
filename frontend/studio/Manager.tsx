@@ -108,7 +108,7 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
       setQuery('')
       setRows(await api.all())
       go({view:tabOf(next),id:next.id},true)
-      setNotice(({publish:'已发布到本机写作页',schedule:'已锁定第 '+next.scheduledNo+' 版',
+      setNotice(({publish:'已发布到写作页',schedule:'已锁定第 '+next.scheduledNo+' 版',
         cancel:'已取消定时安排',reschedule:'已更改发布时间',withdraw:'已撤回，文章保存在草稿箱',
         restore:'已恢复为第 '+next.draftNo+' 版',undelete:'已恢复到草稿箱',trash:'已移入回收站',
         pin:next.pinned?'已置顶到首页':'已取消置顶'})[cmd.action])
@@ -163,7 +163,7 @@ export default function Manager({route,go,logout,authNeeded}:Props) {
           </Empty>:<>
             {cover && <img src={cover} className="cover" alt="文章首图"/>}
             <div className="entry-meta"><span>{categories[a.category]}　/　第 {a.draftNo} 版</span>
-              <span className="condition live">{isTrash?'已移入回收站':'已保存 · 本机'}</span></div>
+              <span className="condition live">{isTrash?'已移入回收站':'已保存'}</span></div>
             <h2>{titleOf(a)}</h2>
             {a.publishAt && <p className="schedule-note"><Mark name="clock"/>
               <span>第 {a.scheduledNo} 版将于 {dateTime(a.publishAt)}（北京时间）发布。

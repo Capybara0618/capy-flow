@@ -3,4 +3,5 @@
 *.svg text eol=lf -diff
 *.webp binary
 *.jpg binary
+*.mp3 binary
 *.cmd text eol=crlf

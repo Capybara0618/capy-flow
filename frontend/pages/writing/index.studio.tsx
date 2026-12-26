@@ -72,7 +72,7 @@ export default function Writing({entries,unavailable}: {entries:Summary[],unavai
     </section>)}
     {!rows.length && <p className="empty-archive">{unavailable?'暂时连不上文章服务，请稍后刷新。':filter==='all'?'第一篇文章还在路上。':'这个分类还没有文章。'}</p>}
     <div className="archive-bottom">
-      <span role="status">{categories[filter]} · {rows.length} 篇<span className="local-note">　仅本机可见</span></span>
+      <span role="status">{categories[filter]} · {rows.length} 篇{!process.env.NEXT_PUBLIC_SITE_URL && <span className="local-note">　仅预览可见</span>}</span>
       <button onClick={()=>{scrollTo(0,0);document.querySelector<HTMLElement>('.filters [aria-pressed="true"]')?.focus({preventScroll:true})}}>回到顶部</button>
     </div>
   </main>

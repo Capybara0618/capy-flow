@@ -48,7 +48,7 @@ export function Top({home,children}:{home?:()=>void;children?:ReactNode}) {
   return <div className="studio-top">
     <button type="button" className="wordmark" onClick={home||(()=>location.assign('/studio/'))} aria-label="Capy Studio 工作台">
       <span aria-hidden="true"/>Capy Studio</button>
-    <div className="top-right">{children}<span className="local-flag">仅本机可见</span><ThemeButton/></div>
+    <div className="top-right">{children}<span className="local-flag">{process.env.NEXT_PUBLIC_SITE_URL ? "正式站" : "预览环境"}</span><ThemeButton/></div>
   </div>
 }
 export function Sheet({label,children,close,wide=false}:{label:string;children:ReactNode;close:()=>void;wide?:boolean}) {
@@ -86,7 +86,7 @@ export function SignIn({info,done,compact=false}:{info:Session;done:(s:Session)=
   }}>
     {!compact && <><h1 className="dot-heading">作者登录</h1><p>仅限黄金椰猪本人使用。</p></>}
     {fallback?<div className="auth-fields">
-      <label>本机登录码<input name="password" type="password" value={code} onChange={e=>setCode(e.target.value)}
+      <label>{process.env.NEXT_PUBLIC_SITE_URL ? "备用登录码" : "本机登录码"}<input name="password" type="password" value={code} onChange={e=>setCode(e.target.value)}
         autoComplete="current-password" placeholder="输入作者登录码" autoCapitalize="off" required/></label>
       <button className="pill primary" disabled={busy}><Mark name="key"/>{busy?'正在登录…':'进入工作台'}</button>
       {info.githubEnabled && !compact && <button type="button" className="pill" onClick={()=>setFallback(false)}>使用 GitHub 登录</button>}
@@ -95,7 +95,7 @@ export function SignIn({info,done,compact=false}:{info:Session;done:(s:Session)=
       <button type="button" className="pill" onClick={()=>setFallback(true)}>使用备用方式</button>
     </div>}
     {error && <p role="alert" className="warning">{error}</p>}
-    {!info.githubEnabled && !compact && <small>登录码保存在本机的「作者登录码.txt」中</small>}
+    {!process.env.NEXT_PUBLIC_SITE_URL && !info.githubEnabled && !compact && <small>登录码保存在本机的「作者登录码.txt」中</small>}
   </form>
 }
 export function Empty({message,children}:{message:string;children?:ReactNode}) {

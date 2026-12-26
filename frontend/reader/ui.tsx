@@ -1,4 +1,5 @@
 import Head from 'next/head'
+import {useRouter} from 'next/router'
 import {useEffect, useRef} from 'react'
 import type {ReactNode} from 'react'
 
@@ -23,10 +24,20 @@ export function Icon({name}: {name: keyof typeof shapes}) {
 }
 
 export function Meta({title,description}: {title: string, description: string}) {
+  const {asPath}=useRouter()
+  const path=asPath.split(/[?#]/)[0]
+  const site=process.env.NEXT_PUBLIC_SITE_URL
+  const publicPage=site && !/^\/(studio|post\/(open|inbox))(\/|$)/.test(path)
   return <Head>
     <title>{title + ' · 椰猪之家'}</title>
     <meta name="description" content={description} />
-    <meta name="robots" content="noindex" />
+    {publicPage ? <>
+      <link rel="canonical" href={site+path}/>
+      <meta property="og:url" content={site+path}/>
+      <meta property="og:description" content={description}/>
+      <meta property="og:title" content={title+' · 椰猪之家'}/>
+      <meta property="og:image" content={site+'/share.jpg'}/>
+    </> : <meta name="robots" content="noindex" />}
     <link rel="alternate" type="application/rss+xml" title="椰猪之家 · 写作" href="/reading/feed.xml" />
   </Head>
 }

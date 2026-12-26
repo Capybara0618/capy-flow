@@ -1,11 +1,19 @@
 import {useEffect, useState, type ReactNode} from 'react'
+import Link from 'next/link'
+import {useRouter} from 'next/router'
 import {toggle} from '../theme'
 import {Close, Icon, Modal} from './ui'
 import Search from './Search'
 
+const routes = [
+  ['/writing','写作'], ['/lab','实验室'], ['/moments','碎片'], ['/listen','听歌房'], ['/me','我']
+] as const
+
 export function Navigation({pathname,children}: {pathname:string,children:ReactNode}) {
   const [panel, show] = useState<'search'|'menu'|null>(null)
-  const writing = pathname.startsWith('/writing')
+  const [pet,select]=useState(0)
+  const router=useRouter()
+  useEffect(()=>show(null),[router.asPath])
   useEffect(()=>{
     const open = (event: KeyboardEvent)=>{
       if (event.isComposing || event.altKey || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return
@@ -17,33 +25,32 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
     return ()=>document.removeEventListener('keydown',open)
   },[])
   const close = ()=>show(null)
-  const links = <>
-    <a href="/writing/" aria-current={writing ? 'page':undefined}>写作</a>
-    <a href="/me/" aria-current={pathname === '/me' ? 'page':undefined}>我</a>
-  </>
+  const links = routes.map(([path,name],i)=>
+    <Link key={path} href={path+'/'} prefetch={false} onClick={close}
+      onMouseEnter={()=>select(i)} onFocus={()=>select(i)}
+      aria-current={pathname.startsWith(path)||(path==='/lab'&&pathname.startsWith('/post'))?'page':undefined}>
+      <span className={'nav-character role-'+i} aria-hidden="true"/>{name}
+    </Link>)
   return <>
     <nav className="reader-nav" aria-label="栏目">{links}</nav>
     <div className="reader-tools requires-js">
       {children}
-      <button aria-label="搜索写作" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={()=>show('search')}><Icon name="search"/></button>
+      <button aria-label="全站搜索" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={()=>show('search')}><Icon name="search"/></button>
       <button aria-label="探索菜单" aria-haspopup="dialog" onClick={()=>show('menu')}><Icon name="menu"/></button>
     </div>
     {panel === 'search' && <Search close={close}/>}
     {panel === 'menu' && <Modal name="explore" label="探索菜单" close={close}>
       <div className="menu-head">
-        <a className="brand" href="/" aria-label="椰猪之家，回到首页"/>
+        <Link href="/" className="brand" aria-label="椰猪之家，回到首页" onClick={close}/>
         <Close onClick={close}/>
       </div>
       <div className="menu-body">
-        <nav aria-label="页面">
-          <a href="/" aria-current={pathname==='/'?'page':undefined}>首页</a>
-          {links}
-        </nav>
-        <div className="menu-pet" aria-hidden="true"/>
+        <nav aria-label="页面">{links}</nav>
+        <div className={'menu-pet role-'+pet} aria-hidden="true"/>
       </div>
       <div className="menu-foot">
         <button onClick={toggle}><Icon name="sun"/>切换昼夜</button>
-        <button onClick={()=>show('search')}><Icon name="search"/>搜索写作</button>
+        <button onClick={()=>show('search')}><Icon name="search"/>全站搜索</button>
       </div>
     </Modal>}
   </>

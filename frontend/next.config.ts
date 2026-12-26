@@ -14,8 +14,9 @@ if (filing && (origin !== 'https://capyflow.cn' || !/^浙ICP备[0-9]+号-[1-9][0
 
 // These entry points never share a route manifest or a build directory.
 const studio = process.env.CAPY_STUDIO === '1'
-if (studio && (origin || filing)) {
-  throw new Error('本机写作环境不能包含正式域名或备案信息。')
+const live = process.env.CAPY_DEPLOY === 'live'
+if (studio && (live ? origin !== 'https://capyflow.cn' || !filing : !!(origin || filing))) {
+  throw new Error('全栈正式版需配套域名与备案号，预览和本机版禁止混用。')
 }
 
 const config: NextConfig = {
