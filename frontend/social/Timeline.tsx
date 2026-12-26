@@ -57,7 +57,7 @@ function Entry({entry,chosen,track,liked,toggle}:{entry:Moment;chosen:boolean;tr
       {text.length>0&&<p>{text.slice(0,180).join('')}{text.length>180&&(more?
         <span className="cf-continuation">{text.slice(180).join('')}</span>:'…')}</p>}
       {text.length>180 && <button className="cf-muted" aria-expanded={more} onClick={()=>expand(!more)}>{more?'收起':'展开全文'}</button>}
-      <Photos ids={entry.media}/>
+      <Photos ids={entry.media} descriptions={entry.descriptions}/>
       {track&&<a className="cf-track" href={'/listen/?track='+encodeURIComponent(track.id)}>
         <b aria-hidden="true">♫</b><span>{track.title} · {track.artist}</span></a>}
       <div className="cf-row cf-actions">

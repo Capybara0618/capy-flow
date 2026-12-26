@@ -19,11 +19,16 @@ class ListeningApi {
 
     ListeningApi(JdbcTemplate db) { this.db = db; }
 
+    static final String PUBLIC_TRACK = """
+        SELECT id,title,artist,album,note,url,local_audio FROM listening_tracks WHERE NOT removed
+        """;
+    static final org.springframework.jdbc.core.RowMapper<Track> TRACK = (r,n) ->
+        new Track(r.getString("id"), r.getString("title"), r.getString("artist"),
+            r.getString("album"), r.getString("note"), r.getString("url"), r.getBoolean("local_audio"));
+
     @GetMapping("/api/public/tracks")
     List<Track> tracks() {
-        return db.query("SELECT * FROM listening_tracks WHERE NOT removed ORDER BY edited_at DESC, id DESC",
-            (r,n) -> new Track(r.getString("id"), r.getString("title"), r.getString("artist"),
-                r.getString("album"), r.getString("note"), r.getString("url"), r.getBoolean("local_audio")));
+        return db.query(PUBLIC_TRACK + " ORDER BY edited_at DESC, id DESC", TRACK);
     }
 
     @GetMapping("/api/public/tapes")

@@ -2,7 +2,7 @@ import {memo,useEffect,useRef,useState,type CSSProperties,type PointerEvent} fro
 import {Modal,Close} from '../reader/ui'
 import {mediaPath} from './model'
 
-export default memo(function Photos({ids}:{ids:string[]}) {
+export default memo(function Photos({ids,descriptions}:{ids:string[];descriptions?:Record<string,string>}) {
   const [index,open]=useState<number|null>(null)
   const [direction,point]=useState(0)
   const [missing,fail]=useState(false)
@@ -67,10 +67,12 @@ export default memo(function Photos({ids}:{ids:string[]}) {
     return ()=>window.removeEventListener('keydown',key)
   },[index,ids.length])
   if(!ids.length)return null
+  const alt=(i:number)=>descriptions?.[ids[i]]?.trim()||'碎片配图 '+(i+1)
   return <>
     <div ref={source} className={'cf-photos'+(ids.length===1?' single':'')}>
-      {ids.map((id,i)=><button type="button" key={id} aria-label={'查看第 '+(i+1)+' 张照片'} onClick={()=>choose(i)}>
-        <img loading="lazy" decoding="async" src={mediaPath(id)} alt={'碎片配图 '+(i+1)}/>
+      {ids.map((id,i)=><button type="button" key={id} aria-label={'查看第 '+(i+1)+' 张照片'}
+        aria-description={descriptions?.[id]?.trim()||undefined} onClick={()=>choose(i)}>
+        <img loading="lazy" decoding="async" src={mediaPath(id)} alt={alt(i)}/>
       </button>)}
     </div>
     {index!==null && <Modal name="cf-photo" label="浏览照片" close={close}>
@@ -84,13 +86,14 @@ export default memo(function Photos({ids}:{ids:string[]}) {
         }}
         onPointerMove={drag} onPointerUp={release} onPointerCancel={reset} onLostPointerCapture={reset}>
         {missing?<p role="status">这张照片暂时无法加载。</p>:
-          <img src={mediaPath(ids[index])} alt={'碎片配图 '+(index+1)} draggable={false} decoding="async"
+          <img src={mediaPath(ids[index])} alt={alt(index)} draggable={false} decoding="async"
             className={loading?'cf-loading':direction>0?'cf-next':direction<0?'cf-prev':'cf-zoom'}
             onLoad={()=>load(false)} onError={()=>{load(false);fail(true)}}/>}
       </div>
       {ids.length>1&&<div className="cf-row">
         <button onClick={()=>move(-1)}>上一张</button>
         <span aria-live="polite">{index+1} / {ids.length}
+          {descriptions?.[ids[index]]&&<span className="sr">{alt(index)}</span>}
           <span className="cf-film" aria-hidden="true"><i style={{width:100/ids.length+'%',transform:'translateX('+index*100+'%)'}}/></span>
         </span>
         <button onClick={()=>move(1)}>下一张</button>

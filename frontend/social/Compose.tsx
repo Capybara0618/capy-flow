@@ -5,7 +5,7 @@ import {Sheet} from '../studio/Controls'
 import {chinaTime,failure,mediaPath,momentPath,social,type Media,type SavedMoment,type Track} from './model'
 import Photos from './Photos'
 
-type Draft=Pick<SavedMoment,'id'|'stamp'|'body'|'home'|'songId'|'media'|'publishedAt'>
+type Draft=Pick<SavedMoment,'id'|'stamp'|'body'|'home'|'songId'|'media'|'descriptions'|'publishedAt'>
 const fresh=():Draft=>({id:'',stamp:0,body:'',home:false,songId:null,media:[],publishedAt:null})
 const endpoint='/api/owner/moments'
 export default function Compose({dirty}:{dirty:RefObject<boolean>}) {
@@ -41,6 +41,11 @@ export default function Compose({dirty}:{dirty:RefObject<boolean>}) {
     media.splice(to,0,...media.splice(from,1))
     patch({media})
   }
+  function remove(id:string){
+    const descriptions={...draft.descriptions}
+    delete descriptions[id]
+    patch({media:draft.media.filter(k=>k!==id),descriptions})
+  }
   async function upload(files:File[]){
     if(!files.length||busy)return
     if(files.length+draft.media.length>9){setNotice('一条碎片最多选 9 张照片。');return}
@@ -66,7 +71,8 @@ export default function Compose({dirty}:{dirty:RefObject<boolean>}) {
     try{
       const id=item.id||crypto.randomUUID()
       if(!item.id)setDraft(d=>({...d,id}))
-      await social(endpoint+'/'+id,{action,stamp:item.stamp,body:item.body,media:item.media,home:item.home,songId:item.songId})
+      await social(endpoint+'/'+id,{action,stamp:item.stamp,body:item.body,media:item.media,
+        descriptions:item.descriptions,home:item.home,songId:item.songId})
       if(action!=='withdraw'||item.id===draft.id){
         setDraft(fresh());setFailed([]);dirty.current=false
       }
@@ -84,13 +90,19 @@ export default function Compose({dirty}:{dirty:RefObject<boolean>}) {
     <textarea aria-label="碎片正文" ref={field} value={draft.body} rows={5} maxLength={3000} disabled={busy}
       onChange={e=>patch({body:e.target.value})} placeholder="写几句话，或选一张照片…"/>
     <div className="cf-row"><small>{draft.body.length} / 3000</small><small>{draft.media.length} / 9 张</small></div>
-    <div className="cf-queue">{draft.media.map((id,i)=>
+    {!!draft.media.length&&<small>图片描述供屏幕阅读器朗读，发表后公开。每张可选填 160 字。</small>}
+    <div className="cf-queue cf-edit-photos">{draft.media.map((id,i)=>
       <div key={id}>
-        <Photos ids={[id]}/>
+        <Photos ids={[id]} descriptions={draft.descriptions}/>
+        <label className="cf-alt">第 {i+1} 张图片描述
+          <input type="text" placeholder="画面里有什么？" disabled={busy} value={draft.descriptions?.[id]||''}
+            onChange={event=>patch({descriptions:{...draft.descriptions,
+              [id]:Array.from(event.target.value).slice(0,160).join('')}})}/>
+        </label>
         <div className="cf-row">
           <button aria-label={'第 '+(i+1)+' 张往前移'} disabled={busy||i===0} onClick={()=>move(i,i-1)}>←</button>
           <button aria-label={'第 '+(i+1)+' 张往后移'} disabled={busy||i===draft.media.length-1} onClick={()=>move(i,i+1)}>→</button>
-          <button aria-label={'移除第 '+(i+1)+' 张'} disabled={busy} onClick={()=>patch({media:draft.media.filter(k=>k!==id)})}>移除</button>
+          <button aria-label={'移除第 '+(i+1)+' 张'} disabled={busy} onClick={()=>remove(id)}>移除</button>
         </div>
       </div>)}</div>
     {!!failed.length&&<div className="cf-row">
@@ -128,7 +140,9 @@ export default function Compose({dirty}:{dirty:RefObject<boolean>}) {
     </div>
     <p role="status">{notice} {published&&<a href={momentPath(published)}>查看这条碎片 ↗</a>}</p>
     {preview&&<Sheet label="公开，所有访客可见" close={()=>{if(!busy)setPreview(false)}}>
-      <p className="cf-body">{draft.body}</p><Photos ids={draft.media}/>
+      <p className="cf-body">{draft.body}</p><Photos ids={draft.media} descriptions={draft.descriptions}/>
+      {draft.media.map((id,i)=>draft.descriptions?.[id]?.trim()&&
+        <p className="cf-alt-preview" key={id}>第 {i+1} 张　{draft.descriptions[id].trim()}</p>)}
       {track&&<p>♫ {track.title} · {track.artist}</p>}
       <p>{draft.home?'参与首页展示，首张照片作为封面。':'仅展示在碎片栏目和分享链接中。'}</p>
       <div className="cf-row">

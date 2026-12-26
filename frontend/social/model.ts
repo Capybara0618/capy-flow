@@ -1,5 +1,6 @@
 export type Moment = {
   id:string;body:string;media:string[];publishedAt:string;home:boolean;songId:string|null;likes:number;comments:number
+  descriptions?:Record<string,string>
 }
 export type SavedMoment = Omit<Moment,'publishedAt'> & {publishedAt:string|null;stamp:number}
 export type Track = {id:string;title:string;artist:string}

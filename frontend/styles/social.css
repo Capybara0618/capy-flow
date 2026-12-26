@@ -92,6 +92,11 @@
 .cf-queue .cf-row button {min-width:42px}
 .cf-queue .cf-photos {margin:0}
 .cf-queue .cf-photos.single img,.cf-queue img {border-radius:12px;object-fit:cover;aspect-ratio:1;width:100%}
+.cf-queue.cf-edit-photos {grid-template-columns:repeat(auto-fill,minmax(min(100%,212px),1fr));margin-top:10px}
+.cf-edit-photos>div {min-width:0}
+.cf-admin .cf-alt {margin:9px 0 0;font-size:14px;color:var(--sub)}
+.cf-admin .cf-alt input {margin-top:4px;padding:8px 11px}
+.cf-alt-preview {color:var(--sub);margin-top:8px;overflow-wrap:anywhere}
 .cf-record {display:flex;gap:18px;align-items:center;justify-content:space-between;padding:15px 0}
 .cf-record .cf-row {flex-shrink:0;margin:0}
 .cf-media {display:grid;grid-template-columns:min(32%,132px) minmax(0,1fr);gap:18px;align-items:start;padding:20px 0}
