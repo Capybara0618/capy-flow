@@ -1,0 +1,111 @@
+/* Header and section progress. Keep the article's own reading meter. */
+:root {--ease-paper:cubic-bezier(.2,.74,.22,1);--mast:78px}
+html:has(.reader-nav) {scroll-padding-top:calc(var(--mast) + 10px)}
+header:has(.reader-nav) {position:sticky;top:-14px;z-index:7}
+header:has(.reader-nav)::before {
+  content:"";position:absolute;inset:0 min(0px,(100% - 100vw)/2 + 9px);pointer-events:none;z-index:-1;
+  opacity:0;background:var(--bg);background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(16px);
+  border-bottom:1px solid var(--line);
+}
+header[data-scrolled]:has(.reader-nav)::before {opacity:1}
+.journey {position:absolute;inset:auto 0 0;height:3px;background:var(--gold);transform-origin:left;transform:scaleX(0)}
+body:has(.reading) .journey {display:none}
+.cf-layout>nav,.rail>div {top:calc(var(--mast) + 14px);max-height:calc(100dvh - var(--mast) - 28px)}
+@media(max-width:1250px){.crumbs {top:var(--mast)}}
+.reader-nav a {position:relative}
+.reader-nav a::after {height:4px;bottom:1px;background:var(--gold);transform:scaleX(0)}
+.reader-nav a:is([aria-current],:hover,:focus-visible)::after {transform:scaleX(1)}
+@media(min-width:761px){
+  .home .stage {width:min(100%,max(84%,(100svh - 235px) * 2.66));margin-inline:auto}
+}
+@media(max-width:760px){
+  :root {--mast:62px}
+  header:has(.reader-nav) {top:-8px}
+  .home .hello {margin-top:13px}
+}
+.page-ribbon {position:fixed;inset:0 0 auto;height:3px;z-index:10;pointer-events:none;overflow:hidden}
+.page-ribbon[data-loading] i {display:block;width:100%;height:100%;background:var(--gold)}
+@media (prefers-reduced-motion:no-preference) {
+  /* Moving from a title into a section leaves navigation, reading position and audio intact. */
+  .page-ribbon[data-loading] i {animation:cue-route 1.1s ease-in-out infinite}
+  [data-arrival] :is(.archive-lead,.post-lead,.cf-heading,.crumbs,.listen-heading h1),
+  [data-arrival]>.words,[data-arrival].about h1 {animation:paper-rise 390ms var(--ease-paper) backwards}
+  [data-arrival] :is(.post-feature,.listen-scene,.year-list,.story-wrap h1,.cf-layout,.portrait),
+  [data-arrival].about dl {animation:paper-rise 510ms 45ms var(--ease-paper) backwards}
+  [data-arrival].home .split::before {animation:word-slide .49s var(--ease-paper) backwards}
+  [data-arrival].home .split::after {animation:word-slide .49s var(--ease-paper) backwards;--from-x:7%}
+  .reader-modal[open]:not(#post-compose,#post-confirm) {animation:paper-rise .32s var(--ease-paper) backwards}
+  .reader-modal[open]::backdrop {animation:ink-in .23s ease-out}
+  #explore[open] {animation:menu-reveal .4s var(--ease-paper) backwards}
+  .menu-body nav a {animation:paper-rise .46s calc(var(--order,0) * 40ms) var(--ease-paper) backwards;transition:translate .28s var(--ease-paper)}
+  .menu-body nav a:nth-child(2) {--order:1}
+  .menu-body nav a:nth-child(3) {--order:2}
+  .menu-body nav a:nth-child(4) {--order:3}
+  .menu-body nav a:nth-child(5) {--order:4}
+  .menu-body nav a:is(:hover,:focus-visible) {translate:10px}
+  .menu-pet {animation:pet-hello .38s var(--ease-paper)}
+  .reader-tools button,.reader-tools .glyph,.brand,.filters button,.headline,.front-cover svg,.front-link,.mail-choices .post-solid,.nap {
+    transition:scale .23s var(--ease-paper),translate .3s var(--ease-paper),background-color .21s,color .21s;
+  }
+  header:has(.reader-nav)::before {transition:opacity .22s}
+  .reader-nav {position:relative}
+  .reader-nav[style] a::after {display:none}
+  .reader-nav::after {
+    pointer-events:none;content:"";position:absolute;bottom:1px;left:0;height:4px;border-radius:3px;background:var(--gold);
+    width:var(--stroke,0px);translate:var(--start,0px);transition:translate .42s var(--ease-paper),width .32s var(--ease-paper);
+  }
+  .reader-tools button:is(:hover,:focus-visible) .glyph {scale:1.1}
+  #theme:hover svg {rotate:30deg}
+  #theme svg {transition:rotate .42s var(--ease-paper)}
+  :is(.brand,.reader-tools button,.filters button,.front-link,.mail-choices .post-solid,.nap,.front-album):active {scale:.94}
+  .story-row:is(:hover,:focus-visible) .headline {translate:6px}
+  .filters button[aria-pressed=true]::after,.post-poses button[aria-pressed=true]::after {animation:rule-open .32s var(--ease-paper)}
+  .story-row {animation:paper-rise .36s var(--ease-paper) backwards}
+  /* Scroll-scrubbed illustrations. The defaults outside this query are the final, usable poses. */
+  .home .split {transform:translateY(calc(var(--drift,0) * -14%))}
+  .home .split::before {translate:calc(var(--drift,0) * -10%)}
+  .down-cue svg {animation:trail 2.2s ease-in-out infinite}
+  .front-story strong,.front-story small,.front-arrow {transition:translate .32s var(--ease-paper),opacity .24s}
+  .front-story strong span:last-child {transition:background-size .4s var(--ease-paper)}
+  .front-story:is(:hover,:focus-visible) strong {translate:6px}
+  .front-story:is(:hover,:focus-visible) small {translate:-38px}
+  .front-arrow {translate:-10px 6px}
+  .front-story:is(:hover,:focus-visible) .front-arrow {translate:0 0;opacity:1}
+  .discover>section::before,.front-end::before {transform:scaleX(min(1,.16 + var(--turn,1) * 3))}
+  [data-entered] .front-story {animation:paper-rise .46s var(--delay,0ms) var(--ease-paper) backwards}
+  .front-story:nth-child(3) {--delay:65ms}
+  .front-story:nth-child(4) {--delay:130ms}
+  .mail-stage .post-paper {
+    translate:0 calc((1 - var(--turn,1)) * 48%);
+    rotate:calc((1 - var(--turn,1)) * 12deg);
+  }
+  .mail-pocket {transform:translateY(calc(105% * var(--turn,1) * var(--turn,1)))}
+  .mail-stage:is(:focus-within,:active) .post-paper,.mail-invite:has(.mail-choices :focus) .post-paper {translate:none;rotate:none}
+  .mail-stage:is(:focus-within,:active) .mail-pocket,.mail-invite:has(.mail-choices :focus) .mail-pocket {transform:translateY(105%)}
+  .front-photo>span {translate:0 calc((1 - var(--turn,1)) * 42px);clip-path:inset(0 calc((1 - var(--turn,1)) * 16%) 0 0 round 14px)}
+  .front-photo img {transition:scale .65s var(--ease-paper)}
+  .front-photo:is(:hover,:focus-visible) img {scale:1.055}
+  .front-cover {rotate:calc((1 - var(--turn,1)) * -7deg);transition:translate .45s var(--ease-paper)}
+  /* Keep the groove reflections under the same light as the label turns. */
+  .vinyl {translate:calc((var(--turn,1) - 1) * 60%)}
+  .vinyl i {rotate:calc((var(--turn,1) - 1) * 135deg);animation:spin-vinyl 5s linear infinite paused}
+  [data-spin=true] .vinyl i {animation-play-state:running}
+  .front-album:is(:hover,:focus-visible) .front-cover {translate:-4%}
+  .front-album:is(:hover,:focus-visible) svg {scale:1.14}
+  .snore {animation:dream 3.2s ease-out infinite}
+  .nap .sleeping {animation:pet-hello .5s var(--ease-paper)}
+  .front-end p {animation:paper-rise .32s var(--ease-paper)}
+  ::view-transition-old(root),::view-transition-new(root) {animation:none;mix-blend-mode:normal}
+  ::view-transition-new(root) {animation:sunrise .57s cubic-bezier(.57,.02,.23,1) both}
+}
+@keyframes sunrise {from {clip-path:circle(0 at var(--sun-x) var(--sun-y))}to {clip-path:circle(var(--sun-size) at var(--sun-x) var(--sun-y))}}
+@keyframes cue-route {from {transform:translateX(-100%)}to {transform:translateX(100%)}}
+@keyframes word-slide {from {transform:translateX(var(--from-x,-7%));opacity:.45}}
+@keyframes paper-rise {from {translate:0 20px;opacity:.08}}
+@keyframes pet-hello {from {translate:0 10%;rotate:-4deg;opacity:.4}65% {translate:0 -3%;rotate:2deg}}
+@keyframes ink-in {from {opacity:0}}
+@keyframes rule-open {from {transform:scaleX(.2)}}
+@keyframes menu-reveal {from {clip-path:circle(0 at 95% 4%)}to {clip-path:circle(145vmax at 95% 4%)}}
+@keyframes trail {0%,50%,100% {translate:0}25% {translate:0 4px}}
+@keyframes spin-vinyl {to {transform:rotate(360deg)}}
+@keyframes dream {0% {opacity:0;translate:0 0;scale:.45}30% {opacity:1}90%,100% {opacity:0;translate:14px -24px;scale:1.12}}

@@ -10,7 +10,11 @@ function valid(value:unknown): value is Bookmark {
 }
 const bound = (n:number) => Math.min(1,Math.max(0,n))
 const top = (el:Element) => el.getBoundingClientRect().top+window.scrollY
-const readingLine = () => Math.min(136, Math.max(82, innerHeight * .16))
+// Keep the reading cursor below both sticky rows on narrow windows.
+const readingLine = () => Math.max(
+  innerWidth<=760 ? 118 : innerWidth<=1250 ? 138 : 88,
+  Math.min(152,innerHeight*.16)
+)
 const sections = () => [...document.querySelectorAll<HTMLElement>('.story-body h2')]
 
 export default function useReading(slug:string,preview:boolean) {

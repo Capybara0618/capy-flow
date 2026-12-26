@@ -2,7 +2,7 @@
 
 黄金椰猪的个人网站。可以一边听歌一边读文章，到实验室寄出一张水豚明信片，或在碎片里看照片、留言。访客免注册，作者通过 Capy Studio 管理内容。
 
-[快速运行](#快速运行) · [本机开发](docs/development.md) · [数据与接口](docs/architecture.md) · [全栈部署](deploy/full/README.md) · [版本计划](docs/design.md)
+[快速运行](#快速运行) · [本机开发](docs/development.md) · [数据与接口](docs/architecture.md) · [全栈部署](deploy/full/README.md) · [版本计划](docs/design.md) · [水豚与滚动交互](docs/interaction.md)
 
 ![椰猪之家首页，桌面与手机的浅色及深色模式](docs/images/home.webp)
 

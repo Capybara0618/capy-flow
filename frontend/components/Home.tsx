@@ -32,19 +32,19 @@ function Pat() {
   )
 }
 
-export default function Home({children}: {children?: ReactNode}) {
+export default function Home({children, mascot}: {children?: ReactNode; mascot?: ReactNode}) {
   return (
     <main className="home">
       <PageMeta path="/" description="我是黄金椰猪，欢迎来到男豚领域。这里是我的个人网站椰猪之家，Capy Flow." />
       <h1 className="words"><span className="sr">Capy Flow.</span></h1>
       <div className="stage">
         <Hero21 />
-        <Pat />
+        {mascot ?? <Pat/>}
       </div>
       <p className="hello"><span className="sr">我是黄金椰猪，欢迎来到男豚领域</span></p>
-      <Link className="intro" href="/me/" prefetch={false}>认识黄金椰猪
+      {!mascot && <Link className="intro" href="/me/" prefetch={false}>认识黄金椰猪
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7" /></svg>
-      </Link>
+      </Link>}
       {children}
     </main>
   )

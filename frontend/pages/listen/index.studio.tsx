@@ -170,6 +170,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
     </div>
     <section className="listen-scene" aria-label="沙发上的水豚听歌房" data-sky={sky} data-light={light}
       data-playing={p.playing} data-marked={hint}>
+      <div key={sky+String(light)} className="listen-air" aria-hidden="true"/>
       {(Object.keys(spots) as Spot[]).map(k=>
         <button className={'listen-hotspot ls-'+k} key={k} onClick={()=>act(k)} aria-label={spots[k]}>
           <span>{spots[k]}</span>
@@ -211,7 +212,7 @@ export default function Room({collection,reviews,unavailable}:Props) {
         {(Object.keys(tabs) as Tab[]).map(key=>
           <button key={key} aria-pressed={key===tab} onClick={()=>go(key)}>{tabs[key]}</button>)}
       </div>
-      <div className="listen-shelf">{shelf()}</div>
+      <div key={tab} className="listen-shelf">{shelf()}</div>
     </section>
     {panel==='manage' && session && <Manager catalog={catalog} csrf={session} update={update} close={close}/>}
     {panel && panel!=='manage' && <Modal name="listen-popup" label={panel==='sky'?'选择窗景':panel==='tapes'?'挑一盘磁带':'听歌随记'} close={close}>

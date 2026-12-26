@@ -55,14 +55,9 @@
 }
 .listen-shortcuts {display:none}
 .listen-inline {padding:22px 0}
-.listen-home {max-width:510px;margin:27px auto;border-block:1px solid var(--line);justify-content:space-around}
 .listen-home strong,.listen-track :is(strong,small) {display:block}
-.listen-hardware {position:absolute;z-index:2;top:69%;left:53%;transform:translate(-50%,-50%);width:max(44px,7%);height:max(44px,10%);border-radius:50%}
+.listen-hardware {position:absolute;z-index:4;top:69%;left:53%;transform:translate(-50%,-50%);width:max(44px,7%);height:max(44px,10%);border-radius:50%}
 .stage:has(.retry) .listen-hardware {display:none}
-.listen-flight {position:fixed;z-index:10;top:0;left:0;pointer-events:none;background:var(--gold);width:16px;height:16px;border-radius:50%}
-.home:has(.listen-home[data-active=true]) .split::after {clip-path:inset(0 11.3% 0 0)}
-.home:has(.listen-home[data-active=true]) .words {clip-path:inset(0 5.5% 0 0)}
-.listen-home[data-active=true] .listen-rail input {accent-color:var(--gold)}
 .listen-current {gap:clamp(18px,3vw,48px)}
 .listen-current p {border-left:1px solid var(--line);padding-left:30px;flex:1}
 .listen-track {text-align:left;min-width:0;overflow-wrap:anywhere}
@@ -132,32 +127,12 @@
 .listen-gain input {position:absolute;bottom:48px;right:0;z-index:3;background:var(--bg);box-shadow:0 4px 24px #17110e44;border-radius:16px;padding:0 10px;width:148px}
 .listen-rail {font:12px/1.5 monospace;margin-top:2px}
 .listen-rail input {flex:1;width:100%}
-.listen-mini,.listen-compact {position:fixed;z-index:9;bottom:max(18px,env(safe-area-inset-bottom));right:22px;
- padding:14px 20px;color:#241d14;background:var(--gold);border:1px solid #231c163d;box-shadow:0 8px 30px #2a1d1330;border-radius:24px}
-.listen-mini {width:294px}
-.listen-mini.left {right:auto;left:22px}
-.listen-mini a {font-weight:700;display:inline-block;margin-bottom:6px}
-.listen-mini .listen-controls {width:100%}
-.listen-mini :focus-visible,.listen-compact:focus-visible {outline-color:#221b13}
-.listen-mini .listen-play {background:#211b17!important;color:#fff!important}
-.listen-mini input {accent-color:#292016}
-.listen-compact {min-height:44px;display:flex;align-items:center;gap:6px}
-.listen-handle {position:absolute;top:-51px;right:10px;width:66px;height:81px;cursor:grab;touch-action:none;background:url(../assets/listening/pet.webp) center/contain no-repeat}
-.listen-handle:active {cursor:grabbing}
 @media (prefers-reduced-motion:no-preference) {
  .listen-disc[data-spinning=true] i {animation:listen-spin 4s linear infinite}
- .listen-scene[data-playing=true] .ls-pet::after,.listen-mini[data-playing=true] .listen-handle {animation:listen-bob 1.6s ease-in-out infinite alternate}
+ .listen-scene[data-playing=true] .ls-pet::after {animation:listen-bob 1.6s ease-in-out infinite alternate}
 }
 @keyframes listen-spin {to{transform:rotate(360deg)}}
 @keyframes listen-bob {to{transform:translateY(-3px) rotate(5deg)}}
-@media (max-width:1099px){
- .listen-mini,.listen-mini.left {width:min(500px,100% - 24px);left:50%!important;right:auto;transform:translateX(-50%);bottom:max(8px,env(safe-area-inset-bottom))!important;top:auto!important;padding:7px 17px;border-radius:18px}
- .listen-mini a {font-size:14px;margin:0}
- .listen-handle {display:none}
- .listen-mini .listen-rail {margin:0}
- body:has(.listen-mini) {padding-bottom:calc(153px + env(safe-area-inset-bottom))}
- html:has(.listen-mini) {scroll-padding-bottom:150px}
-}
 @media (max-width:850px){
  .listen-heading {gap:9px 18px;flex-wrap:wrap}
  .listen-current p {display:none}
@@ -179,7 +154,6 @@
  .listen-current {border-top:1px solid var(--line)}
  .listen-current .listen-track {width:min(100%,310px)}
  .listen-current .listen-cover {width:60px}
- .listen-home a {align-self:stretch;display:flex;justify-content:space-between;align-items:center}
  .listen-feature {flex-direction:column;align-items:start;gap:19px;padding:14px 0 20px}
  .listen-disc {width:78%;align-self:center}
  .listen-tabs {gap:0 20px}
@@ -194,3 +168,197 @@
  .listen-tapes button small {font-size:12px}
  .listen-shelf .listen-tapes {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+/* Inline record player. The same dot moves between the artwork and this rail;
+   mask only the circle, not the angled terminal of the W. */
+.listen-inline.listen-home {
+  position:relative; display:flex; flex-direction:row; align-items:center; gap:22px;
+  width:min(564px,100% - 2 * var(--pad)); margin:17px auto 0; padding:0 0 32px;
+}
+.listen-home .listen-round {
+  display:grid; place-items:center; flex:0 0 46px; height:46px; border:2px solid;
+  border-radius:50%; color:var(--fg); position:relative;
+}
+.listen-round .glyph {width:21px;height:21px}
+.listen-home[data-playing=false] .listen-round .glyph {margin-left:2px}
+.listen-round:hover,.listen-round:focus-visible {background:var(--wash)}
+.listen-round:active {transform:scale(.92)}
+.listen-wave {position:relative;flex:1;min-width:0;height:46px;isolation:isolate;z-index:5}
+.listen-wave svg,.listen-wave input {position:absolute;inset:0;margin:0;width:100%;height:100%}
+.listen-wave svg {fill:none;stroke:currentColor;stroke-linecap:round;stroke-width:3.1}
+.listen-wave svg path+path {display:none}
+.listen-home[data-active=true] .listen-wave svg:first-child {opacity:.48}
+.listen-wave .listen-elapsed {clip-path:inset(0 calc(100% - var(--heard,0%)) 0 0)}
+.listen-wave input {opacity:0;cursor:pointer;touch-action:pan-y}
+.listen-wave input:disabled {cursor:default}
+.listen-wave:has(:focus-visible) {outline:2px solid var(--ring);outline-offset:3px;border-radius:10px}
+.listen-wave output {
+  display:none;position:absolute;z-index:2;pointer-events:none;background:var(--fg);color:var(--bg);
+  left:clamp(24px,var(--hover,50%),100% - 24px);bottom:calc(100% + 2px);transform:translateX(-50%);
+  padding:2px 7px;border-radius:8px;font-size:12px;font-variant-numeric:tabular-nums;
+}
+.listen-wave:active output:not(:empty) {display:block}
+@media(hover:hover){.listen-home[data-active=true] .listen-wave:hover output:not(:empty){display:block}}
+.listen-caption {
+  position:absolute;left:0;right:0;top:50px;display:flex;align-items:center;justify-content:center;
+  gap:10px;font-size:13px;line-height:1.55;color:var(--sub);white-space:nowrap;
+}
+.listen-caption [role=status]:empty {display:none}
+.listen-caption time {font-variant-numeric:tabular-nums}
+.listen-flight {
+  display:block;position:absolute;z-index:5;top:50%;left:0;pointer-events:none;background:var(--gold);
+  width:16px;height:16px;border-radius:50%;will-change:transform;box-shadow:0 0 0 1px #35210c14;
+}
+.listen-flight[hidden] {display:none}
+.home:has(.listen-home[data-dot]:not([data-dot=heading])) .split::after {
+  mask-image:radial-gradient(ellipse 4.3% 8.5% at 93.34% 63.45%,transparent 98%,black 100%);
+}
+.home:has(.listen-home[data-dot]:not([data-dot=heading])) .words {
+  mask-image:radial-gradient(ellipse 2.1% 10.5% at 96.75% 65.99%,transparent 98%,black 100%);
+}
+.listen-hardware:active {box-shadow:inset 0 -5px 6px #3b1b1345}
+@media (max-width:760px){
+  .listen-inline.listen-home {max-width:440px;gap:14px;margin-top:14px}
+  .listen-home .listen-round {flex-basis:40px;height:40px;min-height:40px}
+  .listen-wave svg {stroke-width:4}
+  .listen-wave svg path:first-child {display:none}
+  .listen-wave svg path+path {display:block}
+  .listen-caption {font-size:12px;gap:7px;top:51px}
+}
+@media (max-width:380px){.listen-caption span:not(:empty)+time {display:none}}
+
+/* Portable cassette. The handle and device body remain draggable while
+   links, transport keys and ranges are independent touch targets. */
+.listen-mini {
+  position:fixed;z-index:9;bottom:28px;right:28px;isolation:isolate;width:306px;height:154px;
+  color:#251b12;cursor:grab;user-select:none;touch-action:none;line-height:1.45;
+  background:linear-gradient(#ffce38,#ffc32c 66%,#ffb716);
+  border:1px solid #e49a13;border-radius:23px;
+  box-shadow:inset 0 3px #ffe089,inset 0 -3px #efa511,0 5px #b56d11,0 14px 25px #37220930;
+}
+.listen-mini:active {cursor:grabbing}
+.listen-mini :focus-visible {outline-color:#654702;outline-offset:0}
+.listen-handle {
+  position:absolute;width:105px;height:131px;left:15px;bottom:83%;z-index:2;transform-origin:50% 95%;
+  background:url(../assets/listening/pet.webp) center/contain no-repeat;
+}
+.listen-reels {
+  display:flex;align-items:center;justify-content:space-around;color:#221711;background:#513d31;
+  box-shadow:inset 0 2px 4px #170e09;position:absolute;left:15px;top:26px;width:94px;height:38px;border-radius:7px;
+}
+.listen-reels i {
+  display:block;width:23px;aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 3px #2d221c,0 0 0 4px #aa8d66;
+  background:radial-gradient(#29211a 25%,transparent 27%),repeating-conic-gradient(#e0c6a8 0 14deg,transparent 15deg 60deg),radial-gradient(#29211a 48%,#e4cdb0 51%);
+}
+.listen-mini-title {display:flex;flex-direction:column;position:absolute;left:125px;top:15px;width:143px}
+.listen-mini-title strong {font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.listen-mini-title small {font-size:13px}
+.listen-mini .listen-controls,.listen-mini .listen-keys {position:static;width:auto}
+.listen-mini .listen-keys {display:flex;justify-content:center;position:absolute;bottom:6px;left:0;right:0;gap:11px}
+.listen-mini .listen-keys::before {
+  position:absolute;left:22px;content:"";width:13px;height:21px;
+  background:radial-gradient(circle,#9e6700 2px,transparent 2.5px) 0 0/7px 7px;
+}
+.listen-mini .listen-keys .listen-play {color:#fffaf3;background:linear-gradient(#41342a,#19120c);box-shadow:0 2px 0 #0004}
+.listen-mini .listen-keys button:active {translate:0 2px}
+.listen-mini .listen-keys .listen-fold {position:absolute;right:0;bottom:101px}
+.listen-mini .listen-gain {position:absolute;right:6px}
+.listen-mini .listen-gain input {background:#ffdc7c;accent-color:#251b12;height:40px;bottom:46px;right:2px}
+.listen-mini .listen-rail {
+  position:absolute;left:14px;right:14px;top:66px;gap:10px;height:28px;font:13px Arial;
+  font-variant-numeric:tabular-nums;margin:0;
+}
+.listen-mini .listen-rail input {
+  appearance:none;cursor:pointer;min-height:28px;touch-action:pan-y;
+  background:linear-gradient(#271c14,#271c14) left center / 0 4px no-repeat;
+}
+.listen-mini .listen-rail input::-webkit-slider-runnable-track {height:4px;background:#99600550;border-radius:4px}
+.listen-mini .listen-rail input::-webkit-slider-thumb {appearance:none;width:12px;height:12px;border-radius:50%;background:#271c14;margin-top:-4px}
+.listen-mini .listen-rail input::-moz-range-track {height:4px;background:#99600550;border-radius:4px}
+.listen-mini .listen-rail input::-moz-range-thumb {width:12px;height:12px;border-radius:50%;background:#271c14;border:0}
+#capy-compact-slot:empty {display:none}
+#capy-compact-slot {display:flex;align-items:center}
+.listen-compact {position:relative;min-width:40px;min-height:44px}
+.listen-compact .listen-reels {
+  top:50%;left:50%;transform:translate(-50%,-50%);width:40px;height:27px;background:var(--gold);box-shadow:inset 0 -3px #ce7f0d;
+}
+.listen-compact .listen-reels i {width:10px;box-shadow:0 0 0 2px #31271c}
+.listen-compact[data-playing=false]::after {
+  content:"Ⅱ";position:absolute;right:-1px;bottom:2px;background:var(--fg);color:var(--bg);
+  border-radius:50%;font:bold 11px/17px Arial;width:17px;
+}
+@media(max-width:1099px){
+  .listen-mini {
+    width:min(100% - 24px,510px);left:50%!important;right:auto;translate:-50% 0;top:auto!important;
+    bottom:calc(12px + env(safe-area-inset-bottom))!important;height:108px;border-radius:20px;cursor:default;touch-action:pan-y;
+  }
+  .listen-handle {left:4px;bottom:41px;width:65px;height:81px;pointer-events:none}
+  .listen-mini .listen-reels {top:55px;width:54px;height:24px;left:10px}
+  .listen-mini .listen-reels i {width:13px;box-shadow:0 0 0 2px #2d221c}
+  .listen-mini-title {left:80px;top:8px;width:calc(100% - 130px);flex-direction:row;align-items:baseline;gap:8px}
+  .listen-mini-title strong {font-size:16px}
+  .listen-mini-title small {font-size:12px;white-space:nowrap}
+  .listen-mini .listen-keys {left:74px;right:10px;bottom:24px;gap:0;justify-content:space-between}
+  .listen-mini .listen-keys::before,.listen-mini .listen-rail span {display:none}
+  .listen-mini .listen-keys .listen-fold {bottom:40px}
+  .listen-mini .listen-keys .listen-play {width:38px;min-height:38px}
+  .listen-mini .listen-gain {position:relative;right:0}
+  .listen-mini .listen-rail {top:auto;bottom:0;left:17px;right:17px}
+  body:has(.listen-mini) {padding-bottom:calc(153px + env(safe-area-inset-bottom))}
+  html:has(.listen-mini) {scroll-padding-bottom:150px}
+}
+@media(max-width:390px){.listen-mini-title small {display:none}}
+@media(max-width:950px){
+  header:has(.listen-compact) .reader-tools {gap:0}
+  header:has(.listen-compact) .reader-nav {gap:12px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .listen-mini,.listen-compact .listen-reels {animation:listen-arrive 280ms cubic-bezier(.18,.7,.24,1)}
+  .listen-mini .listen-handle {animation:listen-bob 1.6s ease-in-out infinite alternate paused}
+  .listen-reels i {animation:listen-spin 3.27s linear infinite paused}
+  .listen-mini[data-playing=true] .listen-handle,[data-playing=true]>.listen-reels i {animation-play-state:running}
+  .listen-round,.listen-keys button {transition:background-color .16s ease,scale .16s ease}
+  .listen-round:hover {scale:1.05}
+  .listen-wave output:not(:empty) {animation:listen-arrive .12s ease-out}
+}
+@keyframes listen-arrive {from{opacity:0;translate:0 18px}}
+@media(max-width:1099px) and (prefers-reduced-motion:no-preference){
+  .listen-mini {animation-name:listen-mobile-arrive}
+}
+@keyframes listen-mobile-arrive {from{opacity:0;translate:-50% 26px}}
+
+/* The pane sits inside the frame, behind the room's seven touch targets. */
+.listen-air {display:none}
+@media(prefers-reduced-motion:no-preference) {
+  .listen-air {
+    display:block;position:absolute;inset:0;pointer-events:none;mix-blend-mode:screen;
+    background:radial-gradient(ellipse 38% 70% at 91% 20%,#ffbe5b50,transparent);
+    animation:lamp-on .74s ease-out both;
+  }
+  [data-light=false] .listen-air {background:none}
+  .listen-air::before {
+    content:"";position:absolute;inset:3.4% 65.6% 61.4% 4.5%;overflow:hidden;
+    mask-image:linear-gradient(transparent,#000 12% 65%,transparent);
+  }
+  [data-sky=room] .listen-air::before {
+    background:radial-gradient(circle at 39% 21%,#fff9dc 0 1px,transparent 3px),
+      radial-gradient(circle at 74% 34%,#d4ebff 0 1px,transparent 2px),
+      radial-gradient(circle at 63% 15%,#e1f7ff 0 1px,transparent 3px);
+    animation:sky-glint 3.3s ease-in-out infinite alternate;
+  }
+  [data-sky=rain] .listen-air::before {
+    background-image:linear-gradient(100deg,transparent 47%,#d8e7ff80 49%,transparent 52%),
+      linear-gradient(100deg,transparent 47%,#fbfcff66 49%,transparent 52%);
+    background-size:33px 17px,53px 24px;
+    mask-image:repeating-linear-gradient(157deg,transparent 1%,#111 3%,transparent 9% 13%);
+    animation:pane-rain 1.6s linear infinite;
+  }
+  .listen-hotspot span {translate:0 7px;transition:opacity .18s,translate .26s var(--ease-paper)}
+  .listen-hotspot:is(:hover,:focus-visible) span,[data-marked=true] .listen-hotspot span {translate:0 0}
+  .listen-bubble,.listen-shelf {animation:paper-rise .34s var(--ease-paper) backwards}
+  .listen-tapes button,.listen-skies button,.listen-keys button,.listen-tabs button {transition:translate .28s var(--ease-paper),scale .22s var(--ease-paper)}
+  .listen-tapes button:is(:hover,:focus-visible),.listen-skies button:is(:hover,:focus-visible) {translate:0 -4px}
+  .listen-keys button:active,.listen-tapes button:active,.listen-tabs button:active {scale:.91}
+}
+@keyframes pane-rain {to {background-position:-33px 238px,-53px 192px}}
+@keyframes sky-glint {from {opacity:.25}to {opacity:1}}
+@keyframes lamp-on {from {opacity:.25}24% {opacity:1}to {opacity:.76}}

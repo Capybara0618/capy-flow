@@ -1,7 +1,7 @@
-import {useEffect, useState, type ReactNode} from 'react'
+import {useEffect, useLayoutEffect, useRef, useState, type ReactNode} from 'react'
 import Link from 'next/link'
 import {useRouter} from 'next/router'
-import {toggle} from '../theme'
+import {revealTheme} from './Motion'
 import {Close, Icon, Modal} from './ui'
 import Search from './Search'
 
@@ -13,6 +13,20 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
   const [panel, show] = useState<'search'|'menu'|null>(null)
   const [pet,select]=useState(0)
   const router=useRouter()
+  const nav=useRef<HTMLElement>(null)
+  function underline(target?:EventTarget|null) {
+    const el=nav.current
+    if(!el)return
+    const link=target instanceof Element&&target.closest('a') || el.querySelector<HTMLAnchorElement>('a[aria-current]')
+    el.style.setProperty('--stroke',(link?.offsetWidth||0)+'px')
+    if(link)el.style.setProperty('--start',link.offsetLeft+'px')
+  }
+  useLayoutEffect(()=>{
+    const resize=new ResizeObserver(()=>underline())
+    resize.observe(nav.current!)
+    underline()
+    return ()=>resize.disconnect()
+  },[pathname])
   useEffect(()=>show(null),[router.asPath])
   useEffect(()=>{
     const open = (event: KeyboardEvent)=>{
@@ -32,8 +46,14 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
       <span className={'nav-character role-'+i} aria-hidden="true"/>{name}
     </Link>)
   return <>
-    <nav className="reader-nav" aria-label="栏目">{links}</nav>
+    <span className="journey" aria-hidden="true"/>
+    <nav className="reader-nav" aria-label="栏目" ref={nav}
+      onMouseOver={e=>underline(e.target)} onMouseLeave={()=>underline()}
+      onFocus={e=>underline(e.target)} onBlur={()=>underline()}>
+      {links}
+    </nav>
     <div className="reader-tools requires-js">
+      <span id="capy-compact-slot"/>
       {children}
       <button aria-label="全站搜索" aria-keyshortcuts="Control+k Meta+k" aria-haspopup="dialog" onClick={()=>show('search')}><Icon name="search"/></button>
       <button aria-label="探索菜单" aria-haspopup="dialog" onClick={()=>show('menu')}><Icon name="menu"/></button>
@@ -46,10 +66,10 @@ export function Navigation({pathname,children}: {pathname:string,children:ReactN
       </div>
       <div className="menu-body">
         <nav aria-label="页面">{links}</nav>
-        <div className={'menu-pet role-'+pet} aria-hidden="true"/>
+        <div key={pet} className={'menu-pet role-'+pet} aria-hidden="true"/>
       </div>
       <div className="menu-foot">
-        <button onClick={toggle}><Icon name="sun"/>切换昼夜</button>
+        <button onClick={event=>revealTheme(event.currentTarget)}><Icon name="sun"/>切换昼夜</button>
         <button onClick={()=>show('search')}><Icon name="search"/>全站搜索</button>
       </div>
     </Modal>}

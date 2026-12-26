@@ -1,0 +1,101 @@
+import assert from 'node:assert/strict'
+import {browser,engine,finish,fits,setup,shot} from './browser.mjs'
+
+const context=await setup(1440,840)
+const p=await context.newPage()
+const scene=p.locator('.mascot-scene')
+const hero=p.locator('#hero')
+const button=p.locator('#pat')
+const hardware=p.locator('.listen-hardware')
+const mode=async value=>p.emulateMedia({reducedMotion:value})
+async function point(x,y){
+  const b=await hero.boundingBox()
+  assert.ok(b)
+  return [b.x+b.width*x/1254,b.y+b.height*y/1254]
+}
+async function touch(x,y,expected){
+  await p.mouse.click(...await point(x,y))
+  assert.equal(await scene.getAttribute('data-action'),expected)
+}
+async function align(){
+  const a=await scene.boundingBox(),b=await hero.boundingBox()
+  for(const key of ['x','y','width','height'])assert.ok(Math.abs(a[key]-b[key])<1,key+' 未对齐')
+  await fits(p,'水豚')
+}
+try{
+  await p.goto('/?theme=day')
+  await button.waitFor()
+  await hero.evaluate(img=>img.decode())
+  await align()
+  await button.focus()
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('Enter')
+  assert.equal(await scene.getAttribute('data-action'),'sniff')
+  assert.equal(await p.locator('.mascot-skin').isVisible(),false)
+  assert.equal(await p.locator('.mascot-wisp').evaluate(el=>getComputedStyle(el).animationName),'none')
+  await p.keyboard.press('ArrowDown')
+  await p.keyboard.press('Space')
+  assert.equal(await scene.getAttribute('data-action'),'ear')
+  await button.press('Home')
+  await mode('no-preference')
+  await p.locator('.mascot-scene[data-awake=true]').waitFor()
+  const gl=await p.locator('.mascot-skin').isVisible()
+  console.log('PASS',engine,'键盘、减少动效、布局对齐',gl?'三维关节':'静态回退')
+  if(gl){
+    const photo=await hero.boundingBox()
+    const clip={x:Math.floor(photo.x+photo.width*.32),y:Math.floor(photo.y+photo.height*.44),
+      width:Math.round(photo.width*.28),height:Math.round(photo.height*.16)}
+    const before=await p.screenshot({clip})
+    await p.waitForTimeout(920)
+    assert.notDeepEqual(await p.screenshot({clip}),before,'胸腹应有呼吸')
+  }
+  await p.mouse.move(...await point(605,232))
+  await p.mouse.down()
+  await p.locator('.mascot-scene[data-action=lean]').waitFor()
+  await p.mouse.move(...await point(679,228),{steps:3})
+  await p.mouse.up()
+  assert.equal(await scene.getAttribute('data-action'),'lean')
+  await touch(864,311,'cup')
+  await touch(510,629,'paw')
+  assert.equal(await p.locator('audio').first().evaluate(el=>el.paused),true)
+  await hardware.click()
+  await p.waitForSelector('html[data-playing=true]')
+  const hub=p.locator('.mascot-hub').first()
+  await hub.waitFor()
+  const transform=()=>hub.evaluate(el=>getComputedStyle(el).transform)
+  const t=await transform()
+  await touch(764,153,'ear')
+  await p.waitForTimeout(265)
+  assert.notEqual(await transform(),t)
+  assert.equal(await p.locator('audio').first().evaluate(el=>el.paused),false)
+  await shot(p,'mascot-listening')
+  await hardware.click()
+  await p.waitForSelector('html[data-playing=false]')
+  // WebKit can report a non-empty SVG child box while its parent is hidden.
+  assert.equal(await p.locator('.mascot-spools').evaluate(el=>getComputedStyle(el).display),'none')
+  assert.equal(await hub.evaluate(el=>getComputedStyle(el).animationName),'none')
+  await p.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight))
+  await p.waitForFunction(()=>document.querySelector('.stage').getBoundingClientRect().bottom<=0)
+  await p.locator('.mascot-scene[data-awake=false]').waitFor()
+  await p.evaluate(()=>scrollTo(0,0))
+  await p.locator('.mascot-scene[data-awake=true]').waitFor()
+  console.log('PASS',engine,'长按、播放器独立、双轴和离屏休眠')
+  for (const width of [390,320,768]){
+    await p.setViewportSize({width,height:740})
+    await p.goto('/?theme=night')
+    await p.locator('.mascot-scene[data-awake=true]').waitFor()
+    await hero.evaluate(img=>img.decode())
+    await align()
+    await touch(414,314,'sniff')
+    await touch(414,314,'shy')
+    await touch(414,314,'paw')
+    const before=await scene.getAttribute('data-action')
+    const [x,y]=await point(470,339)
+    await p.mouse.move(x,y);await p.mouse.down();await p.mouse.move(x,y+46,{steps:3});await p.mouse.up()
+    assert.equal(await scene.getAttribute('data-action'),before,'拖动不应补发点击')
+    if(width===320)await shot(p,'mascot-night')
+  }
+  console.log('PASS',engine,'夜间、窄屏、鼻尖连续触碰、竖划取消')
+  await finish()
+}finally{await browser.close()}

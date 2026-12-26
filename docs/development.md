@@ -65,6 +65,9 @@ node tools/tests/post.mjs
 node tools/tests/social.mjs
 node tools/tests/listen.mjs
 node tools/tests/discover.mjs
+node tools/tests/mascot.mjs
+node tools/tests/motion.mjs
+node tools/tests/post-motion.mjs
 node --test tools/tests/runtime.mjs
 python deploy/full/smoke.py --qa
 python tools/run.py --qa --stop

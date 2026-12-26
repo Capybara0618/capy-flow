@@ -2,6 +2,7 @@ import type {AppProps} from 'next/app'
 import {useEffect} from 'react'
 import {PageShell, ThemeSwitch} from '../components/PageShell'
 import {Navigation} from '../reader/Navigation'
+import {Motion, revealTheme} from '../reader/Motion'
 import {PlayerProvider} from '../listen/Player'
 import '../styles/site.css'
 import '../styles/reading.css'
@@ -15,6 +16,8 @@ import '../styles/post.css'
 import '../styles/social.css'
 import '../styles/listen.css'
 import '../styles/discover.css'
+import '../styles/mascot.css'
+import '../styles/motion.css'
 
 export default function App({Component, pageProps, router}: AppProps) {
   const admin = router.pathname.startsWith('/studio')
@@ -34,10 +37,11 @@ export default function App({Component, pageProps, router}: AppProps) {
     return ()=>document.removeEventListener('click',follow)
   },[admin,router])
   const navigation = !admin && (
-    <Navigation pathname={router.pathname}><ThemeSwitch /></Navigation>
+    <Navigation pathname={router.pathname}><ThemeSwitch onSwitch={revealTheme}/></Navigation>
   )
   const key=router.pathname+String(router.query.slug||router.query.id||'')
   return <PlayerProvider><PageShell navigation={navigation}>
+    {!admin && <Motion page={key}/>}
     <Component key={admin ? router.pathname : key} {...pageProps} />
   </PageShell></PlayerProvider>
 }
