@@ -20,7 +20,7 @@ function idle(){
 }
 const cap=(distance:number,radius:number)=>Math.sqrt(Math.max(0,1-distance))*radius
 const weight=(d:number,inner=.5,outer=1.5)=>1-smooth(inner,outer,d)
-async function geometry(){
+async function geometry(sofa=false){
   // Ellipsoidal caps describe the visible head, muzzle, separate forearms, ears
   // and belly. Blend joint weights over the soft fur. The transport stays fixed.
   // Sparse outside the silhouette and below the feet. Keep the original spacing
@@ -37,25 +37,31 @@ async function geometry(){
   for(let j=0;j<ys.length;j++)for(let i=0;i<n;i++){
     if(i===0&&performance.now()>budget){await idle();budget=performance.now()+2.2}
     x=xs[i];y=ys[j]
-    const skull=radial(630,320,310,210,-.09),snout=radial(435,344,121,142)
-    const farArm=radial(428,615,91,137,-.6),nearArm=radial(648,602,146,94,-.64)
+    // The sofa projects the same joints from a lower seat. Its deck and
+    // window are fixed scenery. Ease all weights to zero before their edges.
+    const skull=sofa?radial(591,309,294,190,.06):radial(630,320,310,210,-.09)
+    const snout=sofa?radial(414,326,102,134):radial(435,344,121,142)
+    const farArm=sofa?radial(392,536,79,99,-.66):radial(428,615,91,137,-.6)
+    const nearArm=sofa?radial(604,557,136,78,-.52):radial(648,602,146,94,-.64)
     const headband=radial(666,275,234,252)
     const ear=radial(763,164,66,66),farEar=radial(527,148,79,62)
     const cup=radial(849,336,109,135)
     const abdomen=radial(617,676,342,226)
-    const legs=radial(557,898,97,92,-.46)
-    const farLeg=radial(348,835,94,125,.43)
+    const legs=sofa?radial(511,833,100,99,-.55):radial(557,898,97,92,-.46)
+    const farLeg=sofa?radial(268,771,88,92,-.47):radial(348,835,94,125,.43)
     const h=weight(skull,.82,1.82)
     const crown=weight(headband,1.05,1.69)*(1-smooth(160,245,y))*smooth(0,19,y)
-    const head=Math.max(h,crown,weight(cup,.90,1.75),weight(snout,.95,1.84))
-    const belly=weight(abdomen,.49,1.19)*(1-smooth(760,865,y))
+    const wall=sofa?smooth(307,354,x)*(1-smooth(908,978,x))*smooth(16,49,y):1
+    const head=wall*Math.max(h,crown,weight(cup,.90,1.75),weight(snout,.95,1.84))
+    const belly=weight(abdomen,.49,1.19)*(1-smooth(760,865,y))*(sofa?1-smooth(757,816,x):1)
     const chair=smooth(776,866,y)
     const hand1=weight(farArm,.27,1.35)*(1-chair)
     const hand2=weight(nearArm,.40,1.32)*(1-chair)
     // Follow the cable's centreline. Transfer the cup's motion to a slack
     // segment under gravity, tapering continuously to the stationary jack.
-    const lineX=875-44*Math.cos((y-493)*.0114)
-    const wire=weight(((x-lineX)/48)**2,.11,1.35)*smooth(380,472,y)*(1-smooth(647,850,y))
+    const lineX=sofa?847-107*smooth(575,729,y):875-44*Math.cos((y-493)*.0114)
+    const wire=weight(((x-lineX)/48)**2,.11,1.35)*smooth(380,472,y)*
+      (sofa?1-smooth(539,627,y):1-smooth(647,850,y))
     const zHead=cap(skull,212)+cap(snout,104)+cap(ear,27)+cap(farEar,16)
     const zBody=cap(abdomen,177)+Math.max(cap(farArm,57),cap(nearArm,81))
     const z=Math.max(zHead,zBody,cap(cup,63)+103*weight(cup),cap(legs,130),cap(farLeg,117))
@@ -74,7 +80,7 @@ async function geometry(){
   }
   return {vertices,faces}
 }
-let shared:ReturnType<typeof geometry>|undefined
+const mesh:Partial<Record<'sofa'|'home',ReturnType<typeof geometry>>>={}
 
 // Joint rotations use the local shoulder, neck and ear roots, not the frame centre.
 // The nose projects further from the camera-facing shoulder, so it travels further
@@ -117,7 +123,11 @@ void main(){
   p.x+=hands.z*body.w*5.-follow.y*detail.y*6.;
   // Scent: lift the muzzle and flare each nostril around its own centre.
   p.xy+=face.x*accents.x*vec2(-6.,-11.);
+#ifdef SOFA
+  vec2 delta=p.xy-vec2(surface.x<420.?378.:461.,surface.x<420.?259.:265.);
+#else
   vec2 delta=p.xy-vec2(surface.x<425.?390.:461.,298.);
+#endif
   p.xy+=delta*(.19*accents.x*(1.-smoothstep(12.,36.,length(delta))));
   p.y+=follow.w*(1.-smoothstep(20.,102.,length((surface.xy-vec2(445.,418.))*vec2(.76,1.))))*6.5;
   vec2 hinge=vec2(775.,209.);
@@ -127,6 +137,9 @@ void main(){
   // Lift the stitched upper lid from its centre, keeping both corners
   // attached. A contented squint curves the seam without exposing the eye.
   vec2 lid=surface.xy-vec2(682.,245.);
+#ifdef SOFA
+  lid.y-=lid.x*.14;
+#endif
   float arch=1.-smoothstep(7.,52.,abs(lid.x));
   float brow=1.-smoothstep(7.,73.,abs(lid.y));
   p.y-=brow*arch*(expression.x*25.+expression.y*14.);
@@ -143,21 +156,44 @@ void main(){
   p.xy+=face.w*accents.z*vec2(4.2,-1.1);
   luminance=1.+surface.w*(detail.z*neck.z*.38-detail.w*neck.y*.48)
     +.016*breath+face.w*accents.w*.095+face.x*accents.x*.032;
+#ifdef SOFA
+  // Place the articulated character within the middle 800 x 800 region
+  // of the 1600 x 800 room. The closed lid is the registration point.
+  vec2 seat=(p.xy-vec2(682.,245.))*.73+vec2(447.,193.);
+  gl_Position=vec4(seat.x/400.-1.,1.-seat.y/400.,-p.z/900.,1.);
+#else
   gl_Position=vec4(p.x/627.-1.,1.-p.y/627.,-p.z/900.,1.);
+#endif
 }`
 const fragmentShader=`
 precision highp float;
 uniform sampler2D plate;
+#ifdef SOFA
+uniform sampler2D moon;
+uniform vec2 dimmer;
+#endif
 uniform float daylight;
 uniform vec4 expression;
 varying vec2 uv;
 varying float luminance;
 void main(){
+#ifdef SOFA
+  vec2 sampleAt=((uv*1254.-vec2(682.,245.))*.73+vec2(847.,193.))/vec2(1600.,800.);
+  vec3 rgb=texture2D(plate,sampleAt).rgb;
+  if(dimmer.y>0.){
+    float shadow=clamp((sampleAt.x-dimmer.x)/dimmer.y,0.,1.);
+    rgb=mix(rgb,texture2D(moon,sampleAt).rgb,shadow);
+  }
+#else
   vec3 rgb=texture2D(plate,uv).rgb;
+#endif
   // Shade the visible part of a small glossy, chestnut eye. Its highlight
   // comes from above the snout while the iris tracks the point of interest.
   // All distances are local to the lid, before head rotation and projection.
   vec2 local=uv*1254.-vec2(682.,245.);
+#ifdef SOFA
+  local.y-=local.x*.14;
+#endif
   if(expression.x>.01 && abs(local.x)<38. && abs(local.y)<52.){
     float open=expression.x;
     float x=local.x/26.;
@@ -188,7 +224,7 @@ void main(){
   gl_FragColor=vec4(rgb*luminance*alpha,alpha);
 }`
 
-export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal){
+export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal,sofa=false){
   await idle()
   if(signal.aborted)return null
   const gl=canvas.getContext('webgl',{alpha:true,premultipliedAlpha:true,depth:true,antialias:false,powerPreference:'low-power'})
@@ -198,14 +234,14 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal){
   for(const [kind,source] of [[gl.VERTEX_SHADER,vertexShader],[gl.FRAGMENT_SHADER,fragmentShader]] as const) {
     const shader=gl.createShader(kind)
     if(!shader)return null
-    gl.shaderSource(shader,source)
+    gl.shaderSource(shader,(sofa?'#define SOFA\n':'')+source)
     gl.compileShader(shader)
     gl.attachShader(program,shader)
     gl.deleteShader(shader)
   }
   const parallel=gl.getExtension('KHR_parallel_shader_compile')
   gl.linkProgram(program)
-  const {vertices,faces}=await (shared??=geometry())
+  const {vertices,faces}=await (mesh[sofa?'sofa':'home']??=geometry(sofa))
   while(!signal.aborted&&parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR))await idle()
   if(signal.aborted||gl.isContextLost()){gl.deleteProgram(program);return null}
   if(!gl.getProgramParameter(program,gl.LINK_STATUS)){gl.deleteProgram(program);return null}
@@ -226,28 +262,50 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal){
   const follow=gl.getUniformLocation(program,'follow'),daylight=gl.getUniformLocation(program,'daylight')
   const expression=gl.getUniformLocation(program,'expression')
   const texture=gl.createTexture()
-  gl.bindTexture(gl.TEXTURE_2D,texture)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
-  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
-  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE)
+  const moon=sofa?gl.getUniformLocation(program,'moon'):null
+  const dimmer=sofa?gl.getUniformLocation(program,'dimmer'):null
+  let shadow:WebGLTexture|null=null
+  const upload=(image:HTMLImageElement,unit:number,tex:WebGLTexture|null)=>{
+    gl.activeTexture(unit)
+    gl.bindTexture(gl.TEXTURE_2D,tex)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR)
+    for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE)
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image)
+  }
   gl.enable(gl.DEPTH_TEST)
   // Reallocate only after a material source change, within the same draw
   // as the new texture. Avoid clearing WebKit's backing store on tiny resizes.
   let pixels=0
   return {
-    load(img:HTMLImageElement){
-      const desired=Math.min(img.naturalWidth,1000,Math.max(576,Math.round(img.clientHeight*devicePixelRatio*1.18)))
+    load(img:HTMLImageElement,shade?:HTMLImageElement|null){
+      const desired=Math.min(img.naturalWidth,sofa?800:1000,Math.max(sofa?386:576,Math.round(img.clientHeight*devicePixelRatio*1.18)))
       if(!pixels||Math.abs(pixels-desired)>pixels*.25){
         pixels=desired
         canvas.width=canvas.height=pixels
       }
       gl.viewport(0,0,pixels,pixels)
-      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img)
-      gl.uniform1f(daylight,img.closest('.night')?0:1)
+      upload(img,gl.TEXTURE0,texture)
+      gl.uniform1f(daylight,sofa||img.closest('.night')?0:1)
+      if(sofa){
+        // The rain and dusk rooms share the same moonlit layer as the CSS
+        // backdrop. Match its horizontal falloff inside the moving surface.
+        if(shade){
+          const rain=img.closest('[data-sky]')?.getAttribute('data-sky')==='rain'
+          if(!shadow)shadow=gl.createTexture()
+          upload(shade,gl.TEXTURE1,shadow)
+          gl.uniform1i(moon,1)
+          gl.uniform2f(dimmer,rain ? .35 : .36,rain ? .10 : .41)
+        }else{
+          gl.uniform1i(moon,0)
+          gl.uniform2f(dimmer,0,0)
+        }
+      }
     },
     frame(p:Pose){
-      gl.uniform4f(neck,p.breath,p.pitch,p.yaw,p.roll)
-      gl.uniform4f(hands,p.left,p.right,p.toe,p.wire)
+      const room=sofa ? .68 : 1
+      gl.uniform4f(neck,p.breath*room,p.pitch*room,p.yaw*room,p.roll*room)
+      gl.uniform4f(hands,p.left*room,p.right*room,p.toe*room,p.wire*room)
       gl.uniform4f(accents,p.sniff,p.ear,p.cup,p.light)
       gl.uniform4f(follow,p.farEar,p.farToe,p.tail,p.chin)
       gl.uniform4f(expression,p.peek,p.smile,p.glance,p.dip)
@@ -255,7 +313,7 @@ export async function mountRig(canvas:HTMLCanvasElement,signal:AbortSignal){
       gl.drawElements(gl.TRIANGLES,faces.length,gl.UNSIGNED_SHORT,0)
     },
     dispose(){
-      gl.deleteTexture(texture);gl.deleteBuffer(points);gl.deleteBuffer(indices);gl.deleteProgram(program)
+      gl.deleteTexture(texture);gl.deleteTexture(shadow);gl.deleteBuffer(points);gl.deleteBuffer(indices);gl.deleteProgram(program)
     }
   }
 }

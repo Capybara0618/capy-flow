@@ -8,6 +8,7 @@ import {getPublic} from '../../reader/server'
 import {storyPath,type Summary} from '../../reader/model'
 import {Manager,skies,type Sky,type Tape,type Track,type Catalog} from '../../listen/Catalog'
 import {playable,usePlayer,Transport} from '../../listen/Player'
+import {Sofa} from '../../listen/Sofa'
 
 type Props={collection:Catalog,reviews:Summary[],unavailable:boolean}
 export const getServerSideProps:GetServerSideProps<Props> = async ({res})=>{
@@ -70,7 +71,6 @@ export default function Room({collection,reviews,unavailable}:Props) {
   const {sky,light,tab}=scene
   const [stars,save]=useState<string[]>([])
   const [hint,mark]=useState(false)
-  const [whisper,say]=useState('')
   const [overlay,show]=useState<'sky'|'tapes'|'manage'|null>(null)
   // The address is the source of truth for a note, including back/forward.
   const selected=typeof router.query.track==='string'?router.query.track:''
@@ -79,7 +79,6 @@ export default function Room({collection,reviews,unavailable}:Props) {
   const [ready,start]=useState(false)
   const [warning,warn]=useState('')
   const [copied,report]=useState('')
-  const timeout=useRef<number|undefined>(undefined)
   const tape=tapes.find(t=>t.id===scene.tape)
   const indexed=useMemo(()=>new Map(tracks.map(t=>[t.id,t])),[tracks])
   const groups=useMemo(()=>tab==='album'||tab==='artist'?groupTracks(tracks,tab):[],[tracks,tab])
@@ -109,7 +108,6 @@ export default function Room({collection,reviews,unavailable}:Props) {
       if(Array.isArray(likes))save(likes.filter(x=>typeof x==='string'))
     }catch{}
     start(true)
-    return ()=>window.clearTimeout(timeout.current)
   },[])
   useEffect(()=>{
     if(ready)try{sessionStorage.setItem(roomKey,JSON.stringify(scene))}catch{}
@@ -154,15 +152,10 @@ export default function Room({collection,reviews,unavailable}:Props) {
     try {await navigator.clipboard.writeText(link);report('已复制单曲链接。')}
     catch {report(link)}
   }
-  function act(name:Spot){
+  function act(name:Exclude<Spot,'pet'>){
     switch(name){
       case 'sky':show('sky');break
       case 'light':setScene({...scene,light:!light});break
-      case 'pet':
-        say(p.playing?'嘘，听到这一段了吗？':'往里坐，沙发还有空。')
-        window.clearTimeout(timeout.current)
-        timeout.current=window.setTimeout(()=>say(''),3200)
-        break
       case 'deck':details(p.current);break
       case 'tapes':show('tapes');break
       default:go(name)
@@ -224,13 +217,15 @@ export default function Room({collection,reviews,unavailable}:Props) {
     </div>
     <div className="listen-stage">
     <section className="listen-scene" aria-label="沙发上的水豚听歌房" data-sky={sky} data-light={light}
-      data-playing={p.playing} data-marked={hint}>
+      data-playing={p.playing&&!p.muted} data-marked={hint}>
+      <Sofa sky={sky} light={light}/>
       <div key={sky+String(light)} className="listen-air" aria-hidden="true"/>
       {(Object.keys(spots) as Spot[]).map(k=>
-        <button className={'listen-hotspot ls-'+k} key={k} onClick={()=>act(k)} aria-label={spots[k]}>
+        <button className={'listen-hotspot ls-'+k} key={k} onClick={k==='pet'?undefined:()=>act(k)} aria-label={spots[k]}
+          aria-keyshortcuts={k==='pet'?'ArrowUp ArrowDown ArrowLeft ArrowRight Home':undefined}
+          aria-describedby={k==='pet'?'sofa-keys':undefined}>
           <span>{spots[k]}</span>
         </button>)}
-      {whisper && <span role="status" className="listen-bubble">{whisper}</span>}
     </section>
     <div className="listen-shortcuts">
       {(['tapes','album','artist'] as const).map(k=>

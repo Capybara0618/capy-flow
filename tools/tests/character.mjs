@@ -51,11 +51,13 @@ try{
     await p.waitForTimeout(440)
     assert.equal(await scene.getAttribute('data-touch'),null)
     assert.equal((await acts()).length,2)
+    // Wait for native momentum to end before resetting the viewport. A fast
+    // fling can outlive a fixed delay, particularly on a busy compositor.
+    await p.evaluate(()=>document.addEventListener('scrollend',()=>{window.atRest=true},{once:true}))
     await touch.drag(x,y,1,-125)
-    await p.waitForFunction(()=>scrollY>12)
-    await p.waitForTimeout(520)
+    await p.waitForFunction(()=>scrollY>12&&window.atRest)
     assert.equal((await acts()).length,2)
-    await p.evaluate(()=>scrollTo(0,0))
+    await p.evaluate(()=>scrollTo({top:0,behavior:'instant'}))
     await p.waitForFunction(()=>scrollY===0)
     await wait()
     console.log('PASS',engine,'原生触摸取消和竖滑不触发抚摸')

@@ -20,24 +20,35 @@
 .listen-actions {margin-left:auto}
 .listen-actions button[aria-pressed=true]:last-child {font-weight:700}
 .listen-scene {isolation:isolate;border-radius:26px;position:relative;aspect-ratio:2;overflow:hidden;background:#352721 center/cover no-repeat}
-.listen-scene[data-sky=room],.listen-skies [data-sky=room] {background-image:url(../assets/listening/room.webp)}
-.listen-scene[data-sky=room][data-light=false] {background-image:url(../assets/listening/moon.webp)}
-.listen-scene[data-sky=rain],.listen-skies [data-sky=rain] {background-image:url(../assets/listening/rain.webp)}
-.listen-scene[data-sky=dusk],.listen-skies [data-sky=dusk] {background-image:url(../assets/listening/dusk.webp)}
-.listen-scene[data-sky=sun],.listen-skies [data-sky=sun] {background-image:url(../assets/listening/sun.webp)}
-.listen-scene::before {content:"";position:absolute;inset:0;background-position:center;background-size:cover;pointer-events:none}
-.listen-scene:is([data-sky=rain],[data-sky=dusk])[data-light=false]::before {
- background-image:url(../assets/listening/moon.webp);mask-image:linear-gradient(90deg,transparent 35%,black 45%)
+.listen-skies [data-sky=room] {background-image:url(../assets/listening/room.webp)}
+.listen-skies [data-sky=rain] {background-image:url(../assets/listening/rain.webp)}
+.listen-skies [data-sky=dusk] {background-image:url(../assets/listening/dusk.webp)}
+.listen-skies [data-sky=sun] {background-image:url(../assets/listening/sun.webp)}
+.listen-scene :is(.room-plate,.room-shadow,.room-glow,.room-pet) {
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;
 }
-.listen-scene[data-sky=dusk][data-light=false]::before {mask-image:linear-gradient(90deg,transparent 36%,black 77%)}
-.listen-scene[data-sky=sun][data-light=true]::before {
- background-image:url(../assets/listening/room.webp);mask-image:radial-gradient(ellipse 31% 69% at 100% 17%,black 54%,transparent 91%)
+.listen-scene .room-shadow {mask-image:linear-gradient(90deg,transparent 35%,black 45%)}
+.listen-scene[data-sky=dusk] .room-shadow {mask-image:linear-gradient(90deg,transparent 36%,black 77%)}
+.listen-scene .room-glow {mask-image:radial-gradient(ellipse 31% 69% at 100% 17%,black 54%,transparent 91%)}
+.listen-scene .room-pet {
+ left:25%;width:50%;
+ mask-image:linear-gradient(90deg,transparent 3%,black 10% 79%,transparent 84%),
+   linear-gradient(transparent 2%,black 5% 86%,transparent 90%);
+ mask-composite:intersect;
 }
+.listen-scene .room-pet[hidden] {display:none}
+.listen-scene:has(.listen-bubble:not([hidden])) .ls-pet span,
+.listen-scene:is([data-keyspot],[data-touch]) .ls-pet span {opacity:0}
+.listen-scene .mascot-touch {z-index:2;pointer-events:none}
+.listen-scene:is([data-touch],[data-keyspot]:focus-within) .mascot-touch {opacity:1}
 .listen-scene .listen-hotspot {position:absolute;min-height:0;border-radius:16px;display:grid;place-items:center}
 .listen-hotspot:focus-visible {outline:2px dashed #ffdd71;outline-offset:-2px}
-.ls-sky {inset:3% 65% 60% 4%}
+.ls-sky {inset:3% 65% 60% 4%;z-index:1}
 .ls-tapes {inset:50% 81% 8% 1%}
-.ls-pet {inset:7% 41% 15% 35%}
+.ls-pet {
+ inset:7% 36% 15% 30%;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;
+ user-select:none;-webkit-user-select:none;
+}
 .ls-deck {inset:54% 25% 21% 59%}
 .ls-artist {inset:1% 15% 61% 67%}
 .ls-light {inset:6% 0 52% 85%}
@@ -48,8 +59,9 @@
 }
 .listen-hotspot span {opacity:0}
 .listen-hotspot span::before {content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--gold);margin:0 6px 2px 0}
-.listen-hotspot:focus-visible span,.listen-hotspot:hover span,.listen-scene[data-marked=true] .listen-hotspot span {opacity:1}
-.listen-bubble {bottom:8%;left:47%;transform:translateX(-50%);background:#fff9e9;color:#261c11;padding:9px 18px}
+@media(hover:hover) {.listen-hotspot:hover span {opacity:1}}
+.listen-hotspot:focus-visible span,.listen-scene[data-marked=true] .listen-hotspot span {opacity:1}
+.listen-bubble {bottom:8%;z-index:2;left:50%;max-width:94%;text-align:center;font-size:clamp(13px,3.6vw,16px);transform:translateX(-50%);background:#fff9e9;color:#261c11;padding:9px 18px}
 .listen-scene[data-playing=true] .ls-pet::after {
  content:"♫";position:absolute;right:3%;top:8%;color:#ffe07c;font-size:clamp(20px,4vw,42px);text-shadow:0 2px 8px #281408
 }
@@ -385,6 +397,7 @@
   .listen-hotspot span {translate:0 7px;transition:opacity .18s,translate .26s var(--ease-paper)}
   .listen-hotspot:is(:hover,:focus-visible) span,[data-marked=true] .listen-hotspot span {translate:0 0}
   .listen-bubble,.listen-shelf {animation:paper-rise .34s var(--ease-paper) backwards}
+ html:has(dialog[open]) .listen-scene .listen-air::before,html:has(dialog[open]) .listen-scene .ls-pet::after {animation-play-state:paused}
   .listen-tapes button,.listen-skies button,.listen-keys button,.listen-tabs button {transition:translate .28s var(--ease-paper),scale .22s var(--ease-paper)}
   .listen-tapes button:is(:hover,:focus-visible),.listen-skies button:is(:hover,:focus-visible) {translate:0 -4px}
   .listen-keys button:active,.listen-tapes button:active,.listen-tabs button:active {scale:.91}

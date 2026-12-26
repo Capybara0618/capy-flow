@@ -1,6 +1,6 @@
 import type {Action,createMotion} from './mascotMotion'
 
-// Coordinates are in the native 21 plate, shared by desktop, compact and both lights.
+// Shared joint coordinates. The room uses the inverse of the sofa projection in mascotRig.
 const regions=['额头','鼻尖','耳朵','耳机','肚子','脚尖']
 const announcements={
   sniff:'水豚凑过来，轻轻嗅了两下',shy:'水豚往后缩了缩鼻子',ear:'水豚抖了抖耳朵',
@@ -24,22 +24,23 @@ type Press={
   held:boolean;happy:boolean;cancelled:boolean
 }
 
-export function bindTouch(shell:HTMLElement,motion:ReturnType<typeof createMotion>,signal:AbortSignal){
-  const stage=shell.parentElement!
-  const button=shell.querySelector('button')!
-  const status=shell.querySelector<HTMLElement>('[role=status]')!
+export function bindTouch(shell:HTMLElement,motion:ReturnType<typeof createMotion>,signal:AbortSignal,sofa=false){
+  const stage=sofa?shell:shell.parentElement!
+  const button=shell.querySelector<HTMLButtonElement>(sofa?'.ls-pet':'#pat')!
+  const status=shell.querySelector<HTMLElement>('.sr[role=status]')!
   const mark=shell.querySelector<HTMLElement>('.mascot-touch')!
-  const feedback=shell.querySelector<SVGElement>('.mascot-feedback')!
+  const feedback=shell.querySelector<SVGElement>('.mascot-feedback')
   let lastNose=-10,noseCount=0,selected=-1
   let action:Action|undefined,press:Press|undefined
   let timer=0,clear=0,rect:DOMRect|undefined
   const position=(e:MouseEvent)=>{
     const b=rect??=shell.getBoundingClientRect()
-    return {x:(e.clientX-b.left)*1254/b.width,y:(e.clientY-b.top)*1254/b.height}
+    const u=(e.clientX-b.left)/b.width,v=(e.clientY-b.top)/b.height
+    return sofa?{x:682+(u*1600-847)/.73,y:245+(v*800-193)/.73}:{x:1254*u,y:1254*v}
   }
   const locate=(x:number,y:number)=>{
-    mark.style.left=x/12.54+'%'
-    mark.style.top=y/12.54+'%'
+    mark.style.left=(sofa?(847+(x-682)*.73)/16:x/12.54)+'%'
+    mark.style.top=(sofa?(193+(y-245)*.73)/8:y/12.54)+'%'
   }
   const forget=()=>{
     delete shell.dataset.action
@@ -56,9 +57,10 @@ export function bindTouch(shell:HTMLElement,motion:ReturnType<typeof createMotio
     action=what
     motion.engage(what,x,press?.held&&what!=='wake')
     shell.dataset.action=what
-    shell.dispatchEvent(new CustomEvent('capy:react',{bubbles:true,detail:what}))
+    if(sofa)shell.dispatchEvent(new CustomEvent('capy:sofa',{detail:{what,x}}))
+    else shell.dispatchEvent(new CustomEvent('capy:react',{bubbles:true,detail:what}))
     status.textContent=announcements[what]
-    feedback.querySelectorAll('.mascot-heart,.mascot-glint,.mascot-wisp,.mascot-joy,.mascot-tap').forEach(el=>{
+    feedback?.querySelectorAll('.mascot-heart,.mascot-glint,.mascot-wisp,.mascot-joy,.mascot-tap').forEach(el=>{
       el.getAnimations().forEach(a=>{a.currentTime=0})
     })
     clearTimeout(clear)
@@ -96,7 +98,7 @@ export function bindTouch(shell:HTMLElement,motion:ReturnType<typeof createMotio
       if(!press.held)return
       const {x,y}=position(e)
       if(x<170||x>1080||y<0||y>985){cancel();return}
-      const threshold=Math.max(18,rect!.width*.066)
+      const threshold=Math.max(18,rect!.width*(sofa ? .03 : .066))
       if(!press.direction&&Math.abs(dx)>=threshold)press.direction=Math.sign(dx)
       if(press.direction*(e.clientX-press.extreme)>0)press.extreme=e.clientX
       if(!press.happy&&press.direction*(press.extreme-e.clientX)>=threshold){
@@ -116,7 +118,7 @@ export function bindTouch(shell:HTMLElement,motion:ReturnType<typeof createMotio
     const {x,y}=position(e)
     press={id:e.pointerId,x:e.clientX,y:e.clientY,extreme:e.clientX,direction:0,held:false,happy:false,cancelled:false}
     button.setPointerCapture(e.pointerId)
-    delete shell.dataset.keyspot
+    delete shell.dataset.keyspot;selected=-1
     locate(x,y)
     shell.dataset.touch='true'
     if(!motion.asleep)motion.look(x,y)
@@ -156,7 +158,7 @@ export function bindTouch(shell:HTMLElement,motion:ReturnType<typeof createMotio
   }
   const leave=()=>{if(!press)motion.leave()}
   const opts={signal}
-  button.addEventListener('capy:early-pat',event=>{
+  if(!sofa)button.addEventListener('capy:early-pat',event=>{
     const {x,y}=(event as CustomEvent<{x:number;y:number}>).detail
     engage(actions[area(x,y)],x)
   },opts)
