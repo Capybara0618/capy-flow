@@ -1,58 +1,51 @@
-# Capy Flow · 黄金椰猪
+# 椰猪之家 · Capy Flow
 
-一只戴耳机的水豚，一台黄色随身听，和一个写代码、聊音乐的个人博客。
+黄金椰猪的个人网站。首页有一只坐在随身听上的水豚，点它会有回应。写作时，作者可以一边修改草稿，一边让读者继续阅读已发布的版本。
 
-![深色首页设计稿，水豚坐在黄色随身听上](phase-02/28-first.png)
+[快速运行](#快速运行) · [写作与后台](docs/development.md) · [数据与接口](docs/architecture.md) · [部署与回退](deploy/README.md) · [设计与后续计划](docs/design.md)
 
-**当前在第四阶段。** 首页、公共组件、栏目内页与作者后台已完成设计评审。[平地坐姿](character/index.html)与[听歌坐姿](character/listening.html)六视图均已确认，[同尺度正交四视图](character/orthographic.md)已通过，[Blender 第七版素模](model/v7/README.md)已验收通过，进入毛发与材质阶段。正式网站尚未开发或部署。
+![椰猪之家首页，桌面与手机的浅色及深色模式](docs/images/home.webp)
 
-**继续工作**　[当前任务](memory/CURRENT.md) · [项目目录与换机指南](memory/PROJECT.md) · [已确认的决策](memory/DECISIONS.md) · [工作约定](AGENTS.md)
+## 快速运行
 
-[项目总计划](Capy-Flow-网站总计划.md) · [首发范围](phase-01/10-首发范围与功能定稿.md) · [电脑昼夜首页](phase-02/30-themes.png) · [手机首页](phase-02/32-mobile-first.png)
+需要 Node.js 24 和 pnpm 11.25.0。在仓库根目录依次执行下面三行。
 
-## 试用原型
+```sh
+pnpm --dir frontend install --frozen-lockfile
+pnpm --dir frontend build
+pnpm --dir frontend start
+```
 
-在本地项目中直接用浏览器打开下表中的 HTML 或 SVG 文件，无需启动服务。跨电脑接续请先核对[同步状态](memory/CURRENT.md)和目标仓库。网页上的静态文件预览无法演示完整交互。
+打开 [首页](http://127.0.0.1:3100/) 或 [个人介绍](http://127.0.0.1:3100/me/)。修改页面时可以用 `pnpm --dir frontend dev` 启动开发服务，默认地址为 [localhost:3000](http://127.0.0.1:3000/)。
 
-| 原型 | 本地文件 | 可以试什么 |
+## 两种运行方式
+
+| 版本 | 可以体验什么 | 如何运行 |
 | --- | --- | --- |
-| [水豚角色设定](character/README.md) | `character/index.html` | 看当前六视图，点开高清图，对照上一版 |
-| [水豚造型审阅](model/README.md) | `model/index.html` | 可从四个角度核对造型，放大鼻口、正脸、毛发和前爪，或点「看第六版素模」查看形体。可下载 [Blender 母版](model/Capy-Flow.blend) |
-| [旧版水豚交互试验](phase-04/02-水豚互动.md) | `phase-04/05-touch.html` | 保留作历史参考，未接入新版模型 |
-| [首页黄点与播放器](phase-04/01-黄点与播放器.md) | `phase-04/01-motion.html` | 点播放、下滑阅读、收起与恢复，或点右上角切换无声演示情景 |
-| [写作列表](phase-03/01-写作列表.md) | `phase-03/01-writing.html` | 每个分类的第一篇可阅读全文。切换项目图稿、放大随笔照片，或查看乐评关联的听歌随记 |
-| [正文阅读](phase-03/02-正文阅读.md) | `phase-03/06-reading.html` | 从目录跳转，横向查看代码，重访时选择继续阅读 |
-| [文末导航与评论](phase-03/04-文末导航与评论.md) | `phase-03/16-preview.html` | 跳转到相邻文章，试写回复，在页底切换待审核和断网重试等情景。留言仅在本页演示 |
-| [实验室](phase-03/05-实验室.md) | `phase-03/21-lab.html` | 试写明信片，切换五种水豚造型，查看作品目录与黄点分镜。试写不会寄出 |
-| [作品详情](phase-03/06-作品详情.md) | `phase-03/25-post.html`、`phase-03/25-flow.html` | 从大幅明信片进入试写，放大黄点分镜，展开技术说明或阅读相关手记 |
-| [水豚邮局](phase-03/07-水豚邮局.md) | `phase-03/29-choose.html`、`phase-03/29-sealed.html` | 从寄件人或收件人视角试用拆信、回信、取信与撤回。保存、分享和寄送均为模拟 |
-| [碎片](phase-03/08-碎片时间线.md) | `phase-03/33-moments.html` | 按月浏览照片与短记，试用大图切换、单条分享定位、点赞与回复 |
-| [听歌房](phase-03/09-听歌房.md) | `phase-03/38-listening.html` | 点窗户、开关灯、选磁带、看专辑或读乐评。离线预览无音频 |
-| [我](phase-03/10-我.md) | `phase-03/42-me.html` | 看问答和近况，从唱片进入听歌随记。我的 GitHub 在新标签打开作者主页 |
-| [Capy Studio](phase-03/11-作者登录与工作台.md) | `phase-03/46-studio.html` | 模拟登录与切换备用方式，暂存草稿、查看评论及统计示例。刷新后清空，无真实授权或发布 |
-| [文章编辑器](phase-03/12-文章编辑器.md) | `phase-03/50-editor.html` | 在可视化和 Markdown 间切换，导入导出标题与正文，检查电脑和手机阅读效果。离线试写刷新后清空 |
-| [草稿与发布](phase-03/13-草稿与发布.md) | `phase-03/54-publish.html` | 演练版本恢复、两端冲突、定时发布、更新、撤回与回收站。只在本页模拟，不会真正上线 |
-| [快捷发布碎片](phase-03/14-快捷发布碎片.md) | `phase-03/58-compose.html` | 选图、排序、配歌、查看首页效果和模拟失败重试。照片只在当前页面处理 |
-| [后台内容管理](phase-03/15-后台内容管理.md) | `phase-03/62-manage.html` | 更新作品与音乐、模拟回复和隐藏评论、核对图片引用 |
-| [访问统计与设置](phase-03/16-统计与设置.md) | `phase-03/66-settings.html` | 查看示例统计、试改个人资料、预览首页选读顺序 |
-| [404 与通用状态](phase-03/17-通用状态.md) | `phase-03/70-missing.html` | 点水豚帮它收磁带，或试用碎片的空栏目和加载失败预览 |
-| [全屏菜单](phase-02/08-全屏探索菜单.md) | `phase-02/35-menu-day.svg` | 鼠标移动或按 Tab，看水豚换上五种造型 |
-| [桌面随身听](phase-02/09a-全局播放器.md) | `phase-02/43-deck-day.svg` | 拖动吸边、切歌、调节音量，收起后点导航栏里的小磁带 |
-| [手机播放条](phase-02/45-two-phones.png) | `phase-02/44-bar-night.svg` | 查看小屏控制条与收起状态 |
-| [搜索与快捷命令](phase-02/09b-全站搜索.md) | `phase-02/46-search.html` | 搜「水豚」并选择内容，清空输入后点最近搜索重搜。输入「主题」切换外观，按 Esc 关闭 |
-| [外观与通用反馈](phase-02/09c-外观与通用反馈.md) | `phase-02/50-feedback.html` | 切换外观，再向下滚动，试用评论失败、重试和等待审核 |
+| V0.1 静态站 | 首页、昼夜主题、个人介绍、自定义 404 | 上面的三条命令即可。静态文件由 Nginx 提供 |
+| V0.2 写作与后台 | 双模式写作、文章分类、全文搜索、阅读进度、RSS、定时发布、版本恢复 | [本机启动指南](docs/development.md)，另需 Java、Maven、Python 和 PostgreSQL |
 
-这些原型使用示例数据。随身听无音频，搜索只查询内置样例，水豚邮局尚未接入邮件服务。
+两个版本共用首页、头像、主题和导航组件。静态构建没有登录、文章和后台路由。写作服务目前只在本机运行。
 
-## 设计记录
+![Capy Studio 本机示例。作者登录、编辑预览、访客阅读和手机管理](docs/images/studio.webp)
 
-- [写作](phase-01/03-写作栏目.md)收录开发笔记、随笔和乐评。[碎片](phase-01/05-碎片.md)留给路上的照片和几句话。
-- [实验室](phase-01/04-实验室.md)展示项目，第一件作品是[水豚邮局](phase-01/04a-水豚邮局.md)。
-- [听歌房](phase-01/06-听歌房.md)放喜欢的歌和专辑。[我](phase-01/07-我.md)里有近况和关于这个博客的问答。
-- [视觉基准](phase-02/01-视觉基准.md)、[水豚形象](phase-02/03-水豚标准形象.md)和[工具说明](tools/README.md)记录了这些样稿如何制作。
+## 从草稿到发布
 
-## 授权范围
+1. 作者用可视化编辑器或 Markdown 写文章，保存后产生新版本。
+2. 发布后，读者页、搜索和 RSS 都读取同一个公开版本。作者继续修改，不会改变已经发布的内容。
+3. 定时发布锁定当时选中的版本。即使服务重启、作者又改了草稿，执行时仍发布选定的那一版。
+4. 撤回后，访客不能再读取正文和仅由该文章引用的图片。作者仍可查看历史、恢复旧稿。
 
-[MIT 许可证](LICENSE)适用于本仓库的原创程序代码，包括工具脚本、原型的 HTML 结构、样式和交互逻辑。
+[发布逻辑](backend/src/main/java/cn/capyflow/studio/Publishing.java) · [数据库约束](backend/src/main/resources/db/migration/V1__writing.sql) · [端到端测试](tools/tests/publish.mjs)
 
-**水豚形象、三维模型、Logo、品牌标识、设计图、图片、文案及文章保留权利，未纳入 MIT 授权。** 嵌入 SVG、HTML、脚本或压缩包中的上述素材也遵循这一范围。复用代码时请替换为自己的素材和内容。第三方字体及依赖遵循各自的许可。
+## 目录
+
+| 目录 | 内容 |
+| --- | --- |
+| [frontend/](frontend/) | Next.js、React、TypeScript，含首页、阅读组件和编辑器 |
+| [backend/](backend/) | Java 21、Spring Boot、PostgreSQL 和 Flyway 数据库迁移 |
+| [deploy/](deploy/) | Nginx、Docker Compose、静态发布检查与版本切换 |
+| [tools/](tools/) | 本机启动器、构建工具、集成测试和浏览器测试 |
+| [docs/](docs/) | 开发指南、数据模型、视觉约定和版本计划 |
+
+作者的草稿、数据库、登录码、证书和备案材料不随源码分发。代码许可见 [LICENSE](LICENSE)。

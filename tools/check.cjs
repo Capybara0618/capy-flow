@@ -1,47 +1,52 @@
-// Validate the working tree against tracked names, including case on Windows.
-const fs = require('node:fs')
-const path = require('node:path')
+// Check the files Git would share. Use --worktree before staging.
 const {execFileSync} = require('node:child_process')
-process.chdir(path.resolve(__dirname, '..'))
-// During design reviews include new files without changing the Git index.
-const working = process.argv.includes('--worktree')
-const flags = working ? ['--cached', '--others', '--exclude-standard'] : ['--cached']
-const files = new Set(execFileSync('git', ['ls-files', '-z', ...flags], {encoding: 'utf8'}).split('\0').filter(Boolean))
-let links = 0, previews = 0
-const errors = new Set()
+const {existsSync, lstatSync, readFileSync} = require('node:fs')
+const {posix, resolve} = require('node:path')
 
-function check(file, raw) {
-  const ref = raw.split(/[?#]/, 1)[0]
-  if (!ref || /^(?:[a-z]+:|\/\/)/i.test(ref)) return
-  const target = path.posix.join(path.posix.dirname(file), decodeURIComponent(ref))
-  links++
-  if (!files.has(target)) errors.add(file + ' → ' + target)
+process.chdir(resolve(__dirname, '..'))
+const worktree = process.argv.includes('--worktree')
+const git = (...args) => execFileSync('git', args, {encoding: 'utf8'})
+const all = git('ls-files', '-z', '--cached', ...(worktree ? ['--others', '--exclude-standard'] : []))
+const files = new Set(all.split('\0').filter(name => name && (!worktree || existsSync(name))))
+const errors = []
+const excluded = [
+  /(^|\/)(?:private|drafts|backups|filing|node_modules|\.cache|\.next(?:-studio)?|__pycache__|\.git)(\/|$)/i,
+  /^(?:deploy\/(?:packages|runtime)|frontend\/out|backend\/target)\//i,
+  /(^|\/)(?:\.env(?!\.example$)(?:\..*)?|作者登录码\.txt|postmaster\.pid)$/i,
+  /\.(?:pem|key|p12|pfx|local|log|db|sqlite\d*|dump|bak|zip|7z|tar|gz|ttf|otf|woff2?|blend\d*)$/i
+]
+
+for (const name of ['README.md', 'frontend/package.json', 'frontend/pnpm-lock.yaml',
+                    'backend/pom.xml', 'deploy/compose.yaml', 'docs/development.md']) {
+  if (!files.has(name)) errors.push('缺少入口 ' + name)
 }
-
-for (const file of files) {
-  if (!fs.existsSync(file)) {
-    errors.add('工作区缺少 ' + file)
+for (const name of files) {
+  if (excluded.some(pattern => pattern.test(name))) errors.push('请移出公开目录 ' + name)
+  if (worktree && !lstatSync(name).isFile()) {
+    errors.push('请检查文件类型 ' + name)
     continue
   }
-  if (/^character\/\d+-.*\.png$/.test(file)) {
-    check(file, 'previews/' + path.basename(file, '.png') + '.webp')
-  }
-  if (/^character\/previews\/.*\.webp$/.test(file)) {
-    previews++
-    const data = fs.readFileSync(file)
-    if (data.length > 300000 || data.toString('ascii', 8, 12) !== 'WEBP') errors.add('预览异常 ' + file)
-  }
-  if (!/\.(md|html|css)$/.test(file)) continue
-  const text = fs.readFileSync(file, 'utf8').replace(/(<script\b[^>]*>)[\s\S]*?<\/script>/gi, '$1')
-  if (file.endsWith('.md')) {
-    for (const m of text.matchAll(/\]\(([^\s)]+)\)/g)) check(file, m[1])
-  } else {
-    for (const m of text.matchAll(/\b(?:src|href)=["']([^"']+)["']/gi)) check(file, m[1])
-    for (const m of text.matchAll(/url\(\s*["']?([^"'()\s]+)["']?\s*\)/gi)) check(file, m[1])
+  if (!name.endsWith('.md')) continue
+  const markdown = worktree ? readFileSync(name, 'utf8') : git('show', ':' + name)
+  for (const [, link] of markdown.matchAll(/\[[^\]\n]*\]\(([^)\s]+)\)/g)) {
+    if (/^(?:https?:|mailto:|#)/.test(link)) continue
+    const path = posix.join(posix.dirname(name), decodeURI(link.split('#')[0]))
+    const dir = path.replace(/\/$/, '') + '/'
+    if (!files.has(path) && ![...files].some(file => file.startsWith(dir))) {
+      errors.push(name + ' 中的链接指向不存在的文件 ' + link)
+    }
   }
 }
-console.log(`已检查 ${files.size} 个${working ? '工作区' : '跟踪'}文件，${links} 处本地引用，${previews} 张角色预览。`)
-if (errors.size) {
-  console.error([...errors].join('\n'))
+if (!worktree) {
+  for (const record of git('ls-files', '--stage', '-z').split('\0')) {
+    if (record && !/^100(?:644|755) [0-9a-f]+ 0\t/.test(record)) {
+      errors.push('请检查暂存文件类型或冲突 ' + record.split('\t')[1])
+    }
+  }
+}
+if (errors.length) {
+  console.error(errors.join('\n'))
   process.exitCode = 1
+} else {
+  console.log('PASS', worktree ? '工作区' : '暂存区', files.size, '个文件，公开范围和文档链接检查通过')
 }

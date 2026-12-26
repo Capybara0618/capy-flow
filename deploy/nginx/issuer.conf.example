@@ -1,0 +1,6 @@
+# Only enable after the site owner agrees to the Let's Encrypt subscriber agreement.
+acme_issuer letsencrypt {
+    uri https://acme-v02.api.letsencrypt.org/directory;
+    state_path /var/lib/nginx/acme/letsencrypt;
+    accept_terms_of_service;
+}

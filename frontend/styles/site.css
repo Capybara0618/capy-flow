@@ -1,0 +1,186 @@
+:root {
+  --bg: #fcfaf6;
+  --fg: #181714;
+  --gold: #ffc32c;
+  --ring: #945600;
+  --pad: 4.444%;
+  --brand: url("../assets/brand-day.svg");
+  --words: url("../assets/words-day.svg");
+
+  --portrait: url("../assets/portrait-day.webp");
+  --blend: darken;
+}
+:root[data-theme="night"] {
+  --bg: #1c1b19;
+  --fg: #f4f1ea;
+  --ring: var(--gold);
+  --brand: url("../assets/brand-night.svg");
+  --words: url("../assets/words-night.svg");
+
+  --portrait: url("../assets/portrait-night.webp");
+  --blend: lighten;
+  color-scheme: dark;
+}
+* {box-sizing: border-box}
+body {
+  background: var(--bg);
+  color: var(--fg);
+  max-width: 1440px;
+  margin: auto;
+  font: 16px/1.65 "Resource Han Rounded CN","PingFang SC","Microsoft YaHei",sans-serif;
+}
+h1, p, dl, dd {margin: 0}
+button, a {
+  border: 0;
+  color: inherit;
+  font: inherit;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  touch-action: manipulation;
+  text-decoration: none;
+}
+:focus-visible {outline: 3px solid var(--ring); outline-offset: 2px; border-radius: 6px}
+a:not(.brand):hover, a[aria-current], footer a, .missing a {
+  text-decoration: underline var(--gold) 3px;
+  text-underline-offset: 6px;
+}
+footer a:hover, .missing a:hover {text-decoration-color: currentColor}
+.sr {position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap}
+header {position: relative; z-index: 1; display: flex; align-items: center; height: 92px; padding: 0 var(--pad); gap: 20px}
+.brand {margin-right: auto; margin-left: -3px; width: 180px; height: 52px; background: var(--brand) left center/contain no-repeat}
+.me, #theme {display: grid; place-items: center; width: 44px; height: 44px; font-weight: 700; font-size: 19px}
+#theme {margin-right: -10px}
+#theme svg, .intro svg, .portrait svg {
+  width: 24px; height: 24px; stroke: currentColor; stroke-width: 2; fill: none;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+#theme svg:last-child, [data-theme="night"] #theme svg:first-child {display: none}
+[data-theme="night"] #theme svg:last-child {display: block}
+
+/* Split the desktop wordmark around the mascot. Keep the mobile title on one line. */
+.home {display: flow-root; padding-bottom: 36px}
+.stage {position: relative; margin-top: -37px; aspect-ratio: 1440/541}
+#pat {position: absolute; inset: 4% 40% 17% 38%; border-radius: 40%; -webkit-tap-highlight-color: transparent}
+.spark {position: absolute; top: 4%; right: 0; width: clamp(30px,3vw,44px); fill: var(--gold)}
+.r0 {left: 5%; top: 10%}
+.r1 {right: -3%; top: 12%}
+@media (prefers-reduced-motion: no-preference) {
+  .spark {animation: twinkle .95s ease-out forwards}
+}
+@keyframes twinkle {
+  0% {transform: scale(.4)}
+  35% {transform: translateY(-6px) rotate(8deg) scale(1.1)}
+  100% {opacity: 0; transform: translateY(-19px) rotate(12deg) scale(.7)}
+}
+.hello {
+  margin: 2px auto 0;
+  width: min(520px,95%);
+  aspect-ratio: 520/44;
+  background: var(--fg);
+  mask: url("../assets/greeting.svg") center/contain no-repeat;
+}
+.intro {
+  margin: 26px auto 0;
+  min-height: 44px; font-size: 18px; font-weight: 700; width: fit-content;
+  display: flex; align-items: center; gap: 9px;
+}
+.intro svg {width: 19px}
+
+.about {width: min(960px,100% - 2 * var(--pad)); margin: auto}
+.about section {display: grid; grid-template-columns: 1fr 34%; column-gap: 7%; align-items: center; padding: 64px 0 50px}
+.about h1 {font-size: clamp(40px,3.9vw,58px); line-height: 1.3; letter-spacing: -.025em}
+.about b {font-weight: inherit}
+h1 i {display: inline-block; background: var(--gold); height: .23em; width: .23em; border-radius: 50%; margin-left: .13em}
+.portrait {position: relative; grid-column: 2; grid-row: 1/3; aspect-ratio: 420/598; width: 100%}
+.portrait::before {
+  content: ""; position: absolute; inset: 0;
+  background: var(--portrait) center/cover no-repeat;
+  mix-blend-mode: var(--blend);
+  mask-image: linear-gradient(90deg,transparent,#000 6% 95%,transparent),linear-gradient(transparent,#000 6% 94%,transparent);
+  mask-composite: intersect;
+}
+.portrait svg {position: absolute; width: 18%; height: auto; stroke: var(--gold); stroke-width: 6; left: 3%; top: 3%; transform: rotate(-12deg)}
+dl {margin-top: 35px; font-size: 18px; line-height: 1.85}
+dt {font-weight: 700; font-size: 21px; line-height: 1.6; text-wrap: pretty}
+dd {margin-top: 6px; text-wrap: pretty}
+dd + dt {margin-top: 24px}
+footer {border-top: 1px solid; display: flex; justify-content: space-between; padding: 24px 0 44px; font-size: 18px}
+footer a, .missing a {display: inline-block; line-height: 44px}
+.missing {text-align: center; padding-top: 14vh}
+.missing h1 {font-size: clamp(68px,12vw,160px); line-height: 1.1}
+.missing p {margin: 24px auto 8px}
+.filing {text-align:center; padding:8px var(--pad) 20px; font-size:14px}
+.filing a {display:inline-block; min-height:44px; line-height:44px; overflow-wrap:anywhere}
+@media (max-width: 950px) {
+  .about section {padding: 40px 0; column-gap: 4%}
+}
+@media (max-width: 760px) {
+  :root {--pad: 20px}
+  body {max-width: 480px}
+  header {height: 70px; gap: 2px}
+  .brand {width: 144px; margin-left: -2px}
+  .me {font-size: 17px}
+  .words {
+    width: calc((100% - 2 * var(--pad)) * 1.02907);
+    margin: 6px auto 0; aspect-ratio: 708/147;
+    background: var(--words) center/contain no-repeat;
+  }
+  .stage {margin: -2px auto 0; width: min(100%,(100% - 2 * var(--pad)) * 1.1142857); aspect-ratio: 390/294}
+
+  .hello {margin-top: 29px; width: 200px; aspect-ratio: 200/60; mask-image: url("../assets/greeting-small.svg")}
+  .intro {margin: 14px auto 0; font-size: 16px}
+  .about section {grid-template-columns: 1fr 29%; padding: 18px 0 30px; column-gap: 0}
+  .about b {display: block}
+  .about h1 {font-size: clamp(28px,8.45vw,40px); line-height: 1.42}
+  .portrait {grid-row: 1}
+  .portrait svg {left: -5%; width: 22%}
+  dl {grid-column: 1/-1; font-size: 16px; margin-top: 18px; line-height: 1.8}
+  dt {font-size: 18px}
+  dd {margin-top: 5px}
+  dd + dt {margin-top: 21px}
+  footer {padding: 18px 0 36px; font-size: 16px}
+}
+@media (max-width: 340px) {
+  :root {--pad: 16px}
+  dt {font-size: 17px}
+}
+
+.split::before, .split::after {
+  content: ""; position: absolute; top: 24%; width: 34.6%; height: 46%;
+  background: var(--words) left center / 205% auto no-repeat;
+}
+.split::before {left: 3.7%}
+.split::after {right: 3.2%; background-position: right center; width: 34.2%}
+.lit {position:absolute;inset:0;pointer-events:none}
+#hero {
+  position:absolute; top: 0; left: 50%; transform: translateX(-50%);
+  height:100%; width:auto; filter:url(#paper);
+}
+.pool {
+  position: absolute; inset: 0; pointer-events:none;
+  background: radial-gradient(ellipse 16% 5% at 50% 94%, #83512755, transparent 98%);
+}
+.stage:has(.retry) #pat {display:none}
+.retry {position:absolute;inset:0;margin:auto;width:fit-content;height:44px;text-decoration:underline var(--gold) 3px;text-underline-offset:6px}
+@media (max-width:760px) {
+  #hero {top: 1.2%}
+  .split {display:none}
+  .pool {left:-55%;right:-55%}
+  .stage {overflow:clip}
+  #pat {inset:4% 30% 17%}
+}
+
+/* Keep the title above the edges of the square nighttime plate. */
+.split {position:absolute; inset:0; z-index:1; pointer-events:none}
+#pat {z-index:2}
+.lit[hidden] {display:none}
+.lit.night #hero {
+  filter:none;
+  mask-image:linear-gradient(to right, transparent, black 9% 91%, transparent),
+             linear-gradient(to bottom, transparent, black 1.5% 98%, transparent);
+  mask-composite:intersect;
+}
+[data-theme=night] .pool {background:none}
+.retry.overlay {top:auto;bottom:0;background:var(--bg);padding-inline:12px;border-radius:10px}
+#theme[aria-busy=true] {cursor:progress; box-shadow:inset 0 -2px var(--gold)}

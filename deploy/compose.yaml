@@ -1,0 +1,43 @@
+name: capy-flow
+
+x-nginx: &base
+  image: public.ecr.aws/docker/library/nginx:1.30.9-alpine
+  user: "101:101"
+  entrypoint: ["nginx"]
+  command: ["-g", "daemon off;"]
+  read_only: true
+  tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m,mode=1777"]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  stop_signal: SIGQUIT
+  logging:
+    options:
+      max-size: "5m"
+      max-file: "3"
+
+services:
+  preview:
+    <<: *base
+    profiles: [preview]
+    ports:
+      - "127.0.0.1:8180:8080"
+    volumes:
+      - ./nginx:/etc/nginx/capy:ro
+      - ./nginx/preview.conf:/etc/nginx/nginx.conf:ro
+      - ./runtime/preview:/srv/versions:ro
+
+  live:
+    <<: *base
+    profiles: [live]
+    restart: unless-stopped
+    ports:
+      - "80:8080"
+      - "443:8443"
+    volumes:
+      - ./nginx:/etc/nginx/capy:ro
+      - ./nginx/live.conf:/etc/nginx/nginx.conf:ro
+      - ./runtime/live:/srv/versions:ro
+      - nginx-acme:/var/lib/nginx/acme
+
+volumes:
+  nginx-acme:

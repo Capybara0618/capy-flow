@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>手机预览 · 椰猪之家</title>
+<style>
+* {box-sizing:border-box}
+body {
+  margin:0; color:#24211b; background:#f3f1eb;
+  font:14px/1.5 "PingFang SC","Microsoft YaHei",sans-serif;
+  height:100vh; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr) auto;
+}
+header {
+  display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px;
+  padding:13px 24px; background:#fcfaf6; border-bottom:1px solid #dfdcd5;
+}
+h1 {display:flex; align-items:center; gap:10px; font-size:17px; margin:0; white-space:nowrap}
+h1 img {width:34px; height:34px}
+h1 span {font-size:14px; color:#655f55; font-weight:500; border-left:1px solid #d5d1c9; padding-left:12px}
+nav {display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px}
+a,button,select {font:inherit; color:inherit; font-weight:600; cursor:pointer; border-radius:9px}
+select,button {
+  height:38px; padding:0 12px; border:1px solid #dcd7cd; background:#fffefa;
+  font-variant-numeric:tabular-nums;
+}
+select {min-width:148px}
+button,a {display:inline-flex; align-items:center; gap:7px; justify-content:center}
+button:hover,select:hover {border-color:#9e907b}
+button[aria-pressed=true] {background:#ffcd51; border-color:#f3bc36}
+a {justify-self:end; text-decoration:none; padding:8px}
+a:hover {background:#eeeae2}
+:focus-visible {outline:3px solid #a36c08; outline-offset:2px}
+svg {width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round}
+main {
+  overflow:auto; display:flex; padding:22px; min-width:0;
+  background-image:radial-gradient(#514a3f1a .8px,transparent 1px); background-size:16px 16px;
+}
+#stage {margin:auto; flex:none; position:relative}
+iframe {
+  position:absolute; inset:0; transform-origin:top left; display:block;
+  box-sizing:content-box; border:8px solid #272522; border-radius:31px; background:#fcfaf6;
+  box-shadow:0 1px 0 2px #837c71, 0 12px 34px -6px #3e35272e;
+}
+footer {text-align:center; color:#676056; padding:2px 14px 12px; font-size:13px}
+output {font-weight:600; color:#453f34; font-variant-numeric:tabular-nums}
+@media(max-width:930px) {
+  header {grid-template-columns:1fr auto; gap:8px; padding:8px 14px 12px}
+  nav {grid-row:2; grid-column:1/-1}
+  main {padding:16px}
+}
+@media(max-width:470px) {
+  nav {gap:5px}
+  button,select {font-size:13px; padding:0 7px}
+  select {min-width:0}
+  h1 span {display:none}
+  footer {font-size:12px}
+}
+</style>
+</head>
+<body>
+<header>
+  <h1><img alt="" id="icon">椰猪之家<span>手机预览</span></h1>
+  <nav aria-label="预览设置">
+    <select id="size" aria-label="竖屏尺寸">
+      <option value="320,568">320 × 568 · 窄屏</option>
+      <option value="375,667">375 × 667</option>
+      <option value="390,844" selected>390 × 844</option>
+      <option value="393,852">393 × 852</option>
+      <option value="430,932">430 × 932</option>
+    </select>
+    <button id="rotate" aria-label="横屏" aria-pressed="false" title="切换横竖屏">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11a9 9 0 0 1 9-9m-3 3 3-3m-3-1 3 1M21 13a9 9 0 0 1-9 9m3-3-3 3 3 1"/><rect x="8" y="5" width="8" height="14" rx="1.5" transform="rotate(40 12 12)"/></svg>横屏
+    </button>
+    <button id="actual" aria-pressed="false" title="按原尺寸显示，再按一次自动缩放">原尺寸</button>
+    <button id="refresh" aria-label="刷新预览" title="刷新预览">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0-.3 5M20 4v6h-6"/></svg>
+    </button>
+  </nav>
+  <a id="desktop" target="_blank" rel="noopener">桌面版 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></a>
+</header>
+<main>
+  <div id="stage"><iframe title="椰猪之家手机页面" id="phone"></iframe></div>
+</main>
+<footer><output id="info" aria-live="polite"></output>　·　当前电脑浏览器模拟</footer>
+<script>
+const element = id => document.getElementById(id)
+const screenArea = document.querySelector('main')
+const phone = element('phone')
+const stage = element('stage')
+const size = element('size')
+const base = location.protocol === 'file:' ? 'http://127.0.0.1:3100/' : location.origin + '/'
+element('icon').src = base + 'icon.svg'
+element('desktop').href = base
+const pressed = id => element(id).getAttribute('aria-pressed') === 'true'
+function fit() {
+  let [w,h] = size.value.split(',').map(Number)
+  if (pressed('rotate')) [w,h] = [h,w]
+  const pad = 2 * parseFloat(getComputedStyle(screenArea).paddingLeft)
+  const border = 2 * parseFloat(getComputedStyle(phone).borderLeftWidth)
+  const z = pressed('actual') ? 1 : Math.min(1,(screenArea.clientWidth-pad)/(w+border),(screenArea.clientHeight-pad)/(h+border))
+  const scale = Math.max(.1,z)
+  phone.width = w
+  phone.height = h
+  phone.style.transform = 'scale('+scale+')'
+  stage.style.width = Math.floor((w+border)*scale)+'px'
+  stage.style.height = Math.floor((h+border)*scale)+'px'
+  element('info').value = w+' × '+h+' px　'+Math.round(scale*100)+'%'
+}
+for (const id of ['rotate','actual']) element(id).onclick = () => {
+  element(id).setAttribute('aria-pressed',String(!pressed(id)))
+  fit()
+  screenArea.scrollTo(0,0)
+}
+element('refresh').onclick = () => {
+  if (location.protocol === 'file:') phone.src = base
+  else phone.contentWindow.location.reload()
+}
+size.onchange = fit
+new ResizeObserver(fit).observe(screenArea)
+fit()
+phone.src = base
+</script>
+</body>
+</html>

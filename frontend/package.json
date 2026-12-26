@@ -1,0 +1,41 @@
+{
+  "name": "capy-flow",
+  "version": "0.2.0",
+  "private": true,
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "next dev --hostname 127.0.0.1",
+    "build": "next build && node scripts/indexing.mjs",
+    "share": "node scripts/share.mjs",
+    "start": "node scripts/serve.mjs",
+    "phone": "node scripts/serve.mjs --phone",
+    "typecheck": "tsc --noEmit",
+    "test": "node scripts/check.mjs && node scripts/switch.mjs",
+    "test:webkit": "node scripts/check.mjs --webkit && node scripts/switch.mjs --webkit",
+    "measure": "node scripts/measure.mjs",
+    "build:studio": "node scripts/studio-build.mjs",
+    "start:studio": "node server.mjs",
+    "build:preview": "node scripts/preview-build.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.3",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "markdown-it": "15.2.1",
+    "katex": "0.19.2",
+    "highlight.js": "11.13.0"
+  },
+  "devDependencies": {
+    "@types/node": "24.10.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "5.9.3",
+    "playwright": "1.62.1",
+    "sharp": "0.35.5",
+    "@types/markdown-it": "14.2.0",
+    "@types/katex": "0.16.8"
+  }
+}
